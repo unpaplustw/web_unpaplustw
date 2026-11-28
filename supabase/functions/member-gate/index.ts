@@ -67,6 +67,7 @@ const ZONE: Record<string, Spec> = {
   zone_org:       { id: 'p_line_user_id', args: [] },                  // 我的組織：族譜下線＋本週三格＋名單本卡住數（2026-11-22）
   close_add:      { id: 'p_line_user_id', args: ['p_contact_id', 'p_code', 'p_sponsor_code', 'p_plan', 'p_size', 'p_product'] },  // 締結：會員編號、推薦人、方案、商品（2026-11-22）
   events_upcoming: { id: 'p_line_user_id', args: [] },                 // 近期活動：今天起 30 天（2026-11-23）
+  zone_certs:     { id: 'p_line_user_id', args: ['p_member_id'] },     // 我的認證（2026-11-29；第一枚＝自我定位合格・銅）
 };
 const CHANNELS: Record<string, Record<string, Spec>> = { academy: ACADEMY, admin: ADMIN, register: REGISTER, sutra: SUTRA, zone: ZONE };
 
