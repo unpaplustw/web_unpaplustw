@@ -109,6 +109,9 @@
   .center h2 { justify-content: center }
   .cta { display: inline-block; margin-top: 14px; padding: 13px 26px; border-radius: 14px; background: var(--gold); color: #fff; font-weight: 800; text-decoration: none }
   .info dt { color: var(--muted); font-size: 15px; margin-top: 10px } .info dd { font-size: 20px; font-weight: 800 }
+  .cert { display: flex; gap: 14px; align-items: center; padding: 8px 0 }
+  .cert img { width: 88px; height: 88px; image-rendering: pixelated; flex: none }
+  .cert b { display: block; font-size: 20px } .cert small { color: var(--muted); font-size: 15px }
   .viewing { max-width: 640px; margin: 6px auto 0; display: flex; align-items: center; justify-content: space-between; gap: 8px;
              background: #fff8e1; border: 1px solid #e0c97a; border-radius: 12px; padding: 6px 12px; font-size: 16px; font-weight: 700 }
   .viewing button { flex: none; border: 1.5px solid var(--gold); background: #fff; color: var(--gold); border-radius: 10px; padding: 4px 10px; font-weight: 800; cursor: pointer }
@@ -259,6 +262,7 @@
   <!-- 🪪 我的資料 -->
   <section id="t-info" hidden>
     <div class="card"><h2>我的資料</h2><dl class="info" id="info"></dl></div>
+    <div class="card" id="cert-card"><h2>🏅 我的認證</h2><div id="certs"><p class="muted">載入中…</p></div></div>
   </section>
 </main>
 
@@ -313,6 +317,7 @@
   async function mockZone(fn, a) {
     await new Promise((r) => setTimeout(r, 120));
     const M = MOCK;
+    if (fn === 'zone_certs') return { ok: true, certs: [{ cert: 'self_positioning', tier: 1, day: '2026-11-19' }] };
     if (fn === 'events_upcoming') return { ok: true, events: [{ day: addDays(today, 3), time: '19:30', kind: '說明會', title: '週三說明會', place: '台北中山', link: null },
                                                          { day: addDays(today, 10), time: '14:00', kind: '大型活動', title: '年終表揚大會', place: '台北國際會議中心', link: 'https://example.com' }] };
     if (fn === 'close_add') { const c = M.contacts.find((x) => x.id === a.p_contact_id); if (!c) return { ok: false, error: 'not_found' };
@@ -627,6 +632,24 @@
     }
   }
 
+  // ── 🏅 我的認證（2026-11-29；第一枚＝自我定位合格・銅，其他認證還沒定，先不顯示）──
+  const CERTS = { self_positioning: '自我定位' }, TIERS = ['銅', '銀', '金', '白金', '鑽石'];
+  async function loadCerts() {
+    const box = $('certs');
+    try {
+      const d = await zone('zone_certs', { p_member_id: null }); box.replaceChildren();
+      const list = d.certs.filter((c) => CERTS[c.cert]);
+      if (!list.length) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = '自我定位合格，就會拿到第一枚認證。'; box.append(p); return; }
+      for (const c of list) {
+        const row = document.createElement('div'); row.className = 'cert';
+        const img = document.createElement('img'); img.src = `badges/selfpos_${c.tier}.svg`; img.alt = '';
+        const t = document.createElement('div'); const b = document.createElement('b'); b.textContent = `${CERTS[c.cert]}・${TIERS[c.tier - 1]}`;
+        const sm = document.createElement('small'); sm.textContent = '合格 ' + c.day.replaceAll('-', '/'); t.append(b, sm);
+        row.append(img, t); box.append(row);
+      }
+    } catch (e) { box.replaceChildren(); const p = document.createElement('p'); p.className = 'muted'; p.textContent = '認證載入失敗'; box.append(p); }
+  }
+
   // ── 🪪 我的資料 ──
   function renderInfo() {
     const lv = (me.level >= 2) ? 'VVIP' : 'VIP';
@@ -663,6 +686,7 @@
       renderInfo();
       await loadPlan();
       loadEvents();
+      loadCerts();
       setTab('plan');
     } catch (e) {
       $('err-msg').textContent = ERR[e.message] || '請關掉這一頁，再打開一次。';
