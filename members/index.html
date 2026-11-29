@@ -67,7 +67,7 @@
   .wk tr.today td { background: var(--gold-soft) }
   .wk .by { display: block; font-size: 12px; color: var(--muted) }
   .wk tr.sum td { font-weight: 800; border-top: 2px solid var(--gold) }
-  /* ▶ 教學影片（2026-11-28 YouTube 不公開 BNvY7k_47ds）：先只放按鈕，點了才載影片（省流量、不跳頁） */
+  /* ▶ 教學影片（2026-11-28 YouTube 不公開 ieYISbJxn7A）：先只放按鈕，點了才載影片（省流量、不跳頁） */
   .vbtn { display: block; width: 100%; margin-top: 14px; padding: 15px 16px; border-radius: 14px; border: 0; background: #c45c5c; color: #fff; font-size: 19px; font-weight: 800; font-family: inherit; cursor: pointer }
   .vbtn small { display: block; font-size: 14px; font-weight: 400; opacity: .9 }
   .vbox { margin: 14px auto 0; width: 100%; max-width: 360px; aspect-ratio: 9 / 16; border-radius: 14px; overflow: hidden; background: #000 }
@@ -200,7 +200,7 @@
     </div>
     <div class="card">
       <h2>本月目標 <small id="goal-month"></small></h2>
-      <div class="goal-big"><div><b id="g-goal">—</b><span>目標（件）</span></div><div><b id="g-done">0</b><span>已達成</span></div><div class="left"><b id="g-left">—</b><span>還差</span></div></div>
+      <div class="goal-big"><div><b id="g-goal">—</b><span>目標（件）</span></div><div><b id="g-done">0</b><span>已達成</span></div><div class="left"><b id="g-left">—</b><span>距離目標</span></div></div>
       <p class="muted" style="margin-top:8px">作戰會議：<b id="g-meeting">還沒填</b>　<button class="link" type="button" id="goal-toggle">修改</button></p>
       <div class="closes" id="g-closes"></div>
       <div class="goal-edit" id="goal-edit">
@@ -216,7 +216,7 @@
     </div>
 
     <button type="button" class="vbtn" onclick="playHowto(this)">▶ 看教學影片：月計劃表怎麼用<small>2 分鐘・點了直接在這裡播</small></button>
-  <a class="dl" href="plan-v9.pdf" download="月計劃表.pdf">⬇ 下載紙本月計劃表（自己印）<small>A4 橫式・正反兩面・一張兩週</small></a>
+  <a class="dl" href="plan-v10.pdf" download="月計劃表.pdf">⬇ 下載紙本月計劃表（自己印）<small>A4 橫式・正反兩面・一張兩週</small></a>
 
     <details class="how"><summary>怎麼填？</summary>
       <p style="margin-top:8px"><b>紙本只做一件事：把時間先留給能達成目標的事。</b></p>
@@ -236,7 +236,7 @@
       <h3>四、每天數一數，再抄到這裡</h3>
       <p>紙本右邊每天寫有效、行動各做到幾小時，照抄到這一頁就好。</p>
       <h3>五、作戰會議：一切繞著目標</h3>
-      <div class="s"><b>1 目標確認</b><span>本月目標多少、已經達成多少、還差多少。</span></div>
+      <div class="s"><b>1 目標確認</b><span>本月目標多少、已經達成多少、距離目標還有多少。</span></div>
       <div class="s"><b>2 領袖建議・下週規劃</b><span>寫在紙本大空格，當場把下週的紅框畫進下一週。</span></div>
     </details>
   </section>
@@ -699,7 +699,7 @@
 <script>
 // ▶ 教學影片：點了才把按鈕換成影片（YouTube 不公開，只有這裡看得到）
 function playHowto(btn) { const box = document.createElement('div'); box.className = 'vbox';
-  box.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/BNvY7k_47ds?autoplay=1&playsinline=1&rel=0" title="月計劃表怎麼用" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+  box.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/ieYISbJxn7A?autoplay=1&playsinline=1&rel=0" title="月計劃表怎麼用" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
   btn.replaceWith(box); }
 </script>
 </body>
