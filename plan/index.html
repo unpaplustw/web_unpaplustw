@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>月計劃表怎麼填</title>
+<title>計劃表怎麼填</title>
 <!-- 2026-11-20 Randoph：月計劃表「把說明寫在 QR CODE，把填寫地方最大化，並且看到行動的依據」→ 紙本只留要填的，說明都在這頁。
      改說明只改這頁，已印出去的紙不用重印。網址 /plan/ 是紙本 QR Code 印死的，不能搬；舊網址 /npcombat/plan.html 2026-11-21 已刪（Randoph：舊網址還沒正式上線，不要轉來轉去）。規則見 wiki 專案庫/實戰班/月計劃表.md -->
 <style>
@@ -36,14 +36,15 @@
   .vbox iframe { width: 100%; height: 100%; border: 0; display: block }
   .dl { display: block; margin-top: 16px; padding: 14px 16px; border-radius: 14px; background: var(--gold); color: #fff; font-size: 19px; font-weight: 800; text-align: center; text-decoration: none }  .dl small { display: block; font-size: 14px; font-weight: 400; opacity: .9 }
 </style></head><body>
-<div class="hd"><h1>📅 月計劃表怎麼填</h1><p>先排重要的事，再看自己做到多少</p></div>
+<div class="hd"><h1>📅 計劃表怎麼填</h1><p>先排重要的事，再看自己做到多少</p></div>
 <div class="wrap">
 
   <div class="core">這張紙只做一件事：<br>把時間先留給能達成目標的事<small>寫目標、數時數、看距離目標還有多少，都是為了這件事</small></div>
 
   <!-- 2026-11-21 Randoph 定稿 v6（QR 連 /plan/、紅黃照 11/20 下午定案）；換版時換檔名並改這裡 -->
-  <button type="button" class="vbtn" onclick="playHowto(this)">▶ 看教學影片：月計劃表怎麼用<small>2 分鐘・點了直接在這裡播</small></button>
-  <a class="dl" href="plan-v10.pdf" download="月計劃表.pdf">⬇ 下載月計劃表（自己印）<small>A4 橫式・正反兩面・一張兩週</small></a>
+  <button type="button" class="vbtn" onclick="playHowto(this)">▶ 看教學影片：計劃表怎麼用<small>2 分鐘・點了直接在這裡播</small></button>
+  <a class="dl" href="plan-week-v11.pdf" download="週計劃表.pdf">⬇ 下載週計劃表（自己印）<small>A4 橫式・正反兩面・一面一週，每小時排細節</small></a>
+  <a class="dl" href="plan-month-v1.pdf" download="月計劃表.pdf">⬇ 下載月計劃表（自己印）<small>A4 橫式・一張一個月，月初先排大事</small></a>
 
   <div class="card"><h2>一、什麼時候排、怎麼排</h2>
     <div style="margin-bottom:4px"><b>每週作戰會議時，跟領袖一起排下一週。</b>照這個順序：</div>
@@ -89,7 +90,7 @@
 <script>
 // ▶ 教學影片：點了才把按鈕換成影片（YouTube 不公開，只有這裡看得到）
 function playHowto(btn) { const box = document.createElement('div'); box.className = 'vbox';
-  box.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/ieYISbJxn7A?autoplay=1&playsinline=1&rel=0" title="月計劃表怎麼用" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+  box.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/ieYISbJxn7A?autoplay=1&playsinline=1&rel=0" title="計劃表怎麼用" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
   btn.replaceWith(box); }
 </script>
 </body></html>

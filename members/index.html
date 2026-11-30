@@ -155,7 +155,7 @@
 <header class="top" id="top" hidden>
   <div class="who"><a class="home" id="go-home" href="/">‹ 回首頁</a><h1>會員專區</h1><span class="nm" id="me-name"></span><span class="lv" id="me-lv"></span></div>
   <nav class="tabs" role="tablist">
-    <button class="tab" role="tab" data-tab="plan" aria-selected="true"><span class="ic">📅 </span>月計劃表</button>
+    <button class="tab" role="tab" data-tab="plan" aria-selected="true"><span class="ic">📅 </span>計劃表</button>
     <button class="tab" role="tab" data-tab="book" aria-selected="false"><span class="ic">📒 </span>名單本</button>
     <button class="tab" role="tab" data-tab="org" aria-selected="false"><span class="ic">👥 </span>我的組織</button>
     <button class="tab" role="tab" data-tab="info" aria-selected="false"><span class="ic">🪪 </span>我的資料</button>
@@ -215,8 +215,9 @@
       <table class="wk"><thead><tr><th style="width:30%"></th><th>有效</th><th>行動</th><th>締結</th></tr></thead><tbody id="wk"></tbody></table>
     </div>
 
-    <button type="button" class="vbtn" onclick="playHowto(this)">▶ 看教學影片：月計劃表怎麼用<small>2 分鐘・點了直接在這裡播</small></button>
-  <a class="dl" href="plan-v10.pdf" download="月計劃表.pdf">⬇ 下載紙本月計劃表（自己印）<small>A4 橫式・正反兩面・一張兩週</small></a>
+    <button type="button" class="vbtn" onclick="playHowto(this)">▶ 看教學影片：計劃表怎麼用<small>2 分鐘・點了直接在這裡播</small></button>
+  <a class="dl" href="plan-week-v11.pdf" download="週計劃表.pdf">⬇ 下載週計劃表（自己印）<small>A4 橫式・正反兩面・一面一週，每小時排細節</small></a>
+  <a class="dl" href="plan-month-v1.pdf" download="月計劃表.pdf">⬇ 下載月計劃表（自己印）<small>A4 橫式・一張一個月，月初先排大事</small></a>
 
     <details class="how"><summary>怎麼填？</summary>
       <p style="margin-top:8px"><b>紙本只做一件事：把時間先留給能達成目標的事。</b></p>
@@ -253,7 +254,7 @@
 
   <!-- 👥 我的組織 -->
   <section id="t-org" hidden>
-    <div class="card"><h2>我的組織 <small>點名字看他的月計劃表和名單本</small></h2><div class="org-sum" id="org-sum"></div>
+    <div class="card"><h2>我的組織 <small>點名字看他的計劃表和名單本</small></h2><div class="org-sum" id="org-sum"></div>
       <p class="legend"><span style="color:var(--green)">●</span> 本週有填　○ 本週還沒填　灰色＝還沒註冊<br>自＝自己推薦延伸　放＝上線放下來　卡 N＝名單本有 N 個名字超過 7 天沒動</p></div>
     <div class="cols" id="org-cols"></div>
     <div id="org-other"></div>
@@ -699,7 +700,7 @@
 <script>
 // ▶ 教學影片：點了才把按鈕換成影片（YouTube 不公開，只有這裡看得到）
 function playHowto(btn) { const box = document.createElement('div'); box.className = 'vbox';
-  box.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/ieYISbJxn7A?autoplay=1&playsinline=1&rel=0" title="月計劃表怎麼用" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+  box.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/ieYISbJxn7A?autoplay=1&playsinline=1&rel=0" title="計劃表怎麼用" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
   btn.replaceWith(box); }
 </script>
 </body>
