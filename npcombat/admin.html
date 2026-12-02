@@ -766,13 +766,7 @@ function renderHwMatrix(realStudents, coachById, scope) {
   students.forEach(s => { coachIdOf[s.id] = s.coach_id; });
   const logBy = {}; allLogs.forEach(l => logBy[l.student_id + '|' + l.log_date] = l);
   mkSet = new Set(makeupRows.filter(r => r.subject === 'student').map(r => r.student_id + '|' + r.log_date));
-  // 學員遲交＝行動紀錄最後修改時間晚於當天 22:00（台北）。作業沒有學員的時間戳，只有教練標記，所以作業表不判遲交。
-  const lateSet = new Set(allLogs.filter(l => {
-    if (!l.updated_at) return false;
-    const t = new Date(l.updated_at);
-    const tp = new Date(t.getTime() + (t.getTimezoneOffset() + 480) * 60000);   // 轉台北時間
-    return localDateStr(tp) > l.log_date || tp.getHours() >= 22;
-  }).map(l => l.student_id + '|' + l.log_date));
+  // 2026-12-02：原「行動紀錄 22:00 後才填＝遲交」已刪（Randoph：行動紀錄是鼓勵不計點；遲交以教練早上回報為準）
 
   // 該日的死線＝隔天 12:00（跟小組回報同一條線）
   const dayOverdue = ds => {
@@ -826,25 +820,19 @@ function renderHwMatrix(realStudents, coachById, scope) {
       return over ? { k:'nax', txt:'✕', why:'學員未填、教練未確認' }
                   : { k:'na',  txt:'',  why:'還在期限內' };
     }
-    // 🔴 行動週是「兩件事」（Randoph 2026-08-19）：
-    //    ① 行動回報＝學員在 daily 填七大行動（action_logs 有紀錄，不經過教練）
-    //    ② LINE 回報行動心得＝學員貼群組（教練標 homework）
-    //    兩件都做＝✓；只做一件＝「半」；都沒做才是紅叉。
-    const acted = !!log;                                        // ① 有填行動回報
-    const posted = !!(eng && eng.homework === true);             // ② 教練標了有貼心得
-    // 🔴 2026-11-21 Randoph：「如果教練連回報都沒有，就算學員有回報心得，後台應該也是驚嘆號，不然會誤會教練有執行」
-    //    ＝跟學員頁「自己的承諾」（commit.js）同一條：教練沒標、也沒送出、過了隔天中午 → ❗，不管學員有沒有填
+    // 🔴 2026-12-02 Randoph：「網頁行動紀錄就是鼓勵，能紀錄能鼓勵但不是計點的準則」「LINE 回報就是教練填寫的就一定要確實記錄」
+    //    →（推翻 08-19「兩件事都要」）心得格只看教練的 LINE 標記；網頁行動紀錄只寫在滑過的說明裡，不影響顏色、不算缺。
+    //    遲交也不另外算：以教練隔天早上（05:00 起）回報時有沒有貼為準（11-10 定，不說破）。
+    const acted = !!log;                                        // 網頁行動紀錄（鼓勵用，不計）
+    const note = acted ? '｜網頁行動紀錄：有填 👍' : '｜網頁行動紀錄：沒填（鼓勵用，不計）';
+    // 🔴 2026-11-21：教練沒標、也沒送出、過了隔天中午 → !（底色看學員有沒有填網頁，只是提示）
     const hwv = eng ? eng.homework : null;
     if ((hwv === null || hwv === undefined) && over && !subSet.has(coachIdOf[sid] + '|' + ds))
-      return { k:'unk', txt:'!', u: acted ? 'ua' : 'un', why: '教練沒回報（沒標也沒送出）｜' + (acted ? '學員有填行動紀錄' : '學員行動紀錄也沒填') };
-    if (eng && eng.homework === false && !acted)
-      return { k:'none', txt:'✕', why:'教練標沒交，學員也沒填行動回報' };
-    if (acted && posted)
-      return { k:'full', txt:'✓',
-               why:'行動回報 ✓　心得 ✓（教練已標）' };
-    if (acted)  return { k:'part', half:'hx', txt:'心', why:'缺心得：有填行動紀錄，心得沒貼（或教練沒標）' };   // 2026-11-21：格子寫「缺的那件」，原本寫有做的那件（填）看不直覺
-    if (posted) return { k:'part', half:'ha', txt:'行', why:'缺行動紀錄：有貼心得，沒填行動紀錄' };
-    return over ? { k:'nax', txt:'✕', why:'行動回報與小組心得都沒有紀錄' }
+      return { k:'unk', txt:'!', u: acted ? 'ua' : 'un', why: '教練沒回報（沒標也沒送出）' + note };
+    if (hwv === true)  return { k:'full', txt:'✓', why: 'LINE 心得：教練標已交' + note };
+    if (hwv === false) return { k:'none', txt:'✕', why: 'LINE 心得：教練標沒交' + note };
+    if (subSet.has(coachIdOf[sid] + '|' + ds)) return { k:'none', txt:'✕', why: '教練已送出、沒標這位＝沒交' + note };
+    return over ? { k:'nax', txt:'✕', why: 'LINE 心得沒有紀錄' + note }
                 : { k:'na',  txt:'',  why:'還在期限內' };
   }
 
@@ -873,7 +861,7 @@ function renderHwMatrix(realStudents, coachById, scope) {
       ? `<b style="color:#d9534f">⚠️ 教練還沒回報 ${overdueCells} 格（狀況不明）</b>` : '✅ 每一格教練都回報了'}</span><span class="sec-count">${
     days.length} 天 · ${realStudents.length} 位學員</span></div>`;
   h += `<div class="cov-note">
-    ${[['full','✓','準時交了'],['part','6/8','作業只交一部分'],['part half hx','心','缺心得'],['part half ha','行','缺行動紀錄'],['none','✕','沒交'],['full late','遲','學員 22:00 後才填'],['full mk','補','教練結案後才補標'],['unk ua','!','教練沒回報・學員有填行動'],['unk un','!','教練沒回報・學員也沒填'],['unk','!','教練沒回報作業'],['na','','還沒到期／未開放']].map(x => `<span class="hwm-lg"><i class="hwm-c ${x[0]}">${x[1]}</i>${x[2]}</span>`).join('')}<br>
+    ${[['full','✓','準時交了'],['part','6/8','作業只交一部分'],['none','✕','沒交'],['full mk','補','教練結案後才補標'],['unk ua','!','教練沒回報・學員有填行動'],['unk un','!','教練沒回報・學員也沒填'],['unk','!','教練沒回報作業'],['na','','還沒到期／未開放']].map(x => `<span class="hwm-lg"><i class="hwm-c ${x[0]}">${x[1]}</i>${x[2]}</span>`).join('')}<br>
     ✏️ <b>點格子可改</b>（只有總教練）｜👤 ${isReadonly ? '點學員名字看教練與領袖' : '點學員或教練名字 → 管理卡（資料、換組、退班都在那）'}｜滑過格子看判定理由${
       zeroDone ? `<br>⚠️ <b>${zeroDone} 人</b>整排都沒被處理——要找的是教練` : ''}</div>`;
   // 教練／領袖收進學員名字（Randoph：寬度有限）——hover 有 title、點一下彈出小卡，
@@ -903,7 +891,7 @@ function renderHwMatrix(realStudents, coachById, scope) {
     days.forEach(ds => {
       const c = cellOf(r.s.id, ds);
       const mk = c.k === 'full' && mkSet.has(r.s.id + '|' + ds);
-      const late = !c.hw && c.k === 'full' && !mk && lateSet.has(r.s.id + '|' + ds);   // 遲交只看心得格（作業沒有學員的時間戳）
+      const late = false;   // 2026-12-02 拿掉：遲交以教練早上回報為準，不看網頁行動紀錄時間（lateSet 已刪）
       const canEdit = !isReadonly && c.k !== 'lock';
       h += `<td class="hwm-c ${c.k}${c.soft ? ' soft' : ''}${c.half ? ' half ' + c.half : ''}${c.u ? ' ' + c.u : ''}${mk ? ' mk' : ''}${late ? ' late' : ''}${canEdit ? ' editable' : ''}"${
         canEdit ? ` onclick="openCellEdit(event,this,'${r.s.id}','${ds}','${scope}')"` : ''} title="${ds}（週${wd(ds)}）｜${c.why}${mk ? '｜教練結案後才補標' : ''}${late ? '｜學員 22:00 後才填' : ''}${canEdit ? '｜點一下可改' : ''}">${mk ? '補' : late ? '遲' : c.txt}</td>`;
