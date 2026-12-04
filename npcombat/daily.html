@@ -1938,6 +1938,13 @@ async function submit() {
         //              學員不見得知道自己是第幾個分店；要知道開幾個數筆數就有）
         //   兩個選項裡沒有「別人的第 N 個單位」的位置——那筆本來就該由那位下線
         //   自己填成「我開分店」，學員填了會與他重複（2026-08-23 定案的 C 類）
+        // 🔴 2026-12-04：教練用學員頁報自己的締結也要免審（同教練專區，Randoph 2026-08-23「教練締結不用審核」）。
+        //    林姍玥 11/26 從這頁報 → 沒標免審 → 教練不在任何人的審核清單裡，卡在待審沒人審得掉
+        let coachSelf = false;
+        if (closeEntries.some(e => e.kind && e.plan && e.size)) {
+          const { data: meCoach } = await sb.from('batch_coaches').select('id').eq('batch_id', BATCH_ID).eq('member_id', memberId).eq('status', 'approved').maybeSingle();
+          coachSelf = !!meCoach;
+        }
         const closeRows = closeEntries.filter(e => e.kind && e.plan && e.size).map(e => {
           const isBranch = e.kind === 'branch';
           const code = isBranch ? (myCode || '') : (e.tcode || '').replace(/\D/g, '').slice(0, 7);
@@ -1949,7 +1956,8 @@ async function submit() {
             target_name: (e.tname || '').trim(),
             is_new: e.kind === 'org' ? null : !isBranch,   // 組織締結不算推薦人數也不算分店
             is_org: e.kind === 'org', org_via: e.kind === 'org' ? (e.via || '').trim() : null,
-            points: getEntryPts(e), source: 'daily'
+            points: getEntryPts(e), source: 'daily',
+            ...(coachSelf ? { verified: true, verify_note: '教練締結免審' } : {})
           };
         });
         if (closeRows.length) {
