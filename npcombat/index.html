@@ -124,6 +124,15 @@ body::before{
     50%    {box-shadow:0 6px 30px rgba(184,150,12,.62)}
   }
   @media (prefers-reduced-motion:reduce){.nav-card.enroll{animation:none}}
+  /* 🔥 30 期報名（2026-12-06）：紅橘實心＋脈動，跟金色「學員回報」分開 */
+  .nav-card.signup{background:linear-gradient(135deg,#c0392b,#f39c12);border-color:transparent;animation:signupPulse 2.2s ease-in-out infinite}
+  .nav-card.signup .nav-title{color:#fff;font-size:17px}
+  .nav-card.signup .nav-desc{color:rgba(255,255,255,.92)}
+  .nav-card.signup .nav-arrow{color:#fff}
+  .nav-card.signup:hover{transform:translateX(4px) scale(1.01);border-color:transparent}
+  .signup-tag{display:inline-block;margin-left:7px;padding:1px 8px;border-radius:999px;background:#fff;color:#c0392b;font-size:11px;font-weight:900;vertical-align:middle}
+  @keyframes signupPulse{0%,100%{box-shadow:0 4px 18px rgba(192,57,43,.35)}50%{box-shadow:0 6px 30px rgba(243,156,18,.7)}}
+  @media (prefers-reduced-motion:reduce){.nav-card.signup{animation:none}}
   /* 📊 學員回報（2026-11-27 Randoph：「按鈕顏色調整，方便學員按，最好就點特效」）：沿用報名簡章的實心金＋脈動，
      再加一道金光掃過＋按下去縮一下。主題色不換（米白金），只加動效 */
   .nav-card.enroll.report{position:relative;overflow:hidden}
@@ -147,6 +156,15 @@ body::before{
   <!-- 🎯 招生中模板：下一期還沒開班時顯示這一段，開班中那三塊（圓環／倒數／統計）隱藏。
        判斷看日期不看人工切換：有 registration_open 的期別且今天 < 開班日 → 招生中。 -->
   <div id="enrollBox" style="display:none">
+    <!-- 2026-12-06 Randoph：簡章先跳過，實戰班報名直接連到學員報名區；放招生區最上面（倒數上方；不招生時整區隱藏，按鈕跟著消失）、用特別顏色 -->
+    <a class="nav-card signup" style="margin:0 0 22px" href="https://liff.line.me/2009692859-1LNWRlIq?role=student">
+      <div class="nav-icon">🔥</div>
+      <div class="nav-info">
+        <div class="nav-title">30 期實戰班報名<span class="signup-tag">👆 立即報名</span></div>
+        <div class="nav-desc">12/20 開班・12/17（四）21:00 截止</div>
+      </div>
+      <div class="nav-arrow">›</div>
+    </a>
     <div class="cd-title" style="color:var(--gold)">報名倒數</div>
     <div class="countdown-bar fade-up">
       <div class="cd-item"><span class="cd-num" id="enDays">--</span><span class="cd-unit">天</span></div>
@@ -276,15 +294,6 @@ body::before{
       </div>
       <div class="nav-badge-closed">暫不開放</div>
     </div>
-    <!-- 2026-12-06 Randoph：30 期招生，簡章按鈕打開直接連過去（29 期還在進行，學員回報維持主按鈕） -->
-    <a class="nav-card" href="brochure.html">
-      <div class="nav-icon">📖</div>
-      <div class="nav-info">
-        <div class="nav-title">30 期報名簡章</div>
-        <div class="nav-desc">12/20 開班，報名 12/17（四）21:00 截止</div>
-      </div>
-      <div class="nav-arrow">›</div>
-    </a>
   </div>
 
   <div class="footer">實戰班委員會</div>
