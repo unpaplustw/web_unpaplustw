@@ -1535,21 +1535,23 @@ async function init() {
       .eq('line_user_id', lineUserId).maybeSingle();
 
     if (member) {
+      // 🔴 2026-12-06 先查教練再查學員：教練本身也有一筆「學員身分」（自己回報用），
+      //    先查學員會讓教練一點報名連結就看到「已是正式學員」。
+      const { data: coach } = await sb.from('batch_coaches').select('id, status')
+        .eq('batch_id', BATCH_ID).eq('member_id', member.id).maybeSingle();
+      if (coach) {
+        if (coach.status === 'approved')  { showScreen('screen-coach-approved'); return; }
+        // 被退件 → 不擋，落到下方表單可重新登記（送出會 upsert 覆蓋原記錄）
+        if (coach.status !== 'rejected')  { showScreen('screen-coach-pending'); return; }
+      }
+
       const { data: student } = await sb.from('batch_students').select('status')
-        .eq('batch_id', BATCH_ID).eq('member_id', member.id).single();
+        .eq('batch_id', BATCH_ID).eq('member_id', member.id).maybeSingle();
 
       if (student) {
         if (student.status === 'approved')  { showScreen('screen-approved'); return; }
         // 被退件 → 不擋，落到下方表單可重新報名（送出會 upsert 覆蓋原記錄）
         if (student.status !== 'rejected')  { showScreen('screen-exists'); return; }
-      }
-
-      const { data: coach } = await sb.from('batch_coaches').select('id, status')
-        .eq('batch_id', BATCH_ID).eq('member_id', member.id).single();
-      if (coach) {
-        if (coach.status === 'approved')  { showScreen('screen-coach-approved'); return; }
-        // 被退件 → 不擋，落到下方表單可重新登記（送出會 upsert 覆蓋原記錄）
-        if (coach.status !== 'rejected')  { showScreen('screen-coach-pending'); return; }
       }
     }
 
