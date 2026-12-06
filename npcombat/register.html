@@ -631,7 +631,7 @@
       <!-- 🔴 2026-10-22 29 期：班別依「上過學習組沒」只列能報的（所有人都要先上過學習組） -->
       <div class="field">
         <label>參加的組別 <span class="req">*</span></label>
-        <p class="hint" id="trackHint">🔴 所有人都要先上過學習組。還沒上過的請選學習組。</p>
+        <p class="hint" id="trackHint">已達成高峰或終身成就的請選高峰組，其他人都選一般組（新舊會員一起上）。</p>
         <div class="track-pick" id="trackPick"></div>
 
         <div id="advExtra" style="display:none;margin-top:12px">
@@ -714,6 +714,15 @@
           教練登記還在進行中。教練通過審核後，這裡才會出現可以選的上線。<br>
           <b>如果你是要登記教練，請往上切到「我是教練」。</b>
         </div>
+      </div>
+
+      <!-- 🔴 2026-12-06 30 期：退班兩條並存，報名時勾選同意（見 wiki 實戰班/優化想法.md） -->
+      <div class="field">
+        <label>退班規則 <span class="req">*</span></label>
+        <p class="hint" style="margin:0 0 8px">有下面任一種情況，就會退班：<br>
+          ① 開班第 6 天（週六）作業截止，<b>第一週作業沒交齊</b><br>
+          ② 「自己的承諾」累積 <b>3 個 ✕</b></p>
+        <label class="pl" style="display:flex;gap:8px;margin:6px 0"><input type="checkbox" id="f-agree-rules"> 我了解並同意退班規則</label>
       </div>
 
       <div class="divider"><span>匯款資訊</span></div>
@@ -1205,11 +1214,12 @@ document.addEventListener('input', e => {
 });
 
 // ── 29 期四個組別（2026-10-22 定，見 wiki 29期.md）──────────────────
+// 🔴 2026-12-06 30 期起改成兩組（核心幹部決議）：不分學習／行動，全部混組；只有高峰另外一組。
+//    畢業標準全班一樣＝直推 1。代碼沿用：一般組存 basic、高峰組存 lifetime（不必改資料庫的班別限制）；
+//    後台顯示名稱開班前再改（consts.js）。
 const TRACK_CARD = {   // ⚠️ 不能叫 TRACKS：consts.js 已有同名常數（後台用的班別名稱）
-  learn:    { name: '學習組',     goal: '目標 直推 1', desc: '前兩週上完 17 單元，後兩週全力行動。' },
-  basic:    { name: '初階行動組', goal: '目標 直推 2', desc: '不用重新上課，開班第一天就開始行動。' },
-  advanced: { name: '進階行動組', goal: '目標 2+4',    desc: '直推 2，組織延伸 4 位。資格：累積直推 10 人（001）或這期帶 2 位參加學習組，並具備三項基本功。' },
-  lifetime: { name: '終身行動組', goal: '目標 直推 8 件', desc: '已達成高峰或終身成就，由有成績的 CFC 親自帶領。' },
+  basic:    { name: '一般組', goal: '畢業 直推 1', desc: '新舊會員一起上：準備期＋三週課程邊學邊做，第四週全力行動。' },
+  lifetime: { name: '高峰組', goal: '畢業 直推 1', desc: '已達成高峰或終身成就的夥伴另外一組。' },
 };
 let learnedOK = false;   // 上過學習組沒（鐵規則）
 
@@ -1238,20 +1248,14 @@ function renderTrackPick() {
           <small>${TRACK_CARD[k].desc}</small></span></label>`).join('');
     // 附加欄位緊接在對應卡片下面（2026-10-22 Randoph：原本固定接在整串最後，進階的框跑到終身組下面「超怪」）
     const under = (k, id) => box.querySelector(`input[value="${k}"]`).closest('label').after(document.getElementById(id));
-    under('advanced', 'advExtra');
     under('lifetime', 'lifeExtra');
   }
   updateTrackHint();
   onTrackChange();
 }
 function updateTrackHint() {
-  const t = (document.querySelector('input[name="track"]:checked') || {}).value || 'learn';
-  const el = document.getElementById('trackHint');
-  if (t === 'learn') { el.innerHTML = '🔴 所有人都要先上過學習組。還沒上過的請選學習組。'; return; }
-  if (!learnChecked) { el.innerHTML = '🔴 所有人都要先上過學習組。行動組報名後由教練團確認資格。'; return; }
-  el.innerHTML = learnedOK
-    ? '✅ 系統查到你上過學習組。'
-    : '⚠️ 系統查不到你完成學習組的紀錄。<b>可以先報名</b>，報名後由教練團確認；確實沒上過的，會安排到學習組。';
+  // 30 期起不分學習／行動組，不再提示「先上過學習組」
+  document.getElementById('trackHint').innerHTML = '已達成高峰或終身成就的請選高峰組，其他人都選一般組（新舊會員一起上）。';
 }
 
 let lastChecked = '';
@@ -1269,10 +1273,10 @@ document.addEventListener('input', e => {
 });
 
 function onTrackChange() {
-  const t = (document.querySelector('input[name="track"]:checked') || {}).value || 'learn';
+  const t = (document.querySelector('input[name="track"]:checked') || {}).value || 'basic';
   const box = document.getElementById('intro-field');
-  if (box) box.style.display = (t === 'learn') ? 'none' : '';
-  document.getElementById('advExtra').style.display  = t === 'advanced' ? '' : 'none';
+  if (box) box.style.display = 'none';   // 30 期起自我定位改在準備期交，報名不填
+  document.getElementById('advExtra').style.display  = 'none';
   document.getElementById('lifeExtra').style.display = t === 'lifetime' ? '' : 'none';
   const cf = document.getElementById('coach-field');
   if (cf) cf.style.display = t === 'lifetime' ? 'none' : '';
@@ -1290,7 +1294,8 @@ async function handleStudentSubmit() {
   const phone       = document.getElementById('f-phone').value.trim();
   const registered  = document.querySelector('input[name="registered"]:checked')?.value;
   const coachId     = document.getElementById('f-coach').value;
-  const track       = (document.querySelector('input[name="track"]:checked') || {}).value || 'learn';
+  const track       = (document.querySelector('input[name="track"]:checked') || {}).value || 'basic';
+  const agreed      = document.getElementById('f-agree-rules').checked;
   const sponsorCode = toHalf(document.getElementById('f-sponsor-code').value.trim());
   const sponsorName = document.getElementById('f-sponsor-name').value.replace(/[⁦-⁩​-‏‪-‮﻿]/g,'').trim();
   const advRoute    = (document.querySelector('input[name="adv-route"]:checked') || {}).value || null;
@@ -1321,7 +1326,7 @@ async function handleStudentSubmit() {
   if (registered === 'no') errors.push('請先完成 A Plus 系統官網註冊，再回來填寫報名表');
   // 學習組是第一次參加，還沒有定位可寫；行動／精英組上過課了，這是接下來要用出去的東西
   // 🔴 六步驟逐欄檢查——只給一個大框大家會亂填（2026-08-29 Randoph）
-  if (track !== 'learn') {
+  if (false) {   // 30 期起自我定位改在準備期交，報名不檢查
     const miss = i6.map((x, n) => x.a ? null : (n + 1)).filter(Boolean);
     if (miss.length) errors.push('自我定位第 ' + miss.join('、') + ' 步還沒填');
     else {
@@ -1342,6 +1347,7 @@ async function handleStudentSubmit() {
     else if (meetTo <= meetFrom) errors.push('作戰會議的結束時間要晚於開始時間');
   }
   if (track === 'lifetime' && !lifeRank) errors.push('請選擇你已達成的是高峰還是終身成就');
+  if (!agreed) errors.push('請勾選同意退班規則');
   if (!coachId && track !== 'lifetime') errors.push('請選擇引路人（帶你來的教練）');   // 終身組（高峰）不用引路人
   const transferClean = transfer.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
   if (!/^[0-9]{5}$/.test(transferClean)) errors.push('匯款帳號後 5 碼必須是 5 位數字');
@@ -1373,7 +1379,7 @@ async function handleStudentSubmit() {
       applied_track: track,           // 29 期：學員自己選的班別，永遠不改
       self_direct_count: track === 'advanced' && advRoute === 'direct10' ? directCount : null,
       self_rank:     track === 'lifetime' ? lifeRank : null,
-      pledge_at:     track === 'advanced' && pledged ? new Date().toISOString() : null,
+      pledge_at:     agreed ? new Date().toISOString() : null,   // 30 期起：勾選同意退班規則的時間
       advance_route: track === 'advanced' ? advRoute : null,
       meeting_slot:  track === 'advanced' ? `${meetDay} ${meetFrom}–${meetTo}` : null,
       group_name:    null,           // 分組（第X組）開班前由教練團分配，報名時還沒有
