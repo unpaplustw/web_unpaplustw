@@ -156,15 +156,6 @@ body::before{
   <!-- 🎯 招生中模板：下一期還沒開班時顯示這一段，開班中那三塊（圓環／倒數／統計）隱藏。
        判斷看日期不看人工切換：有 registration_open 的期別且今天 < 開班日 → 招生中。 -->
   <div id="enrollBox" style="display:none">
-    <!-- 2026-12-06 Randoph：簡章先跳過，實戰班報名直接連到學員報名區；放招生區最上面（倒數上方；不招生時整區隱藏，按鈕跟著消失）、用特別顏色 -->
-    <a class="nav-card signup" style="margin:0 0 22px" href="https://liff.line.me/2009692859-1LNWRlIq?role=student">
-      <div class="nav-icon">🔥</div>
-      <div class="nav-info">
-        <div class="nav-title">30 期實戰班報名<span class="signup-tag">👆 立即報名</span></div>
-        <div class="nav-desc">12/20 開班・12/17（四）21:00 截止</div>
-      </div>
-      <div class="nav-arrow">›</div>
-    </a>
     <div class="cd-title" style="color:var(--gold)">報名倒數</div>
     <div class="countdown-bar fade-up">
       <div class="cd-item"><span class="cd-num" id="enDays">--</span><span class="cd-unit">天</span></div>
@@ -245,6 +236,15 @@ body::before{
   <!-- 29 期開班（2026-11-07 Randoph：「教練和學員要開啟，報名關閉」）：名人堂→學員回報→教練專區；其他維持關閉，簡章改已截止 -->
   <!-- 2026-11-08 開班後再開：🏆排行榜、📚課程資訊（Randoph）；🎓成長歷程等結業、簡章維持已截止 -->
   <div class="nav-grid fade-up">
+    <!-- 2026-12-06 Randoph：簡章先跳過，實戰班報名直接連到學員報名區；放按鈕清單第一顆（名人堂上面）、用特別顏色 -->
+    <a class="nav-card signup" href="https://liff.line.me/2009692859-1LNWRlIq?role=student">
+      <div class="nav-icon">🔥</div>
+      <div class="nav-info">
+        <div class="nav-title">30 期實戰班報名<span class="signup-tag">👆 立即報名</span></div>
+        <div class="nav-desc">12/20 開班・12/17（四）21:00 截止</div>
+      </div>
+      <div class="nav-arrow">›</div>
+    </a>
     <a class="nav-card" href="hall.html">
       <div class="nav-icon">🏛️</div>
       <div class="nav-info">
@@ -253,30 +253,31 @@ body::before{
       </div>
       <div class="nav-arrow">›</div>
     </a>
-    <a class="nav-card enroll report" href="daily.html">
+    <!-- 2026-12-06 Randoph：學員回報、教練專區、排行榜關閉（30 期開班再開） -->
+    <div class="nav-card closed">
       <div class="nav-icon">📊</div>
       <div class="nav-info">
-        <div class="nav-title">學員回報<span class="enroll-tag">👆 點我回報</span></div>
-        <div class="nav-desc">今天的課程、行動量與締結紀錄</div>
+        <div class="nav-title">學員回報</div>
+        <div class="nav-desc">暫不開放</div>
       </div>
-      <div class="nav-arrow">›</div>
-    </a>
-    <a class="nav-card" href="coach-review.html">
+      <div class="nav-badge-closed">暫不開放</div>
+    </div>
+    <div class="nav-card closed">
       <div class="nav-icon">✏️</div>
       <div class="nav-info">
         <div class="nav-title">教練專區</div>
-        <div class="nav-desc">教練指南、小組關懷、自己回報</div>
+        <div class="nav-desc">暫不開放</div>
       </div>
-      <div class="nav-arrow">›</div>
-    </a>
-    <a class="nav-card" href="leaderboard.html">
+      <div class="nav-badge-closed">暫不開放</div>
+    </div>
+    <div class="nav-card closed">
       <div class="nav-icon">🏆</div>
       <div class="nav-info">
         <div class="nav-title">排行榜</div>
-        <div class="nav-desc">個人／團隊／領袖各獎項排名</div>
+        <div class="nav-desc">暫不開放</div>
       </div>
-      <div class="nav-arrow">›</div>
-    </a>
+      <div class="nav-badge-closed">暫不開放</div>
+    </div>
     <!-- 2026-12-06 Randoph：課程資訊關掉（內容還是 29 期，30 期課表開班前再換、再開） -->
     <div class="nav-card closed">
       <div class="nav-icon">📚</div>
