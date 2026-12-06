@@ -1152,6 +1152,15 @@ function showScreen(id) {
   else    document.getElementById('main-form').style.display = 'block';
 }
 
+// 🔴 2026-12-06 Randoph：簡章還沒定，先給一個按鈕直接進學員報名 → 網址帶 ?role=student 就跳過身份選擇
+function roleFromUrl() {
+  const qs = new URLSearchParams(location.search);
+  const inState = new URLSearchParams((qs.get('liff.state') || '').replace(/^[^?]*\?/, '')).get('role');
+  const inRedirect = (() => { try { return new URL(qs.get('liffRedirectUri') || '').searchParams.get('role'); } catch (e) { return null; } })();
+  const v = qs.get('role') || inState || inRedirect;
+  return (v === 'student' || v === 'coach') ? v : null;
+}
+
 function showRole(role) {
   document.getElementById('section-choose').style.display  = 'none';
   document.getElementById('section-student').style.display = role === 'student' ? 'block' : 'none';
@@ -1552,6 +1561,7 @@ async function init() {
       onMemberCodeInput();
     }
     showScreen(null);
+    { const r = roleFromUrl(); if (r) showRole(r); }
   } catch(e) {
     document.getElementById('loading-screen').style.display = 'none';
     document.getElementById('main-form').style.display = 'none';
