@@ -100,6 +100,19 @@ body::before{content:'';position:fixed;inset:0;z-index:0;background:radial-gradi
 .tl-title{font-size:15px;font-weight:700;margin-bottom:4px}
 .tl-desc{font-size:13px;color:var(--txt2);line-height:1.6}
 .tl-goal{font-size:16.5px;font-weight:800;color:var(--gold3);background:rgba(212,175,55,.13);border-left:4px solid var(--gold2);border-radius:8px;padding:8px 12px;margin:6px 0 8px;line-height:1.55}
+.dinner-card{margin-top:22px;padding:22px 18px 20px;border-radius:18px;text-align:center;background:linear-gradient(160deg,#fffaf0,#f6ecd2);border:1.5px solid rgba(212,175,55,.55);box-shadow:0 10px 28px rgba(150,121,10,.12)}
+.dinner-tag{display:inline-block;font-size:11.5px;letter-spacing:2px;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--gold3),var(--gold2));padding:3px 12px;border-radius:20px}
+.dinner-title{font-size:22px;font-weight:900;color:var(--gold3);margin:10px 0 2px;line-height:1.4}
+.dinner-svg{width:100%;max-width:260px;margin:6px auto 4px;display:block}
+.dinner-svg .seat{fill:#e4dccb;transition:fill .4s}
+.dinner-svg .seat.on{fill:var(--gold2)}
+.dinner-svg .tbl{fill:#fff;stroke:var(--gold2);stroke-width:3}
+.dinner-svg .tbl.full{fill:#fff6d8;filter:drop-shadow(0 0 10px rgba(212,175,55,.9))}
+.dinner-svg .tbl-txt{font-size:15px;font-weight:900;fill:var(--gold3);text-anchor:middle}
+.dinner-txt{font-size:14.5px;line-height:1.85;color:var(--txt)}
+.dinner-txt b{color:var(--gold3)}
+.dinner-final{margin-top:10px;font-size:18px;font-weight:900;color:#c0392b}
+.dinner-note{margin-top:6px;font-size:12px;color:var(--txt2)}
 .tl-body{transition:opacity .6s var(--ease),transform .6s var(--ease)}
 .js .tl-item .tl-dot{background:#ddd5bd}
 .js .tl-item .tl-body{opacity:.35;transform:translateX(8px)}
@@ -286,6 +299,14 @@ body::before{content:'';position:fixed;inset:0;z-index:0;background:radial-gradi
       <button class="tn-arrow" id="tn-prev" aria-label="上一組">‹</button>
       <div class="tn-dots" id="tn-dots"></div>
       <button class="tn-arrow" id="tn-next" aria-label="下一組">›</button>
+    </div>
+    <div class="dinner-card reveal">
+      <span class="dinner-tag">全組畢業獎勵</span>
+      <div class="dinner-title">全組畢業<br>和總經理同桌吃飯</div>
+      <svg class="dinner-svg" id="dinner-svg" viewBox="0 0 260 220" role="img" aria-label="一張圓桌，學員畢業一位、座位亮一格"><circle class="seat" cx="130.0" cy="32.0" r="15"/><circle class="seat" cx="185.2" cy="54.8" r="15"/><circle class="seat" cx="208.0" cy="110.0" r="15"/><circle class="seat" cx="185.2" cy="165.2" r="15"/><circle class="seat" cx="130.0" cy="188.0" r="15"/><circle class="seat" cx="74.8" cy="165.2" r="15"/><circle class="seat" cx="52.0" cy="110.0" r="15"/><circle class="seat" cx="74.8" cy="54.8" r="15"/><circle class="tbl" id="dinner-tbl" cx="130" cy="110" r="48"/><text class="tbl-txt" x="130" y="108">🍽️</text><text class="tbl-txt" id="dinner-cnt" x="130" y="130">0 / 8</text></svg>
+      <div class="dinner-txt">一組一張餐桌，<b>每一位學員就是一個座位</b>。<br>誰直推 1、畢業了，他的座位就亮起來。</div>
+      <div class="dinner-final">全桌都亮，這頓飯就成真。</div>
+      <div class="dinner-note">座位只算學員，不含教練。</div>
     </div>
   </div>
 
@@ -559,6 +580,21 @@ body::before{content:'';position:fixed;inset:0;z-index:0;background:radial-gradi
   addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(onScroll); } }, { passive: true });
   addEventListener('resize', onScroll);
   onScroll();
+
+  // 全組畢業餐桌：座位一格一格亮，全亮桌子發光（示意）
+  const dsvg = document.getElementById('dinner-svg');
+  if (dsvg) {
+    const seats = [...dsvg.querySelectorAll('.seat')], tbl = document.getElementById('dinner-tbl'), cnt = document.getElementById('dinner-cnt');
+    const setN = n => { seats.forEach((s, k) => s.classList.toggle('on', k < n)); tbl.classList.toggle('full', n === seats.length); cnt.textContent = n + ' / ' + seats.length; };
+    if (reduce) setN(seats.length);
+    else {
+      let n = 0, timer = 0;
+      const tick = () => { n = n >= seats.length ? 0 : n + 1; setN(n); timer = setTimeout(tick, n === seats.length ? 2600 : (n === 0 ? 600 : 520)); };
+      const go = () => { if (!timer) tick(); };
+      if ('IntersectionObserver' in window) new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { go(); o.disconnect(); } }, { threshold: 0.4 }).observe(dsvg);
+      else go();
+    }
+  }
 
   // 累積成果圖：資料來源 wiki 各期原始數據（締結取課程期內筆數、人次取學員數）
   const CH = {
