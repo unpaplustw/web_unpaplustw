@@ -42,6 +42,7 @@ const ADMIN: Record<string, Spec> = {
   admin_events_list:  { id: 'p_caller_line_id', args: [] },                     // 近期活動（中央，2026-11-23）
   admin_event_save:   { id: 'p_caller_line_id', args: ['p_id', 'p_day', 'p_time', 'p_kind', 'p_title', 'p_place', 'p_link'] },
   admin_event_cancel: { id: 'p_caller_line_id', args: ['p_id', 'p_on'] },
+  admin_rename:       { id: 'p_caller_line_id', args: ['p_member_id', 'p_name'] },   // 待審改中文姓名（2026-12-08）
 };
 // 首頁註冊（2026-11-12）：登入後後台查不到、或還沒申請過 → 首頁直接填表；不用先加團隊 OA
 const REGISTER: Record<string, Spec> = {

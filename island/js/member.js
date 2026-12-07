@@ -14,6 +14,7 @@ const OTHER = '__other__';
 const MSG = {
   bad_code: '會員編號是 7 位數字，請再檢查一次',
   bad_name: '請填姓名',
+  name_not_zh: '姓名請用中文填寫（不能有英文字母或數字）',
   bad_birthday: '請選生日',
   bad_gender: '請選性別',
   bad_peak: '請選負責你的高峰領袖',
@@ -173,7 +174,7 @@ export function initMember({ openCard, el }) {
 
     // 會員編號、姓名
     const fCode = input('reg-code', { inputMode: 'numeric', maxLength: 7, placeholder: '7 位數字', autocomplete: 'off', value: String(old.code || '').slice(0, 7) });
-    const fName = input('reg-name', { maxLength: 40, placeholder: '會員證上的姓名', autocomplete: 'name', value: old.name || '' });
+    const fName = input('reg-name', { maxLength: 40, placeholder: '中文姓名（跟會員證一樣）', autocomplete: 'name', value: old.name || '' });
 
     // 生日：年月日三格下拉（比月曆好選）
     const thisYear = new Date().getFullYear();
@@ -258,6 +259,7 @@ export function initMember({ openCard, el }) {
       const code = fCode.value.trim(), name = fName.value.trim();
       if (!/^\d{7}$/.test(code)) return fail(MSG.bad_code, fCode);
       if (!name) return fail(MSG.bad_name, fName);
+      if (!/[\u4e00-\u9fff\u3400-\u4dbf]/.test(name) || /[A-Za-z0-9Ａ-Ｚａ-ｚ０-９]/.test(name)) return fail(MSG.name_not_zh, fName);   // 2026-12-08 一律中文（沒有海外服務）
       const y = Number(fY.value), mo = Number(fM.value), d = Number(fD.value);
       const day = new Date(y, mo - 1, d);
       if (!y || !mo || !d || day.getMonth() !== mo - 1 || day > new Date()) return fail(MSG.bad_birthday, !y ? fY : !mo ? fM : fD);

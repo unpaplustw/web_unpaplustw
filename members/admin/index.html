@@ -215,10 +215,11 @@ function card(m){
   const acts = [];
   if(m.level === 0 && m.code && !m.rejected_at && m.can_approve) acts.push(`<button class="btn ok" onclick="approve('${m.id}', this)">通過 → ${LV_SHORT(m.approve_level)}</button>`);
   if(m.level === 0 && m.code && !m.rejected_at && m.can_reject)  acts.push(`<button class="btn no" onclick="reject('${m.id}', this)">退回</button>`);
+  if(m.level === 0 && m.code && !m.rejected_at && (m.can_approve || m.can_reject)) acts.push(`<button class="btn ev-b" onclick="renameM('${m.id}', this)">✏️ 改名</button>`);   // 2026-12-08 姓名一律中文
   if(m.can_set_level && !m.is_central) acts.push(`<select onchange="setLevel('${m.id}', this)" aria-label="調整等級">${[0,1,2].map(l =>
       `<option value="${l}" ${l===m.level?'selected':''}>${LV_NAME[l]}</option>`).join('')}${m.level > 2 ? `<option selected>等級${m.level}</option>` : ''}</select>`);
   return `<div class="card"><div class="m-row">${av}<div class="m-main">
-      <div class="m-name">${esc(m.name || '未填寫')} ${lvTag(m.level)} ${m.is_central ? '<span class="lv lvx">中央</span>' : ''}${m.coop_pending ? ' <span class="lv lvc">共同經營・待確認</span>' : ''}</div>
+      <div class="m-name">${esc(m.name || '未填寫')} ${lvTag(m.level)} ${m.is_central ? '<span class="lv lvx">中央</span>' : ''}${m.coop_pending ? ' <span class="lv lvc">共同經營・待確認</span>' : ''}${m.name && !isZh(m.name) ? ' <span class="lv lvc">不是中文名・請改</span>' : ''}</div>
       <div class="m-meta">${esc(m.code || '未填編號')}${m.phone ? ' · ' + esc(m.phone) : ''} · ${esc(m.tenant || '未綁團隊')} · ${fmt(m.applied_at || m.joined_at)}${m.rejected_at ? ' · 退回於 ' + fmt(m.rejected_at) : ''}</div>${regLines(m)}
     </div></div>${acts.length ? `<div class="acts">${acts.join('')}</div>` : ''}</div>`;
 }
@@ -229,6 +230,19 @@ async function approve(id, btn){
   const d = await gate('admin_approve', {p_member_id: id});
   if(!d.ok){ toast(d.error === 'forbidden' ? '你沒有通過的權限' : '通過失敗'); btn.disabled = false; return; }
   toast(d.level === 2 ? '已通過，成為 VVIP' : '已通過，成為 VIP'); go(cur);
+}
+// 姓名一律中文（2026-12-08 Randoph：沒有海外服務）：至少一個中文字、不能有英文字母或數字；DB name_is_zh() 同一條規則
+const isZh = (t) => /[\u4e00-\u9fff\u3400-\u4dbf]/.test(t) && !/[A-Za-z0-9Ａ-Ｚａ-ｚ０-９]/.test(t);
+async function renameM(id, btn){
+  const m = rows.find(x => x.id === id);
+  const nm = (prompt(`把「${m?.name || ''}」改成中文姓名：`, isZh(m?.name || '') ? m.name : '') || '').trim();
+  if(!nm) return;
+  if(!isZh(nm)) { toast('請填中文姓名（不能有英文字母或數字）'); return; }
+  btn.disabled = true;
+  const d = await gate('admin_rename', {p_member_id: id, p_name: nm});
+  btn.disabled = false;
+  if(!d.ok){ toast(d.error === 'forbidden' ? '你沒有改名的權限' : d.error === 'name_not_zh' ? '請填中文姓名' : '改名失敗'); return; }
+  toast('已改成「' + d.name + '」'); go(cur);
 }
 async function reject(id, btn){
   const m = rows.find(x => x.id === id);
@@ -418,7 +432,7 @@ function previewInit(){
   const T = [{id:'t1', name:'敬豪團隊', handle:'@809lipop'}, {id:'t2', name:'魷魚團隊', handle:'@453ajvfv'}];
   const M = [
     {id:'m1', name:'王小明', code:'2712345', level:0, approve_level:2, tenant:'敬豪團隊', joined_at:'2026-11-05', applied_at:'2026-11-12', birthday:'1968-03-09', gender:'male', peak_leader:'游育杰', sponsor_code:'2675630', sponsor_name:'游育杰', lin:{name:'王小明', sponsor_code:'2675630', sponsor_name:'游育杰'}, can_approve:true, can_reject:true, can_set_level:true},
-    {id:'m2', name:'陳美玲', code:'2712345B', level:0, approve_level:1, tenant:null, joined_at:'2026-11-07', applied_at:'2026-11-12', birthday:'1970-12-25', gender:'female', coop_pending:true, peak_leader:'陳大文', sponsor_code:'2600001', sponsor_name:'林珊合', can_approve:true, can_reject:true, can_set_level:true},
+    {id:'m2', name:'Chan Mei Ling', code:'2712345B', level:0, approve_level:1, tenant:null, joined_at:'2026-11-07', applied_at:'2026-11-12', birthday:'1970-12-25', gender:'female', coop_pending:true, peak_leader:'陳大文', sponsor_code:'2600001', sponsor_name:'林珊合', can_approve:true, can_reject:true, can_set_level:true},
     {id:'m6', name:'李阿華', code:'2700009', level:0, approve_level:2, tenant:'魷魚團隊', joined_at:'2026-11-08', applied_at:'2026-11-11', birthday:'1962-05-01', gender:'female', peak_leader:'黃舜心', sponsor_code:'2675630', sponsor_name:'游育杰', lin:{name:'李阿花', sponsor_code:'2600001', sponsor_name:'林珊合'}, can_approve:true, can_reject:true, can_set_level:true},
     {id:'m3', name:'林珊合', code:'2600001', phone:'0933-000-111', level:1, tenant:'敬豪團隊', joined_at:'2026-06-26', can_set_level:true},
     {id:'m4', name:'游育杰', code:'2675630', phone:'-', level:1, tenant:'Aplus', joined_at:'2026-06-26', is_central:true},
@@ -430,6 +444,7 @@ function previewInit(){
   window.liff = {getAccessToken: () => 'preview'};
   window.gate = async (fn, args) => {
     if(fn === 'admin_whoami') return {ok:true, is_central:true, me:{name:'預覽：中央'}, grants:[], tenants:T};
+    if(fn === 'admin_rename'){ const x = M.find(m => m.id === args.p_member_id); x.name = args.p_name; return {ok:true, name: args.p_name}; }
     if(fn === 'admin_approve') return {ok:true, level: (M.find(m => m.id === args.p_member_id) || {}).approve_level || 1};
     if(fn === 'admin_list_members'){
       const s = args.p_status;
