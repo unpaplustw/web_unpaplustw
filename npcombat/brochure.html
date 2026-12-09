@@ -595,14 +595,16 @@ body::before{content:'';position:fixed;inset:0;z-index:0;background:radial-gradi
 
   // 累積成果圖：資料來源 wiki 各期原始數據（締結取課程期內筆數、人次取學員數）
   const CH = {
-    close:  { per: [92, 14, 27], unit: '件' },
-    people: { per: [44, 39, 54], unit: '人次' },
+    close:  { per: [92, 14, 27, 16], unit: '件' },
+    people: { per: [44, 39, 54, 52], unit: '人次' },
   };
-  const NAMES = ['26期', '27期', '28期'];
-  const XS = [36, 128, 220, 296], BASE = 150, TOP = 30;
+  const NAMES = ['26期', '27期', '28期', '29期'];
+  const NEXT = '30期';   // 下一期：只畫虛線和問號（每結案一期：per 各補一格、NAMES 補一格、NEXT 往後移）
+  const N = NAMES.length;
+  const XS = Array.from({ length: N + 1 }, (_, i) => Math.round(30 + i * 266 / N)), BASE = 150, TOP = 30;
   const svg = document.getElementById('chart-svg');
   const numEl = document.getElementById('chart-num'), unitEl = document.getElementById('chart-unit'), capEl = document.getElementById('chart-cap');
-  let key = 'close', sel = 2, shown = false, numAnim = 0;
+  let key = 'close', sel = N - 1, shown = false, numAnim = 0;
   const NS = 'http://www.w3.org/2000/svg';
   const el = (tag, attrs, txt) => {
     const e = document.createElementNS(NS, tag);
@@ -635,7 +637,7 @@ body::before{content:'';position:fixed;inset:0;z-index:0;background:radial-gradi
   };
   const draw = () => {
     const d = CH[key], cum = cumOf(d.per);
-    const max = cum[2] * 1.2;
+    const max = cum[N - 1] * 1.2;
     const Y = v => BASE - (v / max) * (BASE - TOP);
     const P = cum.map((v, i) => [XS[i], Y(v)]);
     svg.innerHTML = '';
@@ -647,12 +649,12 @@ body::before{content:'';position:fixed;inset:0;z-index:0;background:radial-gradi
     defs.appendChild(g);
     el('line', { x1: 20, x2: 310, y1: BASE, y2: BASE, stroke: 'rgba(0,0,0,.08)' });
     const lineD = 'M' + P.map(p => p.join(',')).join(' L');
-    el('path', { class: 'ar', d: `${lineD} L${XS[2]},${BASE} L${XS[0]},${BASE} Z`, fill: 'url(#chartFill)' });
-    // 29 期：還沒發生，只畫虛線和問號，不放數字
-    const gy = P[2][1] - 18;
-    el('path', { class: 'gh', d: `M${P[2][0]},${P[2][1]} L${XS[3]},${gy}` });
-    el('circle', { class: 'gh gp', cx: XS[3], cy: gy, r: 7 });
-    el('text', { class: 'ghx gl', x: XS[3], y: gy - 14 }, '？');
+    el('path', { class: 'ar', d: `${lineD} L${XS[N - 1]},${BASE} L${XS[0]},${BASE} Z`, fill: 'url(#chartFill)' });
+    // 下一期：還沒發生，只畫虛線和問號，不放數字
+    const gy = P[N - 1][1] - 18;
+    el('path', { class: 'gh', d: `M${P[N - 1][0]},${P[N - 1][1]} L${XS[N]},${gy}` });
+    el('circle', { class: 'gh gp', cx: XS[N], cy: gy, r: 7 });
+    el('text', { class: 'ghx gl', x: XS[N], y: gy - 14 }, '？');
     const ln = el('path', { class: 'ln', d: lineD });
     P.forEach((p, i) => {
       el('text', { class: 'vl', x: p[0], y: p[1] - 14, style: `transition-delay:${0.5 + i * 0.35}s` }, cum[i]);
@@ -661,7 +663,7 @@ body::before{content:'';position:fixed;inset:0;z-index:0;background:radial-gradi
       const h = el('circle', { class: 'hit', cx: p[0], cy: p[1], r: 22 });
       h.addEventListener('click', () => pick(i));
     });
-    el('text', { class: 'xl ghx', x: XS[3], y: BASE + 20 }, '29期');
+    el('text', { class: 'xl ghx', x: XS[N], y: BASE + 20 }, NEXT);
     const len = ln.getTotalLength();
     ln.style.strokeDasharray = len;
     ln.style.strokeDashoffset = reduce ? 0 : len;
