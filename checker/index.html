@@ -1408,6 +1408,7 @@ async function openProduct(ids) {
   const p = (rows || []).find(function (r) { return r.id === id; }) || (rows || [])[0];
   if (!p) { box.innerHTML = '<div class="sr-empty">查無此商品</div>'; return; }
   window._curProduct = p;
+  await loadIngZh();
   const lics = (rows || []).map(function (r) { return (r.regulatory_detail || {})['許可證字號']; }).filter(Boolean);
   const gone = (rows || []).some(function (r) { return String((r.regulatory_detail || {})['FDA狀態'] || '').indexOf('已不在資料集') === 0; });
   const back = _from === 'company' ? '&#8249; 回這家公司的清單' : '&#8249; 回搜尋結果';
@@ -1419,10 +1420,48 @@ async function openProduct(ids) {
       (lics.length ? '<div class="sr-meta">字號：' + lics.join('、') + '</div>' : '') +
       (gone ? '<div class="sr-meta" style="color:#b45309">ⓘ 食藥署目前資料集查無此字號</div>' : '') +
       '<div style="margin-top:12px;font-weight:700">成分表</div>' +
-      '<div style="font-size:15px;line-height:1.7;margin-top:4px;white-space:pre-wrap">' + (p.ingredients_raw ? String(p.ingredients_raw).replace(/</g, '&lt;') : '這項商品沒有登記成分資料') + '</div>' +
+      '<div style="font-size:16px;line-height:1.5;margin-top:4px">' + renderIngredients(p.ingredients_raw) + '</div>' +
     '</div>' +
     '<button class="btn-analyze" onclick="analyzeCurrent()">&#128269; 四刀分析（2 點）</button>';
   window.scrollTo(0, 0);
+}
+// 成分中英對照（正本在知識庫 生涯庫/健康百科，產生腳本 成分中英對照_產生.py）；只在看商品頁時載入
+let ING_ZH = null;
+async function loadIngZh() {
+  if (!ING_ZH) { try { ING_ZH = await fetch('data/ing_zh.json').then(function (r) { return r.json(); }); } catch (e) { ING_ZH = {}; } }
+  return ING_ZH;
+}
+function ingNorm(s) { return String(s || '').replace(/&amp;/gi, '&').replace(/＆/g, '&').replace(/\s+/g, ' ').replace(/^[\s.]+|[\s.]+$/g, '').toUpperCase(); }
+const ING_SUFFIX = [[' EXTRACT', '萃取物'], [' POWDER', '粉'], [' OIL', '油'], [' JUICE', '汁'], [' CONCENTRATE', '濃縮物'], [' FLOUR', '粉'],
+  [' FIBER', '纖維'], [' LEAVES', '葉'], [' LEAF', '葉'], [' ROOT', '根'], [' SEED', '籽'], [' PEEL', '皮'], [' FRUIT', '果'],
+  [' COLORS', '色素'], [' COLOR', '色素'], [' FLAVOUR', '香料'], [' FLAVOR', '香料']];
+function ingZh(t, depth) {
+  const n = ingNorm(t);
+  if (!n) return null;
+  if (ING_ZH[n]) return ING_ZH[n];
+  if ((depth || 0) > 2) return null;
+  const m = n.match(/^(.*?)\s*\((.*)\)\s*$/);           // 原料（成分）：拆開各自翻
+  if (m) {
+    const a = ingZh(m[1], (depth || 0) + 1), b = ingZh(m[2], (depth || 0) + 1);
+    if (a || b) return (a || m[1].trim()) + '（' + (b || m[2].trim()) + '）';
+  }
+  for (let i = 0; i < ING_SUFFIX.length; i++) {        // ○○ EXTRACT → ○○萃取物
+    const s = ING_SUFFIX[i];
+    if (n.endsWith(s[0])) { const base = ingZh(n.slice(0, -s[0].length), (depth || 0) + 1); if (base) return base + s[1]; }
+  }
+  return null;
+}
+// 有中文就照原樣；全英文就逐項翻，中文大字、英文原文小字
+function renderIngredients(raw) {
+  const s = String(raw || '');
+  if (!s) return '這項商品沒有登記成分資料';
+  if (/[一-鿿]{2,}/.test(s)) return s.replace(/</g, '&lt;');
+  return s.replace(/&amp;/gi, '&').split(/[、;；]+/).map(function (t) { return t.trim(); }).filter(Boolean).map(function (t) {
+    const z = ingZh(t);
+    const en = t.replace(/</g, '&lt;');
+    return z ? '<div style="margin:6px 0">' + z + '<div style="font-size:12px;color:var(--muted)">' + en + '</div></div>'
+             : '<div style="margin:6px 0">' + en + '<div style="font-size:12px;color:var(--muted)">（原文，尚無中文對照）</div></div>';
+  }).join('');
 }
 function productBack() {
   $id('productInfo').style.display = 'none';
