@@ -130,6 +130,8 @@
              background: #fff8e1; border: 1px solid #e0c97a; border-radius: 12px; padding: 6px 12px; font-size: 16px; font-weight: 700 }
   .viewing button { flex: none; border: 1.5px solid var(--gold); background: #fff; color: var(--gold); border-radius: 10px; padding: 4px 10px; font-weight: 800; cursor: pointer }
   body.ro .step button, body.ro #goal-toggle, body.ro #bar, body.ro #add-card, body.ro .acts, body.ro .moremenu { display: none !important }
+  /* 2026-12-09 Randoph：「月計劃表填寫地方先關閉，還沒確定要怎樣呈現」→ 先藏起來不刪；定案後刪掉下面這一行就重新打開（.fill-note 一起刪） */
+  .card.fill, #bar { display: none !important }
   .org-sum { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; text-align: center }
   .org-sum div { background: #faf8f3; border-radius: 12px; padding: 8px 4px }
   .org-sum b { display: block; font-size: 24px; line-height: 1.3 } .org-sum span { font-size: 14px; color: var(--muted) }
@@ -198,7 +200,8 @@
 
   <!-- 📅 月計劃表 -->
   <section id="t-plan" hidden>
-    <div class="card">
+    <div class="card fill-note"><h2>📝 線上填寫改版中</h2><p class="muted">行動紀錄和本月目標正在調整，先暫停線上填寫。紙本照常用，下方可以下載。</p></div>
+    <div class="card fill">
       <h2>行動紀錄 <small>照紙本右邊「到」的時數抄，以半小時為單位</small></h2>
       <div class="day-pick" id="day-pick"></div>
       <div class="num e"><label>有效<small>紅色塗滿幾小時</small></label>
@@ -212,7 +215,7 @@
       <h2>近期活動 <small>30 天內</small></h2>
       <div id="ev-list"><p class="muted">載入中…</p></div>
     </div>
-    <div class="card">
+    <div class="card fill">
       <h2>本月目標 <small id="goal-month"></small></h2>
       <div class="goal-big"><div><b id="g-goal">—</b><span>目標（件）</span></div><div><b id="g-done">0</b><span>已達成</span></div><div class="left"><b id="g-left">—</b><span>距離目標</span></div></div>
       <p class="muted" style="margin-top:8px">作戰會議：<b id="g-meeting">還沒填</b>　<button class="link" type="button" id="goal-toggle">修改</button></p>
@@ -224,7 +227,7 @@
       </div>
     </div>
 
-    <div class="card">
+    <div class="card fill">
       <h2>這一週</h2>
       <table class="wk"><thead><tr><th style="width:30%"></th><th>有效</th><th>行動</th><th>締結</th></tr></thead><tbody id="wk"></tbody></table>
     </div>
