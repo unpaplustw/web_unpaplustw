@@ -484,3 +484,14 @@ a.flight:hover, a.flight:focus-visible { background: #212a3a; }
 .reg-actions .button:disabled, .reg-coop .button:disabled { opacity: .6; cursor: default; }
 .simple .simple-line:has(+ .zone-go) { margin-top: 14px; }
 .zone-go { display: block; width: 100%; min-height: 56px; margin-top: 6px; font-size: 20px; line-height: 40px; text-align: center; }   /* 會員卡：會員專區入口 */
+
+
+/* 榮譽獎盃卡（2026-12-09） */
+.badge-list { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.badge-row { display: flex; gap: 14px; align-items: center; text-align: left; width: 100%; padding: 10px 12px; border: 1px solid rgba(184, 150, 12, .35); border-radius: 14px; background: #fffaf0; cursor: pointer; font: inherit; color: inherit; }
+.badge-img { width: 72px; height: 72px; image-rendering: pixelated; flex: none; }
+.badge-txt { display: flex; flex-direction: column; min-width: 0; }
+.badge-txt b { font-size: 19px; }
+.badge-count { font-size: 17px; font-weight: 800; color: #b8960c; }
+.badge-how { margin: 6px 0 0; font-size: 15.5px; line-height: 1.6; color: #5a5348; }
+.badge-note { margin: 4px 0 0; font-size: 14.5px; color: #8c8577; }

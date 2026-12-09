@@ -113,6 +113,32 @@ function markActive() {
   });
 }
 
+// 榮譽獎盃（2026-12-09）：列出開放中的徽章與獲得人數（island/data/badges.json，同步認證時更新）。公開只放人數，不放名字
+function badgeCard(tile) {
+  const wrap = el('div', 'simple');
+  wrap.append(el('h2', 'card-title', tile.name));
+  if (tile.hook) wrap.append(el('p', 'card-hook', tile.hook));
+  const list = el('div', 'badge-list');
+  list.append(el('p', 'simple-line', '載入中…'));
+  wrap.append(list);
+  fetch('/island/data/badges.json', { cache: 'no-cache' }).then((r) => r.json()).then((d) => {
+    list.replaceChildren();
+    for (const b of d.badges) {
+      const row = el('button', 'badge-row'); row.type = 'button';
+      const img = el('img', 'badge-img'); img.src = b.img; img.alt = '';
+      const txt = el('span', 'badge-txt');
+      txt.append(el('b', '', b.name), el('span', 'badge-count', `已有 ${b.count} 人獲得`));
+      const how = el('p', 'badge-how', b.how); how.hidden = true;
+      txt.append(how);
+      row.append(img, txt);
+      row.addEventListener('click', () => { how.hidden = !how.hidden; });
+      list.append(row);
+    }
+    list.append(el('p', 'badge-note', '點徽章看怎麼拿。之後還會有更多徽章。'));
+  }).catch(() => { list.replaceChildren(el('p', 'simple-line', '徽章載入失敗，請稍後再試。')); });
+  return wrap;
+}
+
 function simpleCard(tile) {
   const wrap = el('div', 'simple');
   wrap.append(el('h2', 'card-title', tile.name));
@@ -317,6 +343,7 @@ function pick(kind, id) {
     return;
   }
   const tile = TILES.find((item) => item.id === id);
+  if (tile.badges) { openCard(badgeCard(tile), false); return; }
   if (tile.status === 'full') openCard(homeCard(), true);
   else openCard(simpleCard(tile), false);
 }

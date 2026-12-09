@@ -1,0 +1,8 @@
+{
+  "note": "榮譽獎盃的徽章人數。每次同步認證後，用 Supabase 會員 DB 的 member_certs（revoked_at is null）重算更新；公開只放人數，不放名字。",
+  "updated": "2026-12-09",
+  "badges": [
+    { "id": "self_positioning", "tier": 1, "name": "自我定位・銅", "img": "/members/badges/selfpos_1.svg?v=20261209",
+      "how": "把自己的故事照六個問題寫好、送出，審核通過、放上「優秀會員歷程」，就拿到這一枚。", "count": 16 }
+  ]
+}

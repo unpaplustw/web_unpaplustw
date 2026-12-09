@@ -343,14 +343,26 @@ function buildGate(k, x, gy, z, rot) {
   P(G.box, stone, 0, 7.05, 0, 0, 8.3, 1.2, D - 0.2);                         // 頂層
   P(G.box, shade, 0, 7.72, 0, 0, 8.5, 0.16, D);
   for (const s of [-2.4, 0, 2.4]) P(G.cyl16, PAL.goldBright, s, 7.05, (D - 0.2) / 2 + 0.02, 0, 0.7, 0.05, 0.7, Math.PI / 2); // 金色圓章
-  P(G.box, PAL.stone, 0, 8.05, 0, 0, 1.8, 0.5, 1.5);                       // 獎盃台座
-  const cup = [[0, 0], [0.62, 0], [0.62, 0.18], [0.22, 0.3], [0.16, 0.9], [0.27, 1.12], [0.9, 1.44], [1.03, 2.43], [0.94, 2.48], [0.8, 1.62], [0, 1.44]].map(([a, b]) => new THREE.Vector2(a, b));
-  P(new THREE.LatheGeometry(cup, 18), PAL.goldBright, 0, 8.3, 0);
-  for (const s of [-1, 1]) P(new THREE.TorusGeometry(0.38, 0.07, 6, 12, Math.PI), PAL.gold, s * 1.0, 9.95, 0, 0, 1, 1, 1, 0, s * -Math.PI / 2);
-  L(-3.9, 8.0, 0, 1.4); L(3.9, 8.0, 0, 1.4); L(0, 3.0, D / 2 + 0.3, 2.4); L(0, 9.8, 0, 3.2);
-  return 11.2;
+  // 2026-12-09 頂上的獎盃移到活動廣場旁的「榮譽獎盃」（buildTrophy）
+  L(-3.9, 8.0, 0, 1.4); L(3.9, 8.0, 0, 1.4); L(0, 3.0, D / 2 + 0.3, 2.4);
+  return 8.2;
 }
 
+
+// ── 榮譽獎盃（2026-12-09）：三層白石台座＋金色飾帶＋大金盃（原凱旋門頂那座，放大）──
+function buildTrophy(k, x, gy, z, rot) {
+  const { P, L } = B(k, x, gy, z, rot);
+  P(G.cyl16, PAL.stoneShade, 0, 0.2, 0, 0, 3.6, 0.4, 3.6);                 // 底座
+  P(G.cyl16, PAL.stone, 0, 0.65, 0, 0, 2.8, 0.5, 2.8);
+  P(G.cyl16, PAL.gold, 0, 0.95, 0, 0, 2.85, 0.12, 2.85);                    // 金色飾帶
+  P(G.cyl16, PAL.white, 0, 1.35, 0, 0, 2.2, 0.7, 2.2);
+  const cup = [[0, 0], [0.62, 0], [0.62, 0.18], [0.22, 0.3], [0.16, 0.9], [0.27, 1.12], [0.9, 1.44], [1.03, 2.43], [0.94, 2.48], [0.8, 1.62], [0, 1.44]].map(([a, b]) => new THREE.Vector2(a * 1.5, b * 1.5));
+  P(new THREE.LatheGeometry(cup, 20), PAL.goldBright, 0, 1.7, 0);
+  for (const s of [-1, 1]) P(new THREE.TorusGeometry(0.57, 0.1, 6, 14, Math.PI), PAL.gold, s * 1.5, 4.2, 0, 0, 1, 1, 1, 0, s * -Math.PI / 2);   // 把手
+  P(G.cyl16, PAL.goldBright, 0, 1.35, 1.12, 0, 0.9, 0.05, 0.9, Math.PI / 2);   // 台座正面金章
+  L(0, 5.6, 0, 3.2); L(0, 1.4, 1.3, 1.2);
+  return 6.2;
+}
 
 // ── 健康檢查站：白色圓頂主樓＋門前發光的大儀表 ──
 function buildClinic(k, x, gy, z, rot) {
@@ -1261,6 +1273,7 @@ function buildCity(mats) {
     if (t.landmark === 'radar') { radar = buildRadar(k, x, G1, z, rot, mats); city.add(radar.holder); h = radar.h; }
     else if (t.landmark === 'stage') h = buildStage(k, x, G1, z, rot);
     else if (t.landmark === 'pagoda') h = buildPagoda(k, x, G1, z, rot);
+    else if (t.landmark === 'trophy') h = buildTrophy(k, x, G1, z, rot);
     else h = buildClinic(k, x, G1, z, rot);
     placed.push({ x, z, r: 3.4 });
     plotSpots[t.id] = { x, z, gy: G1, h, focusY: 2, focusR: 8.5, hit: [3.4, 8], viewAz: Math.atan2(-x, -z) }; // 鏡頭從城中央往外看
