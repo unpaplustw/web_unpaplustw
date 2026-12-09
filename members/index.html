@@ -337,7 +337,7 @@
     await new Promise((r) => setTimeout(r, 120));
     const M = MOCK;
     if (fn === 'sp_get') return { ok: true, ...JSON.parse(JSON.stringify(M.sp)) };
-    if (fn === 'sp_save') { M.sp.draft = a.p_beats; M.sp.status = a.p_submit ? 'review' : (M.sp.status === 'ask' ? 'ask' : 'draft'); if (a.p_submit) { M.sp.questions = []; M.sp.answers = []; } return { ok: true, status: M.sp.status }; }
+    if (fn === 'sp_save') { M.sp.draft = a.p_beats; M.sp.status = a.p_submit ? 'review' : (M.sp.status === 'ask' ? 'ask' : (a.p_beats.every((t) => !t) && M.sp.published ? 'done' : 'draft')); if (a.p_submit) { M.sp.questions = []; M.sp.answers = []; } return { ok: true, status: M.sp.status }; }
     if (fn === 'sp_answer') { M.sp.answers = a.p_answers; M.sp.status = 'review'; return { ok: true, status: 'review' }; }
     if (fn === 'zone_certs') return { ok: true, certs: [{ cert: 'self_positioning', tier: 1, day: '2026-11-19' }] };
     if (fn === 'events_upcoming') return { ok: true, events: [{ day: addDays(today, 3), time: '19:30', kind: '說明會', title: '週三說明會', place: '台北中山', link: null },
@@ -676,7 +676,7 @@
   }
   function spEditor(ro) {
     return SPQ.map(([q, h], i) => `<div class="sp-q"><b>${q}</b><small>${h}</small><textarea data-b="${i}" maxlength="2000" ${ro ? 'readonly' : ''}>${spEsc(SP.draft[i])}</textarea></div>`).join('')
-      + (ro ? '' : '<div class="sp-acts"><button type="button" id="sp-keep">存草稿</button><button type="button" class="go" id="sp-send">送出審核</button></div>');
+      + (ro ? '' : '<div class="sp-acts">' + (SP.pubText && (spEdit || SP.status === 'draft') ? '<button type="button" id="sp-cancel">不改了</button>' : '') + '<button type="button" id="sp-keep">存草稿</button><button type="button" class="go" id="sp-send">送出審核</button></div>');
   }
   function renderSP() {
     const d = SP, live = Array.isArray(d.published), box = $('sp');
@@ -702,10 +702,18 @@
     box.innerHTML = h;
     const beats = () => [...box.querySelectorAll('textarea[data-b]')].map((t) => t.value.trim());
     if ($('sp-open')) $('sp-open').onclick = () => { spEdit = true; if (SP.pubText && SP.draft.every((t) => !t)) SP.draft = SP.pubText.slice(); renderSP(); };   // 從上線版接著改
-    if ($('sp-keep')) $('sp-keep').onclick = () => spSave(beats(), false);
+    // 2026-12-09 Randoph：按了修改卻沒改，也只能送出 → 加「不改了」；內容跟上線版一樣就不存、不送
+    const same = (b) => SP.pubText && b.every((t, i) => t === (SP.pubText[i] || '').trim());
+    if ($('sp-cancel')) $('sp-cancel').onclick = async () => {
+      spEdit = false;
+      if (SP.status === 'draft') { try { await zone('sp_save', { p_beats: ['', '', '', '', '', ''], p_submit: false }); } catch (e) {} await loadSP(); return; }   // 已存過的修改稿：清空＝回到已上線
+      renderSP();
+    };
+    if ($('sp-keep')) $('sp-keep').onclick = () => { const b = beats(); if (same(b)) { toast('內容沒有改，不用存'); return; } spSave(b, false); };
     if ($('sp-send')) $('sp-send').onclick = () => {
       const b = beats(), miss = b.map((t, i) => (!t && i !== 4 ? i + 1 : 0)).filter(Boolean);
       if (miss.length) { toast(`第 ${miss.join('、')} 題還沒寫（第 5 題可以先空著）`); return; }
+      if (same(b)) { toast('內容沒有改，不用送出'); return; }
       spSave(b, true);
     };
     if ($('sp-ans')) $('sp-ans').onclick = async () => {
@@ -732,7 +740,7 @@
       if (!list.length) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = '自我定位合格，就會拿到第一枚認證。'; box.append(p); return; }
       for (const c of list) {
         const row = document.createElement('div'); row.className = 'cert';
-        const img = document.createElement('img'); img.src = `badges/selfpos_${c.tier}.svg`; img.alt = '';
+        const img = document.createElement('img'); img.src = `badges/selfpos_${c.tier}.svg?v=20261209`; img.alt = '';
         const t = document.createElement('div'); const b = document.createElement('b'); b.textContent = `${CERTS[c.cert]}・${TIERS[c.tier - 1]}`;
         const sm = document.createElement('small'); sm.textContent = '合格 ' + c.day.replaceAll('-', '/'); t.append(b, sm);
         row.append(img, t); box.append(row);
