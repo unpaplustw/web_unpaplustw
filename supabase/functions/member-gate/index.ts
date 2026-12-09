@@ -69,6 +69,9 @@ const ZONE: Record<string, Spec> = {
   close_add:      { id: 'p_line_user_id', args: ['p_contact_id', 'p_code', 'p_sponsor_code', 'p_plan', 'p_size', 'p_product'] },  // 締結：會員編號、推薦人、方案、商品（2026-11-22）
   events_upcoming: { id: 'p_line_user_id', args: [] },                 // 近期活動：今天起 30 天（2026-11-23）
   zone_certs:     { id: 'p_line_user_id', args: ['p_member_id'] },     // 我的認證（2026-11-29；第一枚＝自我定位合格・銅）
+  sp_get:         { id: 'p_line_user_id', args: [] },                  // 我的自我定位：讀自己的（2026-12-09）
+  sp_save:        { id: 'p_line_user_id', args: ['p_beats', 'p_submit'] },  // 存草稿／送出（審核中不能改）
+  sp_answer:      { id: 'p_line_user_id', args: ['p_answers'] },       // 回答回問 → 回到審核中
 };
 const CHANNELS: Record<string, Record<string, Spec>> = { academy: ACADEMY, admin: ADMIN, register: REGISTER, sutra: SUTRA, zone: ZONE };
 

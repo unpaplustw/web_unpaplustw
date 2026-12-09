@@ -112,6 +112,20 @@
   .cert { display: flex; gap: 14px; align-items: center; padding: 8px 0 }
   .cert img { width: 88px; height: 88px; image-rendering: pixelated; flex: none }
   .cert b { display: block; font-size: 20px } .cert small { color: var(--muted); font-size: 15px }
+  /* 我的自我定位（2026-12-09） */
+  .sp-st { font-size: 19px; font-weight: 800; padding: 8px 12px; border-radius: 12px; margin: 4px 0 10px; background: #faf8f3 }
+  .sp-st small { display: block; font-size: 15px; font-weight: 400; color: var(--muted); line-height: 1.5 }
+  .sp-st.live { background: #eef7ee; color: #2f7a3a } .sp-st.rev { background: #fff6e0; color: #9a6b00 } .sp-st.ask { background: #fdecec; color: var(--redt) }
+  .sp-q { margin-top: 12px } .sp-q b { display: block; font-size: 18px } .sp-q small { display: block; font-size: 14.5px; color: var(--muted); line-height: 1.45; margin-bottom: 4px }
+  .sp-q textarea { width: 100%; min-height: 110px; border: 1.5px solid var(--border); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 17px; line-height: 1.6; background: #fff; resize: vertical }
+  .sp-q textarea[readonly] { background: #f6f3ec; color: #555 }
+  .sp-acts { display: flex; gap: 10px; margin-top: 14px }
+  .sp-acts button { flex: 1; border-radius: 14px; padding: 13px; font-size: 18px; font-weight: 800; cursor: pointer; border: 1.5px solid var(--gold); background: #fff; color: var(--gold) }
+  .sp-acts button.go { background: var(--gold); color: #fff }
+  .sp-acts button:disabled { opacity: .5 }
+  .sp-pub p { margin: 6px 0 0; font-size: 17px; line-height: 1.75 } .sp-pub p i { font-style: normal; font-weight: 800; color: var(--gold); margin-right: 4px }
+  .sp-link { display: inline-block; margin-top: 10px; font-weight: 800; color: var(--gold) }
+  details.sp-more { margin-top: 10px } details.sp-more summary { cursor: pointer; font-weight: 800; color: var(--gold); font-size: 17px; padding: 6px 0 }
   .viewing { max-width: 640px; margin: 6px auto 0; display: flex; align-items: center; justify-content: space-between; gap: 8px;
              background: #fff8e1; border: 1px solid #e0c97a; border-radius: 12px; padding: 6px 12px; font-size: 16px; font-weight: 700 }
   .viewing button { flex: none; border: 1.5px solid var(--gold); background: #fff; color: var(--gold); border-radius: 10px; padding: 4px 10px; font-weight: 800; cursor: pointer }
@@ -263,6 +277,7 @@
   <!-- 🪪 我的資料 -->
   <section id="t-info" hidden>
     <div class="card"><h2>我的資料</h2><dl class="info" id="info"></dl></div>
+    <div class="card" id="sp-card"><h2>🎤 我的自我定位</h2><div id="sp"><p class="muted">載入中…</p></div></div>
     <div class="card" id="cert-card"><h2>🏅 我的認證</h2><div id="certs"><p class="muted">載入中…</p></div></div>
   </section>
 </main>
@@ -306,6 +321,8 @@
     me: { name: '王小美', level: 2, code: '2712345', status: 'member' },
     days: [{ day: addDays(today, -1), eff: 2, act: 3.5, close: 1, by: null }, { day: addDays(today, -2), eff: 0, act: 2, close: 0, by: '游育杰' }],
     goal: 4, meeting: '每週二 晚上 8 點', id: 1,
+    sp: { status: 'ask', draft: ['以前在銀行上班，每天加班到很晚', '換過兩次工作，收入還是卡住', '朋友林姐找我去聽說明會，一開始很懷疑', '看到這裡的人很真誠', '', '如果你也卡住了，來聽聽看'],
+          questions: ['加入前，你在綠佳利看到什麼才決定的？'], answers: [], published: ['以前在銀行上班', '換過工作', '林姐介紹', '看到真誠', '開始帶人', '來聽聽看'], published_at: '2026-11-19', hero_code: 'y5c4d9' },
     org: [{ name: '張麗玲', side: '左', gen: 1, tag: '放', member: true, member_id: 'm-li', filled: 3, stuck: 0 },
           { name: '尹翔', side: '左', gen: 1, tag: '放', member: false, member_id: null, filled: 0, stuck: 0 },
           { name: '張憶文', side: '左', gen: 2, tag: '自', member: true, member_id: 'm-yi', filled: 0, stuck: 2 },
@@ -318,6 +335,9 @@
   async function mockZone(fn, a) {
     await new Promise((r) => setTimeout(r, 120));
     const M = MOCK;
+    if (fn === 'sp_get') return { ok: true, ...JSON.parse(JSON.stringify(M.sp)) };
+    if (fn === 'sp_save') { M.sp.draft = a.p_beats; M.sp.status = a.p_submit ? 'review' : (M.sp.status === 'ask' ? 'ask' : 'draft'); if (a.p_submit) { M.sp.questions = []; M.sp.answers = []; } return { ok: true, status: M.sp.status }; }
+    if (fn === 'sp_answer') { M.sp.answers = a.p_answers; M.sp.status = 'review'; return { ok: true, status: 'review' }; }
     if (fn === 'zone_certs') return { ok: true, certs: [{ cert: 'self_positioning', tier: 1, day: '2026-11-19' }] };
     if (fn === 'events_upcoming') return { ok: true, events: [{ day: addDays(today, 3), time: '19:30', kind: '說明會', title: '週三說明會', place: '台北中山', link: null },
                                                          { day: addDays(today, 10), time: '14:00', kind: '大型活動', title: '年終表揚大會', place: '台北國際會議中心', link: 'https://example.com' }] };
@@ -366,7 +386,7 @@
     if (!r.data || !r.data.ok) throw new Error((r.data && r.data.error) || 'db');
     return r.data;
   }
-  const ERR = { bad_code: '會員編號要 7 碼數字', bad_sponsor: '夥伴的會員編號要 7 碼數字', bad_plan: '方案或份量沒選好', bad_product: '這個方案沒有這個商品', not_member: '會員專區給綠佳利會員使用', forbidden: '這位夥伴的資料你不能改', exists: '名單本已經有這個名字了', bad_name: '名字要 1～30 個字',
+  const ERR = { in_review: '審核中，審完才能修改', need_beat: '還有題目沒寫（第 5 題可以先空著）', need_answer: '每一題都要回答', too_long: '一題最多 2000 字', not_asked: '目前沒有要補充的問題', bad_code: '會員編號要 7 碼數字', bad_sponsor: '夥伴的會員編號要 7 碼數字', bad_plan: '方案或份量沒選好', bad_product: '這個方案沒有這個商品', not_member: '會員專區給綠佳利會員使用', forbidden: '這位夥伴的資料你不能改', exists: '名單本已經有這個名字了', bad_name: '名字要 1～30 個字',
                 bad_day: '只能填今天以前、兩個月內的日子', bad_value: '數字不對，請再看一下', invalid_token: '登入過期了，請關掉這一頁再打開', no_token: '登入過期了，請關掉這一頁再打開' };
   let toastTimer = null;   // 一次只顯示一則，新的取代舊的（連按時不會疊字）
   function toast(msg) { let t = document.getElementById('toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; document.body.append(t); }
@@ -633,6 +653,68 @@
     }
   }
 
+  // ── 🎤 我的自我定位（2026-12-09）：會員自己寫、送出；審稿、回問、定稿由游育杰在知識庫做（不用 AI 自動評分）──
+  // 題目＝六拍框架「學員版」原文（2026-09-21 Randoph 定：只放題目和可以講的摘要）
+  const SPQ = [['1️⃣ 加入之前，生活遇到最卡的是什麼？', '工作、收入、時間、身體、家庭狀況'],
+               ['2️⃣ 你試過什麼方法解決？有用嗎？', '真的做過的事（換工作、兼差、看醫生、吃過什麼），以及結果'],
+               ['3️⃣ 透過誰接觸到綠佳利？第一次聽是相信還是懷疑？', '誰介紹的、當下的真實反應'],
+               ['4️⃣ 最後為什麼決定加入？', '當時看到什麼、認同什麼'],
+               ['5️⃣ 加入到現在最大的改變是什麼？', '身體、心態、生活、家人；一件以前不會做、現在做了的事（還沒有可以先空著）'],
+               ['6️⃣ 對跟你當年一樣猶豫的人，你想說什麼？', '一句給他希望的話']];
+  const spEsc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let SP = null, spEdit = false;
+  async function loadSP() {
+    try { SP = await zone('sp_get', {}); } catch (e) { $('sp').innerHTML = '<p class="muted">自我定位載入失敗</p>'; return; }
+    renderSP();
+  }
+  function spEditor(ro) {
+    return SPQ.map(([q, h], i) => `<div class="sp-q"><b>${q}</b><small>${h}</small><textarea data-b="${i}" maxlength="2000" ${ro ? 'readonly' : ''}>${spEsc(SP.draft[i])}</textarea></div>`).join('')
+      + (ro ? '' : '<div class="sp-acts"><button type="button" id="sp-keep">存草稿</button><button type="button" class="go" id="sp-send">送出審核</button></div>');
+  }
+  function renderSP() {
+    const d = SP, live = Array.isArray(d.published), box = $('sp');
+    let h = '';
+    if (d.status === 'review') h += '<div class="sp-st rev">⏳ 審核中<small>游育杰看過後，會在這裡回覆。審核中先不能修改。</small></div>';
+    else if (d.status === 'ask') h += '<div class="sp-st ask">✍️ 要補充<small>請回答下面的問題，打字就可以，送出後再審一次。</small></div>';
+    else if (live && d.status === 'done') h += `<div class="sp-st live">✅ 已上線<small>${(d.published_at || '').replaceAll('-', '/')} 審核通過，已經放上優秀會員歷程。</small></div>`;
+    else if (live) h += '<div class="sp-st live">✅ 已上線<small>你正在修改新版（還沒送出），網頁上照樣是舊版。</small></div>';
+    else h += '<div class="sp-st">還沒交<small>照下面六題寫你自己的故事，寫好按「送出審核」。可以先存草稿，慢慢寫。</small></div>';
+    if (d.status === 'ask') {
+      h += d.questions.map((q, i) => `<div class="sp-q"><b>問題 ${i + 1}：${spEsc(q)}</b><textarea data-a="${i}" maxlength="2000">${spEsc((d.answers || [])[i])}</textarea></div>`).join('')
+        + '<div class="sp-acts"><button type="button" class="go" id="sp-ans">送出回答</button></div>';
+    }
+    if (live) {
+      h += `<details class="sp-more" ${d.status === 'done' && !spEdit ? 'open' : ''}><summary>看我上線的版本</summary><div class="sp-pub">`
+        + d.published.map((t, i) => t ? `<p><i>${'①②③④⑤⑥'[i]}</i>${spEsc(t)}</p>` : '').join('') + '</div>'
+        + (d.hero_code ? `<a class="sp-link" href="/heroes/#${encodeURIComponent(d.hero_code)}" target="_blank" rel="noopener">在優秀會員歷程看 ›</a>` : '') + '</details>';
+    }
+    if (d.status === 'review') h += `<details class="sp-more"><summary>看我送出的內容</summary>${spEditor(true)}</details>`;
+    else if (d.status === 'ask') h += `<details class="sp-more"><summary>看／修改我的原稿</summary>${spEditor(false)}</details>`;
+    else if (live && d.status === 'done' && !spEdit) h += '<div class="sp-acts"><button type="button" id="sp-open">我要修改</button></div>';
+    else h += spEditor(false);
+    box.innerHTML = h;
+    const beats = () => [...box.querySelectorAll('textarea[data-b]')].map((t) => t.value.trim());
+    if ($('sp-open')) $('sp-open').onclick = () => { spEdit = true; renderSP(); };
+    if ($('sp-keep')) $('sp-keep').onclick = () => spSave(beats(), false);
+    if ($('sp-send')) $('sp-send').onclick = () => {
+      const b = beats(), miss = b.map((t, i) => (!t && i !== 4 ? i + 1 : 0)).filter(Boolean);
+      if (miss.length) { toast(`第 ${miss.join('、')} 題還沒寫（第 5 題可以先空著）`); return; }
+      spSave(b, true);
+    };
+    if ($('sp-ans')) $('sp-ans').onclick = async () => {
+      const a = [...box.querySelectorAll('textarea[data-a]')].map((t) => t.value.trim());
+      if (a.some((t) => !t)) { toast('每一題都要回答'); return; }
+      $('sp-ans').disabled = true;
+      try { await zone('sp_answer', { p_answers: a }); toast('已送出回答，等游育杰再看一次'); await loadSP(); } catch (e) { fail(e); $('sp-ans').disabled = false; }
+    };
+  }
+  async function spSave(b, submit) {
+    const btn = $(submit ? 'sp-send' : 'sp-keep'); if (btn) btn.disabled = true;
+    try { await zone('sp_save', { p_beats: b, p_submit: submit }); toast(submit ? '已送出，等游育杰審核' : '草稿存好了'); spEdit = false; await loadSP(); }
+    catch (e) { fail(e); if (btn) btn.disabled = false; }
+  }
+
+
   // ── 🏅 我的認證（2026-11-29；第一枚＝自我定位合格・銅，其他認證還沒定，先不顯示）──
   const CERTS = { self_positioning: '自我定位' }, TIERS = ['銅', '銀', '金', '白金', '鑽石'];
   async function loadCerts() {
@@ -688,6 +770,7 @@
       await loadPlan();
       loadEvents();
       loadCerts();
+      loadSP();
       setTab('plan');
     } catch (e) {
       $('err-msg').textContent = ERR[e.message] || '請關掉這一頁，再打開一次。';
