@@ -300,7 +300,7 @@
 (function () {
   const LIFF_ID = '2009692859-os7J0TTa';   // 會員專區 LIFF（Endpoint https://unpaplus.com.tw/members/，Randoph 2026-11-22 建）
   const GATE = 'https://nsgqsopqlkhayuefdout.supabase.co/functions/v1/member-gate';
-  const preview = (location.hash.match(/^#preview(-none)?$/) || [null])[0];
+  const preview = (location.hash.match(/^#preview(-none|-spdone)?$/) || [null])[0];   // #preview-spdone：自我定位「已上線」狀態的預覽
   const $ = (id) => document.getElementById(id);
   const STAGES = ['該約', '該邀請', '等締結', '已締結'];
   const NEXT = { '該約': '約到了', '該邀請': '講過了', '等締結': '締結了' };   // 每一步只有一顆主要按鈕
@@ -322,7 +322,7 @@
     days: [{ day: addDays(today, -1), eff: 2, act: 3.5, close: 1, by: null }, { day: addDays(today, -2), eff: 0, act: 2, close: 0, by: '游育杰' }],
     goal: 4, meeting: '每週二 晚上 8 點', id: 1,
     sp: { status: 'ask', draft: ['以前在銀行上班，每天加班到很晚', '換過兩次工作，收入還是卡住', '朋友林姐找我去聽說明會，一開始很懷疑', '看到這裡的人很真誠', '', '如果你也卡住了，來聽聽看'],
-          questions: ['加入前，你在綠佳利看到什麼才決定的？'], answers: [], published: ['以前在銀行上班', '換過工作', '林姐介紹', '看到真誠', '開始帶人', '來聽聽看'], published_at: '2026-11-19', hero_code: 'y5c4d9' },
+          questions: ['加入前，你在綠佳利看到什麼才決定的？'], answers: [], published: [true, true, true, true, true, true], published_at: '2026-11-19', hero_code: 'y5c4d9' },
     org: [{ name: '張麗玲', side: '左', gen: 1, tag: '放', member: true, member_id: 'm-li', filled: 3, stuck: 0 },
           { name: '尹翔', side: '左', gen: 1, tag: '放', member: false, member_id: null, filled: 0, stuck: 0 },
           { name: '張憶文', side: '左', gen: 2, tag: '自', member: true, member_id: 'm-yi', filled: 0, stuck: 2 },
@@ -332,6 +332,7 @@
     contacts: [{ id: 1, name: '陳大姐', stage: '該邀請', fails: 1, idle: 14, by: null }, { id: 2, name: '林先生', stage: '該約', fails: 0, idle: 3, by: '游育杰' },
                { id: 3, name: '黃老師', stage: '等締結', fails: 0, idle: 1, by: null }, { id: 4, name: '李太太', stage: '已締結', fails: 0, idle: 20, by: null }],
   };
+  if (preview === '#preview-spdone') Object.assign(MOCK.sp, { status: 'done', questions: [], draft: ['', '', '', '', '', ''] });
   async function mockZone(fn, a) {
     await new Promise((r) => setTimeout(r, 120));
     const M = MOCK;
@@ -665,6 +666,12 @@
   let SP = null, spEdit = false;
   async function loadSP() {
     try { SP = await zone('sp_get', {}); } catch (e) { $('sp').innerHTML = '<p class="muted">自我定位載入失敗</p>'; return; }
+    // 上線版全文只放一份＝優秀會員歷程 /heroes/data/p/{代碼}.json 的 six；six 會略過空拍，用 published（哪幾拍有寫）對回位置
+    SP.pubText = null;
+    if (Array.isArray(SP.published) && SP.hero_code) {
+      try { const j = await (await fetch('/heroes/data/p/' + encodeURIComponent(SP.hero_code) + '.json')).json(); const six = (j.six || []).slice();
+            SP.pubText = SP.published.map((f) => (f ? (six.shift() || '') : '')); } catch (e) { SP.pubText = null; }
+    }
     renderSP();
   }
   function spEditor(ro) {
@@ -685,7 +692,7 @@
     }
     if (live) {
       h += `<details class="sp-more" ${d.status === 'done' && !spEdit ? 'open' : ''}><summary>看我上線的版本</summary><div class="sp-pub">`
-        + d.published.map((t, i) => t ? `<p><i>${'①②③④⑤⑥'[i]}</i>${spEsc(t)}</p>` : '').join('') + '</div>'
+        + (d.pubText ? d.pubText.map((t, i) => t ? `<p><i>${'①②③④⑤⑥'[i]}</i>${spEsc(t)}</p>` : '').join('') : '<p class="muted">全文請看優秀會員歷程。</p>') + '</div>'
         + (d.hero_code ? `<a class="sp-link" href="/heroes/#${encodeURIComponent(d.hero_code)}" target="_blank" rel="noopener">在優秀會員歷程看 ›</a>` : '') + '</details>';
     }
     if (d.status === 'review') h += `<details class="sp-more"><summary>看我送出的內容</summary>${spEditor(true)}</details>`;
@@ -694,7 +701,7 @@
     else h += spEditor(false);
     box.innerHTML = h;
     const beats = () => [...box.querySelectorAll('textarea[data-b]')].map((t) => t.value.trim());
-    if ($('sp-open')) $('sp-open').onclick = () => { spEdit = true; renderSP(); };
+    if ($('sp-open')) $('sp-open').onclick = () => { spEdit = true; if (SP.pubText && SP.draft.every((t) => !t)) SP.draft = SP.pubText.slice(); renderSP(); };   // 從上線版接著改
     if ($('sp-keep')) $('sp-keep').onclick = () => spSave(beats(), false);
     if ($('sp-send')) $('sp-send').onclick = () => {
       const b = beats(), miss = b.map((t, i) => (!t && i !== 4 ? i + 1 : 0)).filter(Boolean);
