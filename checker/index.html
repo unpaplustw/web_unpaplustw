@@ -1369,9 +1369,21 @@ async function openCompany(name) {
   box.innerHTML = '<div class="sr-meta">讀取中⋯</div>';
   box.style.display = '';
   const list = await loadCompanies();
-  const co = list.find(function (c) { return c.name === name; }) || { name: name, short: name };
+  const co = list.find(function (c) { return c.name === name; }) ||
+    { name: name, short: String(name).replace(/^(美商|新加坡商|香港商|日商|韓商|英商|荷蘭商|馬來西亞商)/, '').replace(/(股份有限公司|有限公司)?(台灣分公司|臺灣分公司)?$/, '').replace(/(股份有限公司|有限公司)$/, '') };
   const { data } = await sbRag.rpc('list_company_products', { company: name });
   window._coGroups = data || [];
+  if (!window._coGroups.length) {
+    // 一律給按鈕；查不到時講清楚原因與下一步，不留白（2026-12-09 Randoph：不然會有人說我們故意）
+    box.innerHTML =
+      '<div class="tm-back" onclick="setMode(\'company\')">&#8249; 回公司清單</div>' +
+      '<div class="sr-name" style="font-size:19px;margin:0 4px 4px">&#127970; ' + co.short + '</div>' +
+      '<div class="sr-item" style="cursor:default;line-height:1.7">目前查不到以這家公司名義登記的保健食品。<br><br>常見原因：<br>・商品是用代工廠的名義登記的<br>・賣的是粉、飲品這類一般食品，法規不需要登記</div>' +
+      '<button class="btn-analyze" onclick="setMode(\'name\')">&#128269; 改用商品名查</button>' +
+      '<button class="btn-analyze" style="background:#fff;color:var(--pri);border:1.5px solid var(--pri)" onclick="setMode(\'photo\')">&#128247; 拍成分表查</button>';
+    window.scrollTo(0, 0);
+    return;
+  }
   box.innerHTML =
     '<div class="tm-back" onclick="setMode(\'company\')">&#8249; 回公司清單</div>' +
     '<div class="sr-name" style="font-size:19px;margin:0 4px 4px">&#127970; ' + co.short + '</div>' +
@@ -1423,9 +1435,16 @@ function analyzeCurrent() {
   selectProduct(p.id, p.name);
 }
 // LINE 按鈕帶 ?company=公司全名 → 直接打開那家公司的清單
-function handleDeepLink() {
+// LINE 公司卡帶的是簡稱（例：安麗日用品、美商賀寶芙）→ 先對全名，對不到就用原字顯示「查不到的原因」
+async function handleDeepLink() {
   const c = new URLSearchParams(location.search).get('company');
-  if (c) { showDoor('product'); openCompany(c); }
+  if (!c) return;
+  showDoor('product');
+  const list = await loadCompanies();
+  const n = normCo(c);
+  const hit = list.find(function (x) { return x.name === c; }) ||
+    list.find(function (x) { return normCo(x.name).indexOf(n) >= 0 || n.indexOf(normCo(x.short)) >= 0; });
+  openCompany(hit ? hit.name : c);
 }
 
 
