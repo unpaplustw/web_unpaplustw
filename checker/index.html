@@ -1313,19 +1313,52 @@ async function loadCompanies() {
   return COMPANIES;
 }
 function normCo(s) { return String(s || '').replace(/\s/g, '').replace(/臺/g, '台').toLowerCase(); }
-// 只比對公司名（全名或簡稱），不碰品牌名、商品名
+// 讀音資料（只在公司查打字、原字找不到時才載入）：讀音 → 同音字
+let CHAR_PY = null;
+async function loadPy() {
+  if (!CHAR_PY) {
+    CHAR_PY = {};
+    try {
+      const d = await fetch('data/py.json').then(function (r) { return r.json(); });
+      Object.keys(d).forEach(function (k) { Array.from(d[k]).forEach(function (ch) { (CHAR_PY[ch] = CHAR_PY[ch] || []).push(k); }); });
+    } catch (e) {}
+  }
+  return CHAR_PY;
+}
+function readings(s) { return Array.from(s).map(function (ch) { return CHAR_PY[ch] || [ch]; }); }
+// 打的字逐字念起來跟公司名某一段一樣就算（安厲＝安麗、美樂佳＝美樂家）
+function soundsLike(q, target) {
+  const a = readings(q), b = readings(target);
+  for (let i = 0; i + a.length <= b.length; i++) {
+    let ok = true;
+    for (let j = 0; j < a.length && ok; j++) ok = a[j].some(function (x) { return b[i + j].indexOf(x) >= 0; });
+    if (ok) return true;
+  }
+  return false;
+}
+let _coToken = 0;
+// 只比對公司名（全名或簡稱），不碰品牌名、商品名；原字找不到才比讀音
 async function renderCompanies(q) {
+  const token = ++_coToken;
   const list = await loadCompanies();
   const n = normCo(q);
-  const hit = n ? list.filter(function (c) { return normCo(c.name).indexOf(n) >= 0 || normCo(c.short).indexOf(n) >= 0; }) : list;
+  let hit = n ? list.filter(function (c) { return normCo(c.name).indexOf(n) >= 0 || normCo(c.short).indexOf(n) >= 0; }) : list;
+  let byPy = false;
+  if (n && !hit.length) {
+    await loadPy();
+    if (token !== _coToken) return;
+    hit = list.filter(function (c) { return soundsLike(n, normCo(c.short)) || soundsLike(n, normCo(c.name)); });
+    byPy = hit.length > 0;
+  }
+  if (token !== _coToken) return;
   window._coHit = hit;
-  $id('coList').innerHTML = hit.length
+  $id('coList').innerHTML = (byPy ? '<div class="sr-meta" style="margin:0 4px 8px">找不到「' + esc(q) + '」，念起來像的是：</div>' : '') + (hit.length
     ? hit.map(function (c, i) {
         return '<div class="sr-item" onclick="openCompany(window._coHit[' + i + '].name)">' +
           '<div class="sr-name">' + c.short + '<span class="sr-tag">' + c.count + ' 項</span></div>' +
           '<div class="sr-meta">' + c.name + '</div></div>';
       }).join('')
-    : '<div class="sr-empty">找不到「' + esc(q) + '」這家公司<br>打公司名的前兩個字試試，<br>或改用「用商品查」</div>';
+    : '<div class="sr-empty">找不到「' + esc(q) + '」這家公司<br>打公司名的前兩個字試試，<br>或改用「用商品查」</div>');
 }
 async function openCompany(name) {
   _from = 'company';
