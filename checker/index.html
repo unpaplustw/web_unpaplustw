@@ -142,6 +142,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans TC',sans
 .door-verify{--dc:#854f0b;--dcb:#faeeda}
 .door-soon{margin-left:auto;font-size:11px;font-weight:700;color:#fff;background:var(--dc);border-radius:10px;padding:2px 8px}
 .tm-back{display:inline-block;color:var(--pri);cursor:pointer;font-size:15px;font-weight:700;margin-bottom:14px}
+.btn-analyze{display:block;width:100%;padding:15px;border:none;border-radius:12px;background:var(--pri);color:#fff;font-size:17px;font-weight:700;margin:10px 0 18px;cursor:pointer}
 .tm-title{text-align:center;font-size:18px;font-weight:700;margin-bottom:4px;color:var(--txt)}
 .tm-sub{text-align:center;color:var(--muted);font-size:13px;margin-bottom:16px}
 .tm-bar{display:flex;align-items:center;gap:10px;padding:12px 14px;margin-bottom:8px;background:var(--card);border:1px solid var(--border);border-radius:10px;cursor:pointer;box-shadow:var(--shadow)}
@@ -308,19 +309,32 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans TC',sans
   <!-- ══ 🔍 查成分 ══ -->
   <div id="productArea" style="display:none">
   <div class="tm-back" onclick="goHome()">&#8249; 返回首頁</div>
+  <!-- 2026-12-09 三條路：用公司查／用商品查／拍照查；點到商品一律先到免費商品頁 -->
+  <div id="modeMenu">
+    <button class="tm-entry door-product" onclick="setMode('company')"><span class="tm-ic">&#127970;</span><span><b>用公司查</b><br><small>選一家公司，看它全部的保健食品</small></span><span class="tm-ar">&#9654;</span></button>
+    <button class="tm-entry door-product" onclick="setMode('name')"><span class="tm-ic">&#128269;</span><span><b>用商品查</b><br><small>打商品名稱</small></span><span class="tm-ar">&#9654;</span></button>
+    <button class="tm-entry door-product" onclick="setMode('photo')"><span class="tm-ic">&#128247;</span><span><b>拍照查</b><br><small>查不到的商品，拍成分表</small></span><span class="tm-ar">&#9654;</span></button>
+    <div style="text-align:center;font-size:13px;color:var(--muted);margin:4px 0 12px">&#128176; 看成分表免費 · 四刀分析 2 點 · 拍照辨識 3 點</div>
+  </div>
+  <div class="tm-back" id="backToMode" style="display:none" onclick="setMode('')">&#8249; 換一種查法</div>
   <div class="tg-section">
-  <div class="search-box">
-    <input class="search-input" id="searchInput" type="text" placeholder="輸入商品名稱查詢..." autocomplete="off">
+  <div id="companyPanel" style="display:none">
+    <div class="search-box"><input class="search-input" id="coInput" type="text" placeholder="打公司名，例：安麗" autocomplete="off" oninput="renderCompanies(this.value)"></div>
+    <div id="coList"></div>
+  </div>
+  <div id="coProducts" style="display:none"></div>
+  <div class="search-box" id="namePanel" style="display:none">
+    <input class="search-input" id="searchInput" type="text" placeholder="打商品名稱，例：葉黃素" autocomplete="off">
     <button class="btn-search" onclick="doSearch()">&#128269;</button>
     <div class="ac-list" id="acList"></div>
   </div>
-  <div class="photo-row">
+  <div class="photo-row" id="photoPanel" style="display:none">
     <label class="btn-photo" id="photoBtn">
       &#128247; 拍成分表（查不到的商品用這個）
       <input class="photo-input" id="photoInput" type="file" accept="image/*" capture="environment">
     </label>
   </div>
-  <div style="text-align:center;font-size:12px;color:var(--muted);margin-bottom:12px">&#128176; 品名查詢 2 點 · 拍照辨識 3 點 · 搭配建議免費</div>
+  <div id="productInfo" style="display:none"></div>
   </div>
 
   <!-- 搜尋候選清單（點選才分析）-->
@@ -586,7 +600,7 @@ async function init() {
     await liff.init({ liffId: LIFF_ID });
     // 2026-12-09 先看、後登入：沒登入也能搜尋、看成分、查字號；要扣點時才請他登入（gateFeature）。
     // 從 LINE 用 LIFF 網址開啟時 LINE 會自動帶身分，isLoggedIn 為真，不會跳。
-    if (!liff.isLoggedIn()) { updateAuthUI(); showScreen('main'); return; }
+    if (!liff.isLoggedIn()) { updateAuthUI(); showScreen('main'); handleDeepLink(); return; }
     const profile = await liff.getProfile();
     const { data: member } = await sbMember
       .rpc('get_member_basic', { p_line_user_id: profile.userId });
@@ -600,9 +614,11 @@ async function init() {
     }
     updateAuthUI();
     showScreen('main');
+    handleDeepLink();
   } catch (e) {
     updateAuthUI();
     showScreen('main');
+    handleDeepLink();
   }
 }
 
@@ -674,18 +690,14 @@ searchInput.addEventListener('keydown', (e) => {
 });
 
 async function autocomplete(q) {
-  // 先在選定類別找，找不到自動跨類別（使用者不一定知道東西屬於哪類）
-  let { data } = await sbRag.rpc('keyword_search_products', { search_term: q, match_count: 8, filter_type: currentFilterType || null });
-  if (!data || !data.length) {
-    const r = await sbRag.rpc('keyword_search_products', { search_term: q, match_count: 8, filter_type: null });
-    data = r.data;
-  }
+  // 2026-12-09 只比對商品名（不比公司名），同名不同字號合併一行
+  const { data } = await sbRag.rpc('search_products_by_name', { search_term: q, match_count: 8 });
   if (!data || !data.length) { acList.style.display = 'none'; return; }
-  var typeLabel = { food:'保健食品', drug:'藥品', device:'醫療器材', cosmetic:'化粧品' };
-  acList.innerHTML = data.map(p =>
-    '<div class="ac-item" onclick="selectProduct(\'' + p.id + '\',\'' + esc(p.name) + '\')">' +
-      '<div>' + highlight(p.name, q) + ' <span style="font-size:11px;color:var(--pri);font-weight:600">' + (typeLabel[p.regulatory_type] || '') + '</span></div>' +
-      '<div class="ac-brand">' + (p.brand || '') + ' ' + (p.dosage_form || '') + '</div>' +
+  window._acGroups = data;
+  acList.innerHTML = data.map((p, i) =>
+    '<div class="ac-item" onclick="acList.style.display=\'none\';openProduct(window._acGroups[' + i + '].ids)">' +
+      '<div>' + highlight(p.name, q) + ' <span style="font-size:11px;color:var(--pri);font-weight:600">' + (TYPE_LABEL[p.regulatory_type] || '') + '</span></div>' +
+      '<div class="ac-brand">' + (p.brand || '') + (p.lic_count > 1 ? '・共 ' + p.lic_count + ' 個字號' : '') + '</div>' +
     '</div>'
   ).join('');
   acList.style.display = 'block';
@@ -721,12 +733,8 @@ async function doSearch() {
     if (bc) { srBox.style.display = 'none'; selectProduct(bc.id, bc.name); return; }
   }
 
-  // 品名搜尋：先選定類別，找不到跨類別。列出候選清單
-  let { data } = await sbRag.rpc('keyword_search_products', { search_term: q, match_count: 10, filter_type: currentFilterType || null });
-  if (!data || !data.length) {
-    const r = await sbRag.rpc('keyword_search_products', { search_term: q, match_count: 10, filter_type: null });
-    data = r.data;
-  }
+  // 品名搜尋：只比對商品名，同名合併（2026-12-09）
+  const { data } = await sbRag.rpc('search_products_by_name', { search_term: q, match_count: 20 });
   renderSearchResults(data, q);
 }
 
@@ -744,10 +752,12 @@ function renderSearchResults(list, q) {
     srBox.style.display = 'block';
     return;
   }
-  srBox.innerHTML = list.map(p =>
-    '<div class="sr-item" onclick="selectProduct(\'' + p.id + '\',\'' + esc(p.name) + '\')">' +
+  window._srGroups = list;
+  srBox.innerHTML = (list.length >= 20 ? '<div class="sr-meta" style="margin:0 4px 8px">結果很多，先列前 20 項；打更完整的名字會更準</div>' : '') +
+    list.map((p, i) =>
+    '<div class="sr-item" onclick="openProduct(window._srGroups[' + i + '].ids)">' +
       '<div class="sr-name">' + p.name + '<span class="sr-tag">' + (typeLabel[p.regulatory_type] || '') + '</span></div>' +
-      '<div class="sr-meta">' + (p.brand || '') + (p.dosage_form ? ' · ' + p.dosage_form : '') + '</div>' +
+      '<div class="sr-meta">' + (p.brand || '') + (p.lic_count > 1 ? '・共 ' + p.lic_count + ' 個字號' : '') + '</div>' +
     '</div>'
   ).join('');
   srBox.style.display = 'block';
@@ -1271,8 +1281,118 @@ function showDoor(d) {
   document.getElementById('doorMenu').style.display = 'none';
   document.getElementById('productArea').style.display = (d === 'product') ? '' : 'none';
   document.getElementById('verifyArea').style.display = (d === 'verify') ? '' : 'none';
-  if (d === 'product') { var si = document.getElementById('searchInput'); if (si) si.focus(); }
+  if (d === 'product') setMode('');
   window.scrollTo(0, 0);
+}
+
+// ══ 2026-12-09 查成分三條路＋免費商品頁 ══
+const TYPE_LABEL = { food:'保健食品', drug:'藥品', device:'醫療器材', cosmetic:'化粧品' };
+let COMPANIES = null;
+let _from = 'name';
+function $id(x) { return document.getElementById(x); }
+function hideProductViews() {
+  ['coProducts', 'productInfo', 'searchResults', 'resultBox'].forEach(function (x) { var el = $id(x); if (el) el.style.display = 'none'; });
+  if (typeof acList !== 'undefined') acList.style.display = 'none';
+}
+function setMode(m) {
+  hideProductViews();
+  $id('modeMenu').style.display = m ? 'none' : '';
+  $id('backToMode').style.display = m ? '' : 'none';
+  $id('companyPanel').style.display = (m === 'company') ? '' : 'none';
+  $id('namePanel').style.display = (m === 'name') ? '' : 'none';
+  $id('photoPanel').style.display = (m === 'photo') ? '' : 'none';
+  if (m === 'company') { _from = 'company'; renderCompanies($id('coInput').value); }
+  if (m === 'name') { _from = 'name'; $id('searchInput').focus(); }
+  window.scrollTo(0, 0);
+}
+async function loadCompanies() {
+  if (!COMPANIES) {
+    try { COMPANIES = await fetch('data/company_products.json').then(function (r) { return r.json(); }); }
+    catch (e) { COMPANIES = []; }
+  }
+  return COMPANIES;
+}
+function normCo(s) { return String(s || '').replace(/\s/g, '').replace(/臺/g, '台').toLowerCase(); }
+// 只比對公司名（全名或簡稱），不碰品牌名、商品名
+async function renderCompanies(q) {
+  const list = await loadCompanies();
+  const n = normCo(q);
+  const hit = n ? list.filter(function (c) { return normCo(c.name).indexOf(n) >= 0 || normCo(c.short).indexOf(n) >= 0; }) : list;
+  window._coHit = hit;
+  $id('coList').innerHTML = hit.length
+    ? hit.map(function (c, i) {
+        return '<div class="sr-item" onclick="openCompany(window._coHit[' + i + '].name)">' +
+          '<div class="sr-name">' + c.short + '<span class="sr-tag">' + c.count + ' 項</span></div>' +
+          '<div class="sr-meta">' + c.name + '</div></div>';
+      }).join('')
+    : '<div class="sr-empty">找不到「' + esc(q) + '」這家公司<br>打公司名的前兩個字試試，<br>或改用「用商品查」</div>';
+}
+async function openCompany(name) {
+  _from = 'company';
+  $id('companyPanel').style.display = 'none';
+  $id('modeMenu').style.display = 'none';
+  $id('backToMode').style.display = 'none';
+  const box = $id('coProducts');
+  box.innerHTML = '<div class="sr-meta">讀取中⋯</div>';
+  box.style.display = '';
+  const list = await loadCompanies();
+  const co = list.find(function (c) { return c.name === name; }) || { name: name, short: name };
+  const { data } = await sbRag.rpc('list_company_products', { company: name });
+  window._coGroups = data || [];
+  box.innerHTML =
+    '<div class="tm-back" onclick="setMode(\'company\')">&#8249; 回公司清單</div>' +
+    '<div class="sr-name" style="font-size:19px;margin:0 4px 4px">&#127970; ' + co.short + '</div>' +
+    '<div class="sr-meta" style="margin:0 4px 12px">' + co.name + '・' + window._coGroups.length + ' 項商品（同名不同字號已合併）<br>用代工廠名義登記的商品、不需登記的一般食品不在清單內</div>' +
+    window._coGroups.map(function (p, i) {
+      return '<div class="sr-item" onclick="openProduct(window._coGroups[' + i + '].ids)">' +
+        '<div class="sr-name">' + p.name + '<span class="sr-tag">' + (TYPE_LABEL[p.regulatory_type] || '') + '</span></div>' +
+        (p.lic_count > 1 ? '<div class="sr-meta">共 ' + p.lic_count + ' 個字號</div>' : '') + '</div>';
+    }).join('');
+  window.scrollTo(0, 0);
+}
+// 免費商品頁：成分表、字號；要分析再按（扣點、要登入）
+async function openProduct(ids) {
+  const id = ids[0];
+  const box = $id('productInfo');
+  ['coProducts', 'searchResults', 'companyPanel', 'namePanel'].forEach(function (x) { $id(x).style.display = 'none'; });
+  $id('backToMode').style.display = 'none';
+  box.innerHTML = '<div class="sr-meta">讀取中⋯</div>';
+  box.style.display = '';
+  const { data: rows } = await sbRag.from('products')
+    .select('id,name,brand,regulatory_type,dosage_form,ingredients_raw,regulatory_detail').in('id', ids);
+  const p = (rows || []).find(function (r) { return r.id === id; }) || (rows || [])[0];
+  if (!p) { box.innerHTML = '<div class="sr-empty">查無此商品</div>'; return; }
+  window._curProduct = p;
+  const lics = (rows || []).map(function (r) { return (r.regulatory_detail || {})['許可證字號']; }).filter(Boolean);
+  const gone = (rows || []).some(function (r) { return String((r.regulatory_detail || {})['FDA狀態'] || '').indexOf('已不在資料集') === 0; });
+  const back = _from === 'company' ? '&#8249; 回這家公司的清單' : '&#8249; 回搜尋結果';
+  box.innerHTML =
+    '<div class="tm-back" onclick="productBack()">' + back + '</div>' +
+    '<div class="sr-item" style="cursor:default">' +
+      '<div class="sr-name" style="font-size:19px">' + p.name + '<span class="sr-tag">' + (TYPE_LABEL[p.regulatory_type] || '') + '</span></div>' +
+      '<div class="sr-meta">' + (p.brand || '') + (p.dosage_form ? '・' + p.dosage_form : '') + '</div>' +
+      (lics.length ? '<div class="sr-meta">字號：' + lics.join('、') + '</div>' : '') +
+      (gone ? '<div class="sr-meta" style="color:#b45309">ⓘ 食藥署目前資料集查無此字號</div>' : '') +
+      '<div style="margin-top:12px;font-weight:700">成分表</div>' +
+      '<div style="font-size:15px;line-height:1.7;margin-top:4px;white-space:pre-wrap">' + (p.ingredients_raw ? String(p.ingredients_raw).replace(/</g, '&lt;') : '這項商品沒有登記成分資料') + '</div>' +
+    '</div>' +
+    '<button class="btn-analyze" onclick="analyzeCurrent()">&#128269; 四刀分析（2 點）</button>';
+  window.scrollTo(0, 0);
+}
+function productBack() {
+  $id('productInfo').style.display = 'none';
+  if (_from === 'company') { $id('coProducts').style.display = ''; }
+  else { $id('namePanel').style.display = ''; $id('searchResults').style.display = 'block'; $id('backToMode').style.display = ''; }
+}
+function analyzeCurrent() {
+  const p = window._curProduct; if (!p) return;
+  $id('productInfo').style.display = 'none';
+  selectProduct(p.id, p.name);
+}
+// LINE 按鈕帶 ?company=公司全名 → 直接打開那家公司的清單
+function handleDeepLink() {
+  const c = new URLSearchParams(location.search).get('company');
+  if (c) { showDoor('product'); openCompany(c); }
 }
 
 
