@@ -4,7 +4,7 @@
 //
 // 目前的動作：
 //   me       → 回傳自己的會員資料與狀態（visitor／pending／rejected／member；查不到列＝null；不含電話 email）
-//   academy  → 環球致富學院的 5 支函式（白名單），身分欄一律換成驗證過的 userId，前端傳的不算
+//   academy  → 環球致富學院的 9 支函式（白名單），身分欄一律換成驗證過的 userId，前端傳的不算
 //              （2026-11-10 起學院不單獨上鎖：VIP1 以上直接進，沒有申請、審核、特批、停權）
 //   admin    → 會員中心後台的 9 支函式（白名單，同上）；能不能做由 DB 授權表 admin_grants 判斷
 //   register → 首頁註冊表的 3 支函式（白名單，同上）；頭像由這裡用 LINE 驗過的帶入，前端傳的不算
@@ -27,6 +27,10 @@ const ACADEMY: Record<string, Spec> = {
   get_academy_starter:     { id: 'p_line_user_id',  args: [] },                        // 培訓計劃（原新手村）17 堂＋自己的進度
   get_academy_system:       { id: 'p_line_user_id',  args: [] },                        // 制度介紹：各階（初階…）＋自己的進度（2026-12-11）
   log_academy_progress:     { id: 'p_line_user_id',  args: ['p_lesson_id', 'p_pct'] },  // 看到幾成（>=90 算看過）
+  academy_exam_status:      { id: 'p_line_user_id',  args: ['p_exam'] },                // 小考：考過沒、最高分（2026-12-11）
+  academy_exam_start:       { id: 'p_line_user_id',  args: ['p_exam'] },                // 小考：抽 20 題（不含答案）
+  academy_exam_answer:      { id: 'p_line_user_id',  args: ['p_attempt', 'p_qid', 'p_ans'] }, // 小考：答一題、馬上對答案（答過就鎖）
+  academy_exam_submit:      { id: 'p_line_user_id',  args: ['p_attempt', 'p_answers'] }, // 小考：交卷改分，及格 DB 自動發徽章
 };
 
 // 會員中心後台（/members/admin/）：權限由 DB 的 admin_can() 照授權表判斷，這裡只負責「你是誰」

@@ -342,7 +342,7 @@
     if (fn === 'sp_get') return { ok: true, ...JSON.parse(JSON.stringify(M.sp)) };
     if (fn === 'sp_save') { M.sp.draft = a.p_beats; M.sp.status = a.p_submit ? 'review' : (M.sp.status === 'ask' ? 'ask' : (a.p_beats.every((t) => !t) && M.sp.published ? 'done' : 'draft')); if (a.p_submit) { M.sp.questions = []; M.sp.answers = []; } return { ok: true, status: M.sp.status }; }
     if (fn === 'sp_answer') { M.sp.answers = a.p_answers; M.sp.status = 'review'; return { ok: true, status: 'review' }; }
-    if (fn === 'zone_certs') return { ok: true, certs: [{ cert: 'self_positioning', tier: 1, day: '2026-11-19' }] };
+    if (fn === 'zone_certs') return { ok: true, certs: [{ cert: 'self_positioning', tier: 1, day: '2026-11-19' }, { cert: 'system_basic', tier: 1, day: '2026-12-11' }] };
     if (fn === 'events_upcoming') return { ok: true, events: [{ day: addDays(today, 3), time: '19:30', kind: '說明會', title: '週三說明會', place: '台北中山', link: null },
                                                          { day: addDays(today, 10), time: '14:00', kind: '大型活動', title: '年終表揚大會', place: '台北國際會議中心', link: 'https://example.com' }] };
     if (fn === 'close_add') { const c = M.contacts.find((x) => x.id === a.p_contact_id); if (!c) return { ok: false, error: 'not_found' };
@@ -733,18 +733,23 @@
   }
 
 
-  // ── 🏅 我的認證（2026-11-29；第一枚＝自我定位合格・銅，其他認證還沒定，先不顯示）──
-  const CERTS = { self_positioning: '自我定位' }, TIERS = ['銅', '銀', '金', '白金', '鑽石'];
+  // ── 🏅 我的認證（2026-11-29 第一枚＝自我定位合格・銅；2026-12-11 加「制度通・初階」＝學院小考過關，DB 自動發）──
+  const TIERS = ['銅', '銀', '金', '白金', '鑽石'];
+  const CERTS = {   // 認證代號 → [名稱, 徽章圖]
+    self_positioning: (c) => [`自我定位・${TIERS[c.tier - 1]}`, `badges/selfpos_${c.tier}.svg?v=20261209`],
+    system_basic: () => ['制度通・初階', 'badges/sysbasic_1.svg?v=20261211'],
+  };
   async function loadCerts() {
     const box = $('certs');
     try {
       const d = await zone('zone_certs', { p_member_id: null }); box.replaceChildren();
       const list = d.certs.filter((c) => CERTS[c.cert]);
-      if (!list.length) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = '自我定位合格，就會拿到第一枚認證。'; box.append(p); return; }
+      if (!list.length) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = '自我定位合格、或學院制度小考過關，就會拿到認證。'; box.append(p); return; }
       for (const c of list) {
         const row = document.createElement('div'); row.className = 'cert';
-        const img = document.createElement('img'); img.src = `badges/selfpos_${c.tier}.svg?v=20261209`; img.alt = '';
-        const t = document.createElement('div'); const b = document.createElement('b'); b.textContent = `${CERTS[c.cert]}・${TIERS[c.tier - 1]}`;
+        const [nm, src] = CERTS[c.cert](c);
+        const img = document.createElement('img'); img.src = src; img.alt = '';
+        const t = document.createElement('div'); const b = document.createElement('b'); b.textContent = nm;
         const sm = document.createElement('small'); sm.textContent = '合格 ' + c.day.replaceAll('-', '/'); t.append(b, sm);
         row.append(img, t); box.append(row);
       }

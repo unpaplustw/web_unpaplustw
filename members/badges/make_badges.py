@@ -2,7 +2,7 @@
 """像素勳章產生器（24×24 格）：外框顏色＝第幾階，中間圖案＝哪一種認證。
 2026-11-27 樣張定版型；2026-12-09 麥克風改成偶數寬 12 格對稱、垂直置中（Randoph：「麥克風好像歪歪的」）。
 圓框中心落在兩格之間（x=12.0、y=12.5），所以圖案要偶數寬才不會偏半格。
-用法：python3 make_badges.py  → 產 selfpos_1.svg（自我定位・銅）
+用法：python3 make_badges.py  → 產 selfpos_1.svg（自我定位・銅）、sysbasic_1.svg（制度通・初階）
 """
 import math, os
 N = 24; CX, CY = 11.5, 13.0
@@ -33,6 +33,17 @@ MIC = ["....OOOO....",
        "...OOOOOO...",
        ".....OO.....",
        "...OOOOOO..."]
+TREE = ["....OOOO....",   # 制度通・初階（2026-12-11）：雙軌，一個人往下分左右兩邊（Randoph：不能用書本，不然每個都是書本）
+        "....OWWO....",
+        "....OWWO....",
+        "....OOOO....",
+        ".....OO.....",
+        "..OOOOOOOO..",
+        "..OO....OO..",
+        "OOOOO..OOOOO",
+        "OWWWO..OWWWO",
+        "OWWWO..OWWWO",
+        "OOOOO..OOOOO"]
 def badge(t, icon, ox, oy, pal=None, ink=None):
     name, lt, md, dk = pal or TIERS[t]
     g = {}
@@ -72,3 +83,4 @@ if __name__ == '__main__':
     here = os.path.dirname(os.path.abspath(__file__))
     open(os.path.join(here, 'selfpos_1.svg'), 'w').write(badge(0, MIC, 6, 7)); print('ok selfpos_1.svg')
     open(os.path.join(here, 'locked.svg'), 'w').write(badge(0, QMARK, 6, 7, pal=LOCK, ink='#8f8a7f')); print('ok locked.svg')
+    open(os.path.join(here, 'sysbasic_1.svg'), 'w').write(badge(0, TREE, 6, 7)); print('ok sysbasic_1.svg')

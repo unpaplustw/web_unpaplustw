@@ -106,6 +106,39 @@ body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
 .hw .none{font-size:17px;color:var(--txt2)}
 .hw .btn.sec{margin-top:4px}
 
+/* 初階小考（2026-12-11）：一題一畫面、大字大按鈕、點下去馬上對答案；下一題按鈕固定在螢幕下方 */
+.exam-card{display:flex;gap:14px;align-items:center;margin-top:22px;padding:16px;border-radius:16px;border:1.5px solid var(--gold);background:var(--gold-lt)}
+.exam-card img{width:64px;height:64px;image-rendering:pixelated;flex:none}
+.exam-card b{display:block;font-size:19px;font-weight:900;color:var(--gold3)}
+.exam-card small{display:block;font-size:15px;font-weight:700;color:var(--txt2);line-height:1.5;margin-top:2px}
+.ex-top{display:flex;justify-content:space-between;align-items:center;font-size:17px;font-weight:900;color:var(--txt2)}
+.ex-bar{height:10px;border-radius:6px;background:rgba(184,150,12,.12);margin:10px 0 20px;overflow:hidden}
+.ex-bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--gold2),var(--gold3));transition:width .3s}
+.ex-ep{display:inline-block;padding:2px 12px;border-radius:10px;background:var(--gold-lt);color:var(--gold3);font-size:15px;font-weight:900}
+.ex-q{font-size:23px;font-weight:900;line-height:1.55;margin:10px 0 18px}
+.ex-opts{display:flex;flex-direction:column;gap:12px}
+.ex-opt{width:100%;text-align:left;padding:17px 18px;border-radius:15px;border:2px solid var(--border-hl);background:var(--card);font-size:20px;font-weight:800;color:var(--txt);line-height:1.45;cursor:pointer;box-shadow:var(--shadow)}
+.ex-opt:disabled{cursor:default;opacity:1;color:var(--txt)}
+.ex-opt.ok{border-color:var(--green);background:var(--green-bg)}
+.ex-opt.ok::after{content:'  ✓';color:var(--green)}
+.ex-opt.ng{border-color:var(--red);background:var(--red-bg)}
+.ex-opt.ng::after{content:'  ✗';color:var(--red)}
+.ex-fb{margin-top:16px;padding:16px;border-radius:15px;background:var(--card);border:1px solid var(--border);font-size:18px;line-height:1.7;box-shadow:var(--shadow)}
+.ex-fb b{display:block;font-size:21px;margin-bottom:4px}
+.ex-fb b.ok{color:var(--green)}.ex-fb b.ng{color:var(--red)}
+.ex-next{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));width:min(488px,calc(100% - 32px));margin:0;z-index:20}
+.ex-next[hidden]{display:none}
+.ex-next:active{transform:translateX(-50%) scale(.98)}
+.ex-res{text-align:center;padding:10px 0}
+.ex-res .sc{font-size:64px;font-weight:900;color:var(--gold3);line-height:1.1}
+.ex-res .sc small{font-size:24px;color:var(--txt2)}
+.ex-res img{width:150px;height:150px;image-rendering:pixelated;margin:10px auto;display:block;animation:pop .6s ease-out}
+@keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+.ex-res h2{font-size:25px;font-weight:900;margin:6px 0}
+.ex-res p{font-size:18px;color:var(--txt2)}
+.ex-miss{text-align:left;margin-top:18px}
+.ex-miss button{display:block;width:100%;text-align:left;margin-top:10px;padding:14px 16px;border-radius:14px;border:1.5px solid var(--border-hl);background:var(--card);font-size:17px;font-weight:800;color:var(--txt);cursor:pointer}
+.ex-miss button small{display:block;font-size:15px;font-weight:700;color:var(--txt2);margin-top:2px}
 #toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:#1a1a2e;color:#fff;padding:13px 20px;border-radius:12px;font-size:16px;z-index:99;opacity:0;transition:.25s;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 #toast.show{opacity:1}
 .spin{width:44px;height:44px;border:4px solid rgba(0,0,0,.08);border-top-color:var(--gold);border-radius:50%;animation:sp 1s linear infinite}
@@ -155,6 +188,13 @@ body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
       <div id="homework"></div>
     </div>
     <div id="lesson-next"></div>
+  </div>
+
+  <!-- 初階小考（2026-12-11）：題目、答案都在伺服器，這頁只拿到題目和打亂的選項 -->
+  <div id="screen-exam" class="screen">
+    <div class="back" onclick="leaveExam()">← 離開考試</div>
+    <div id="ex-body" style="padding-bottom:90px"></div>
+    <button class="btn ex-next" id="ex-next" hidden onclick="nextQ()">下一題</button>
   </div>
 
 </div>
@@ -239,7 +279,7 @@ function setTab(t){
   document.querySelectorAll('#atabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
   document.getElementById('tab-plan').hidden = t !== 'plan';
   document.getElementById('tab-sys').hidden = t !== 'sys';
-  if(t === 'sys' && !sysLoaded) loadSystem();
+  if(t === 'sys' && !sysLoaded){ loadSystem(); loadExamStatus(); }
 }
 document.getElementById('atabs').addEventListener('click', e => { const b = e.target.closest('button'); if(b) setTab(b.dataset.t); });
 // 制度介紹：一階一個小標（初階，之後進階／高階），每支一分多鐘、沒有練習題
@@ -258,8 +298,84 @@ const lessonCard = (x, label) => {
 function renderSystem(){
   document.getElementById('sys').innerHTML = sys.map(lv =>
     `<h3 class="lv">${esc(lv.title)}<small>${lv.lessons.length} 支</small></h3><div class="village tall">${lv.lessons.map(x => lessonCard(x, 'EP' + x.no)).join('')}</div>`
-  ).join('<div style="height:18px"></div>') || '<div class="card">影片準備中</div>';
+  ).join('<div style="height:18px"></div>') + (sys.length ? examCard() : '') || '<div class="card">影片準備中</div>';
 }
+
+// ========== 初階小考（2026-12-11 Randoph：「是不是要有個考試會比較有儀式感」）==========
+// 題庫正本：知識庫 專案庫/致富學院/題庫_制度介紹初階.md（40 題，題目只出影片旁白講過的）
+// 每次每集抽 2 題＝20 題、選項打亂；一題一畫面，點下去馬上對答案（答過就鎖）；16 題過關，DB 自動發徽章「制度通・初階」
+const EXAM = 'system-basic', ZONE_URL = 'https://liff.line.me/2009692859-os7J0TTa';
+let examSt = null, ex = null;
+async function loadExamStatus(){
+  const {data} = await gate('academy_exam_status', {p_exam: EXAM});
+  examSt = data?.ok ? data : null;
+  if(sysLoaded && curTab === 'sys' && document.getElementById('screen-home').classList.contains('active')) renderSystem();
+}
+function examCard(){
+  const passed = examSt?.passed;
+  return `<div class="exam-card"><img src="/members/badges/sysbasic_1.svg?v=20261211" alt="">
+    <div><b>${passed ? '✓ 初階小考 已過關' : '初階小考'}</b>
+    <small>${passed ? `最高 ${examSt.best} 分；徽章「制度通・初階」已放進會員專區` : '每集抽 2 題，共 20 題；答對 16 題過關，得到徽章「制度通・初階」。可以重考。'}</small></div></div>
+    <button class="btn" onclick="startExam()">${examSt?.tries ? '再考一次' : '開始考試'}</button>`;
+}
+async function startExam(){
+  document.getElementById('ex-body').innerHTML = '<div class="card">出題中…</div>';
+  document.getElementById('ex-next').hidden = true;
+  show('screen-exam');
+  const {data, error} = await gate('academy_exam_start', {p_exam: EXAM});
+  if(error || !data?.ok){ document.getElementById('ex-body').innerHTML = '<div class="card">出題失敗，請回上一頁再試一次</div>'; return; }
+  ex = {attempt: data.attempt, qs: data.questions, i: 0, right: 0, wrong: []};
+  renderQ();
+}
+function renderQ(){
+  const q = ex.qs[ex.i], n = ex.qs.length;
+  document.getElementById('ex-body').innerHTML =
+    `<div class="ex-top"><span>第 ${ex.i + 1}／${n} 題</span><span>答對 ${ex.right}</span></div>
+     <div class="ex-bar"><i style="width:${Math.round(ex.i * 100 / n)}%"></i></div>
+     <span class="ex-ep">EP${q.ep}</span>
+     <div class="ex-q">${esc(q.q)}</div>
+     <div class="ex-opts">${q.opts.map(o => `<button type="button" class="ex-opt" data-i="${o.i}">${esc(o.t)}</button>`).join('')}</div>
+     <div id="ex-fb"></div>`;
+  document.getElementById('ex-next').hidden = true;
+  window.scrollTo(0, 0);
+}
+document.getElementById('ex-body').addEventListener('click', async e => {
+  const b = e.target.closest('.ex-opt'); if(!b || b.disabled) return;
+  const btns = [...document.querySelectorAll('.ex-opt')]; btns.forEach(x => x.disabled = true);
+  const q = ex.qs[ex.i];
+  const {data, error} = await gate('academy_exam_answer', {p_attempt: ex.attempt, p_qid: q.id, p_ans: +b.dataset.i});
+  if(error || !data?.ok){ btns.forEach(x => x.disabled = false); toast('連線不穩，請再點一次'); return; }
+  btns.forEach(x => { if(+x.dataset.i === data.ans) x.classList.add('ok'); else if(+x.dataset.i === data.pick) x.classList.add('ng'); });
+  if(data.right) ex.right++; else ex.wrong.push(q.ep);
+  document.getElementById('ex-fb').innerHTML = `<div class="ex-fb"><b class="${data.right ? 'ok' : 'ng'}">${data.right ? '✅ 答對了' : '❌ 答錯了'}</b>${esc(data.expl)}</div>`;
+  const nx = document.getElementById('ex-next');
+  nx.textContent = ex.i + 1 < ex.qs.length ? '下一題' : '看成績'; nx.hidden = false;
+});
+function nextQ(){ if(ex.i + 1 < ex.qs.length){ ex.i++; renderQ(); } else finishExam(); }
+async function finishExam(){
+  document.getElementById('ex-next').hidden = true;
+  document.getElementById('ex-body').innerHTML = '<div class="card">算成績中…</div>';
+  const {data, error} = await gate('academy_exam_submit', {p_attempt: ex.attempt});
+  if(error || !data?.ok){ document.getElementById('ex-body').innerHTML = '<div class="card">成績送出失敗，請回上一頁再考一次</div>'; return; }
+  const lv = sys[0]?.lessons || [], eps = [...new Set(data.results.filter(r => !r.right).map(r => r.ep))].sort((a, b) => a - b);
+  const miss = eps.map(ep => { const l = lv.find(x => x.no === ep);
+    return l ? `<button type="button" onclick="openLesson('${l.id}')">EP${ep} ${esc(l.title)}<small>再看一次 ▶</small></button>` : ''; }).join('');
+  document.getElementById('ex-body').innerHTML = data.passed
+    ? `<div class="ex-res"><div class="sc">${data.score}<small>／${data.total}</small></div>
+        <img src="/members/badges/sysbasic_1.svg?v=20261211" alt=""><h2>🎉 恭喜過關！</h2>
+        <p>徽章「制度通・初階」已經放進你的會員專區。</p>
+        <a class="btn" href="${ZONE_URL}">去會員專區看徽章</a>
+        <button class="btn sec" onclick="leaveExam()">回制度介紹</button>
+        ${miss ? `<div class="ex-miss"><p>答錯的這幾集，可以再複習：</p>${miss}</div>` : ''}</div>`
+    : `<div class="ex-res"><div class="sc">${data.score}<small>／${data.total}</small></div>
+        <h2>差 ${16 - data.score} 題就過關</h2><p>看看答錯的這幾集，再來挑戰一次。</p>
+        <div class="ex-miss">${miss}</div>
+        <button class="btn" onclick="startExam()">再考一次</button>
+        <button class="btn sec" onclick="leaveExam()">回制度介紹</button></div>`;
+  window.scrollTo(0, 0);
+  loadExamStatus();
+}
+function leaveExam(){ ex = null; setTab('sys'); renderSystem(); go('home'); }
 // 單課要知道這堂是哪一區的：先找培訓計劃，再找制度介紹
 function findRow(id){
   const a = starter.find(x => x.id === id); if(a) return {row: a, kind: 'plan', list: starter, label: pad2(a.no)};
@@ -417,7 +533,22 @@ function isPreview(){ return location.hash === '#preview' || new URLSearchParams
 function previewInit(){
   // 預覽：免 LINE 登入，假資料（培訓計劃前 6 堂＋制度介紹初階 2 支，封面是真的 Vimeo 縮圖）
   ctx = {state:'ok', access:true, member:{name:'預覽帳號', np_member_code:'NP000000'}};
-  window.gate = async () => ({data:{ok:true}, error:null});   // 預覽不寫任何東西
+  // 預覽不寫任何東西；小考用 3 題假題（答對 2 題以上算過）
+  const PQ = [
+    {id: 1, ep: 1, q: '1+11（一套）有多久的有效資格？', opts: [{i: 2, t: '一個月'}, {i: 0, t: '半年'}, {i: 1, t: '一年'}], a: 1, x: '一套：一年有效資格，入會當天送三個，等於八折。'},
+    {id: 7, ep: 2, q: '小美這個月分兩次買，才湊滿一萬點，有效期間從什麼時候開始算？', opts: [{i: 1, t: '湊滿一萬點那天'}, {i: 0, t: '第一次購買那天'}, {i: 2, t: '每個月 1 號'}], a: 1, x: '有效期間從湊滿的那天才開始，前面那幾天不算。'},
+    {id: 8, ep: 2, q: '「分享」要至少一位直推這個月有購買，自己開的分店算不算？', opts: [{i: 1, t: '不算'}, {i: 0, t: '算'}], a: 0, x: '可以是朋友，也可以是你自己開的分店。'}];
+  const picks = {};
+  window.gate = async (fn, a) => {
+    if(fn === 'academy_exam_status') return {data: {ok: true, passed: false, best: null, tries: 0}, error: null};
+    if(fn === 'academy_exam_start') return {data: {ok: true, attempt: 'p', pass: 2, questions: PQ.map(({a, x, ...r}) => r)}, error: null};
+    if(fn === 'academy_exam_answer'){ const q = PQ.find(q => q.id === a.p_qid); picks[q.id] ??= a.p_ans;
+      return {data: {ok: true, pick: picks[q.id], ans: q.a, right: picks[q.id] === q.a, expl: q.x, ep: q.ep}, error: null}; }
+    if(fn === 'academy_exam_submit'){ const res = PQ.map(q => ({id: q.id, ep: q.ep, ans: q.a, right: picks[q.id] === q.a})); const sc = res.filter(r => r.right).length;
+      for(const k in picks) delete picks[k];
+      return {data: {ok: true, score: sc + 14, total: 20, passed: sc >= 2, results: res}, error: null}; }
+    return {data: {ok: true}, error: null};
+  };
   window.loadStarter = () => { starter = [{"id": "l1", "no": 1, "title": "前導", "cover_url": "https://i.vimeocdn.com/video/2185881090-43b459ab39a0d8f46e4dea09be14d65a1ffb9cd73b5229415a6405b3cac28e85-d_640", "duration_sec": 352, "pct": 100, "done": true}, {"id": "l2", "no": 2, "title": "夢想版", "cover_url": "https://i.vimeocdn.com/video/2185776967-f37475ba821f45eafdcb5eb7bcd6653f2273fe4eeb4f2406cd22a2c6cfda0b93-d_640", "duration_sec": 419, "pct": 40, "done": false}, {"id": "l3", "no": 3, "title": "確信行業", "cover_url": "https://i.vimeocdn.com/video/2202401425-3b4de6b61698ec2fac47f899ca848c4feef673cc8eff0be3292e86474eea5eb0-d_640", "duration_sec": 1627, "pct": 0, "done": false}, {"id": "l4", "no": 4, "title": "確信公司", "cover_url": "https://i.vimeocdn.com/video/2185777684-9d18a55dd9aa7f4b0c45200390154a81270097bd57b80313199f603dc7baa90f-d_640", "duration_sec": 276, "pct": 0, "done": false}, {"id": "l5", "no": 5, "title": "五大商品優勢", "cover_url": "https://i.vimeocdn.com/video/2187362631-7be686d085f77d2e697f08dcd33dc55772c3736104ba36a5f12c1c44a8985cd8-d_640", "duration_sec": 1360, "pct": 0, "done": false}, {"id": "l6", "no": 6, "title": "確信制度", "cover_url": "https://i.vimeocdn.com/video/2185778479-5c76b1a441deba90bf7930e9c3f6532701f5e7fcb9e4dbc0c12abc7e5f106b21-d_640", "duration_sec": 1015, "pct": 0, "done": false}]; renderVillage(); };
   window.loadSystem = () => { sys = [{id: 'c1', title: '初階', lessons: [
     {id: 's1', no: 1, title: '三種方案怎麼挑', cover_url: 'https://i.vimeocdn.com/video/2236072678-0c0f75144390205ba03600808bd3bef498096ca5e8acbe3d971e5711ee0fcce3-d_360x640?region=us', duration_sec: 93, pct: 0, done: false},

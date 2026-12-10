@@ -1,6 +1,6 @@
 {
   "note": "榮譽獎盃的徽章。badges＝已開放（人數由 member_certs 重算，同步認證後更新）；slots＝格子總數，不足的補預留徽章（灰色問號）。公開只放人數，不放名字。",
-  "updated": "2026-12-09",
+  "updated": "2026-12-11",
   "badges": [
     {
       "id": "self_positioning",
@@ -9,6 +9,14 @@
       "img": "/members/badges/selfpos_1.svg?v=20261209",
       "how": "依「六拍框架」寫出自己的故事，經過審核通過，呈現在「優秀會員歷程」。",
       "count": 16
+    },
+    {
+      "id": "system_basic",
+      "tier": 1,
+      "name": "制度通・初階",
+      "img": "/members/badges/sysbasic_1.svg?v=20261211",
+      "how": "在「環球致富學院」看完「制度介紹・初階」，小考 20 題答對 16 題以上過關。",
+      "count": 0
     }
   ],
   "slots": 12
