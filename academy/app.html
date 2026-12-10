@@ -332,7 +332,7 @@ function renderQ(){
   document.getElementById('ex-body').innerHTML =
     `<div class="ex-top"><span>第 ${ex.i + 1}／${n} 題</span><span>答對 ${ex.right}</span></div>
      <div class="ex-bar"><i style="width:${Math.round(ex.i * 100 / n)}%"></i></div>
-     <span class="ex-ep">EP${q.ep}</span>
+     <span class="ex-ep">EP${q.ep} ${esc((sys[0]?.lessons || []).find(x => x.no === q.ep)?.title || '')}</span>
      <div class="ex-q">${esc(q.q)}</div>
      <div class="ex-opts">${q.opts.map(o => `<button type="button" class="ex-opt" data-i="${o.i}">${esc(o.t)}</button>`).join('')}</div>
      <div id="ex-fb"></div>`;
