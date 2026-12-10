@@ -46,7 +46,19 @@ body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
 
 .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:13px;box-shadow:var(--shadow)}
 
-/* 新手村：進度條＋講師封面牆（封面＝Vimeo 縮圖，滑到才載） */
+/* 學院首頁兩個頁籤：培訓計劃｜制度介紹（2026-12-11） */
+.atabs{display:flex;gap:8px;margin:0 0 14px}
+.atabs button{flex:1;padding:12px 6px;border-radius:14px;border:1.5px solid var(--border-hl);background:var(--card);font-size:18px;font-weight:900;color:var(--txt2);cursor:pointer}
+.atabs button.on{border-color:var(--gold);background:var(--gold-lt);color:var(--gold3)}
+.lv{font-size:19px;font-weight:900;color:var(--gold3);margin:4px 2px 10px}
+.lv small{font-size:14px;font-weight:700;color:var(--txt2);margin-left:6px}
+/* 制度介紹是直式短片（1080×1920）：直式封面一排 3 張、播放器直式置中 */
+.village.tall{grid-template-columns:repeat(3,1fr);gap:9px}
+@media (min-width:700px){.village.tall{grid-template-columns:repeat(5,1fr)}}
+.village.tall .img{aspect-ratio:9/16}
+.village.tall .nm{font-size:15px;padding:7px 8px 9px}
+.player.tall{aspect-ratio:9/16;width:min(100%,calc(78vh * 9 / 16));margin:0 auto 14px}
+/* 培訓計劃（原新手村）：進度條＋講師封面牆（封面＝Vimeo 縮圖，滑到才載） */
 .vprog{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px 16px;margin-bottom:16px;box-shadow:var(--shadow)}
 .vprog .t{display:flex;justify-content:space-between;align-items:baseline;font-size:17px;font-weight:900}
 .vprog .t b{color:var(--gold3);font-size:20px}
@@ -105,31 +117,35 @@ body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
 
   <!-- 不是會員：查不到、訪客、審核中、被退回都一樣，細節由首頁的註冊表／會員卡講（2026-11-12） -->
   <div id="screen-notmember" class="center">
-    <div class="big">🏡</div>
-    <h2>新手村開放給綠佳利會員</h2>
+    <div class="big">🎓</div>
+    <h2>學院開放給綠佳利會員</h2>
     <p>先完成會員註冊，<b>通過後這一頁就會直接打開</b>。</p>
     <a class="btn" id="hub-btn" style="max-width:400px;margin-top:20px;text-decoration:none;text-align:center" href="https://liff.line.me/2009692859-h2XfVyCT?member=1">前往註冊</a>
   </div>
 
-  <!-- 學院首頁：新手村 17 堂 -->
+  <!-- 學院首頁：兩個頁籤＝培訓計劃 17 堂（原新手村）｜制度介紹（初階…）2026-12-11 -->
   <div id="screen-home" class="screen">
     <div class="hd">
-      <div class="hd-icon">🏡</div>
-      <div class="hd-title">新手村</div>
+      <div class="hd-icon">🎓</div>
+      <div class="hd-title">環球致富學院</div>
       <div class="hd-sub" id="home-sub">歡迎回來</div>
     </div>
-    <div class="vprog" id="vprog"></div>
-    <div class="village" id="village"><div class="card">載入中…</div></div>
+    <div class="atabs" id="atabs"><button type="button" data-t="plan" class="on">培訓計劃</button><button type="button" data-t="sys">制度介紹</button></div>
+    <div id="tab-plan">
+      <div class="vprog" id="vprog"></div>
+      <div class="village" id="village"><div class="card">載入中…</div></div>
+    </div>
+    <div id="tab-sys" hidden><div id="sys"><div class="card">載入中…</div></div></div>
   </div>
 
   <!-- 單課 -->
   <div id="screen-lesson" class="screen">
-    <div class="back" id="lesson-back" onclick="goVillage()">← 回新手村</div>
+    <div class="back" id="lesson-back" onclick="goVillage()">← 回培訓計劃</div>
     <div class="hd" style="padding:8px 0 14px">
       <div class="hd-title" id="lesson-title" style="font-size:21px;line-height:1.4"></div>
     </div>
     <div class="player" id="player"></div>
-    <div class="hw">
+    <div class="hw" id="hw-box">
       <h3>📝 練習題</h3>
       <div class="hw-intro">這是實戰班的課程作業。你也可以試著做做看，寫好或錄好之後，交給自己的領袖一起討論。</div>
       <div id="homework"></div>
@@ -212,13 +228,48 @@ document.addEventListener('visibilitychange', () => {
 
 // ========== 學院首頁 ==========
 
+// 頁籤：培訓計劃｜制度介紹（2026-12-11 Randoph：開一個制度介紹，進去裡面的初階；新手村改名培訓計劃）
+let curTab = 'plan', sys = [], sysLoaded = false;
+function setTab(t){
+  curTab = t;
+  document.querySelectorAll('#atabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  document.getElementById('tab-plan').hidden = t !== 'plan';
+  document.getElementById('tab-sys').hidden = t !== 'sys';
+  if(t === 'sys' && !sysLoaded) loadSystem();
+}
+document.getElementById('atabs').addEventListener('click', e => { const b = e.target.closest('button'); if(b) setTab(b.dataset.t); });
+// 制度介紹：一階一個小標（初階，之後進階／高階），每支一分多鐘、沒有練習題
+async function loadSystem(){
+  const {data, error} = await gate('get_academy_system', {});
+  if(error || !data?.ok){ document.getElementById('sys').innerHTML = '<div class="card">影片載入失敗，請重新整理</div>'; return; }
+  sys = data.levels || []; sysLoaded = true; renderSystem();
+}
+const lessonCard = (x, label) => {
+  const st = x.done ? '<span class="st done">✓ 已看</span>' : x.pct > 0 ? '<span class="st half">看到一半</span>' : '';
+  const du = x.duration_sec ? (x.duration_sec < 120 ? '1 分多鐘' : `${Math.round(x.duration_sec/60)} 分鐘`) : '';
+  return `<div class="vcard" onclick="openLesson('${x.id}')">
+    <div class="img">${x.cover_url ? `<img src="${esc(x.cover_url)}" alt="" loading="lazy">` : ''}</div>
+    <div class="nm"><span class="no">${label}</span>${esc(x.title)}<span class="du">${du}${st}</span></div></div>`;
+};
+function renderSystem(){
+  document.getElementById('sys').innerHTML = sys.map(lv =>
+    `<h3 class="lv">${esc(lv.title)}<small>${lv.lessons.length} 支</small></h3><div class="village tall">${lv.lessons.map(x => lessonCard(x, 'EP' + x.no)).join('')}</div>`
+  ).join('<div style="height:18px"></div>') || '<div class="card">影片準備中</div>';
+}
+// 單課要知道這堂是哪一區的：先找培訓計劃，再找制度介紹
+function findRow(id){
+  const a = starter.find(x => x.id === id); if(a) return {row: a, kind: 'plan', list: starter, label: pad2(a.no)};
+  for(const lv of sys){ const b = lv.lessons.find(x => x.id === id); if(b) return {row: b, kind: 'sys', list: lv.lessons, label: 'EP' + b.no, lv}; }
+  return null;
+}
+
 function renderHome(){
   document.getElementById('home-sub').textContent = ctx.member?.name ? ctx.member.name + '，歡迎回來' : '歡迎回來';
   go('home');
   loadStarter();
 }
 
-// ========== 新手村（初階 17 堂，照舊站 01～17）==========
+// ========== 培訓計劃（原新手村，初階 17 堂，照舊站 01～17）==========
 let starter = [];     // [{id,no,title,cover_url,duration_sec,pct,done}]
 async function loadStarter(){
   const {data, error} = await gate('get_academy_starter', {});
@@ -233,7 +284,7 @@ const pad2 = n => String(n).padStart(2,'0');
 function renderVillage(){
   const done = starter.filter(x => x.done).length, total = starter.length;
   document.getElementById('vprog').innerHTML =
-    `<div class="t"><span>新手村進度</span><span>已看 <b>${done}</b>／${total}</span></div>
+    `<div class="t"><span>培訓計劃進度</span><span>已看 <b>${done}</b>／${total}</span></div>
      <div class="bar"><i style="width:${total ? Math.round(done*100/total) : 0}%"></i></div>`;
   document.getElementById('village').innerHTML = starter.map(x => {
     const st = x.done ? '<span class="st done">✓ 已看</span>'
@@ -249,7 +300,7 @@ function renderVillage(){
 // 看到幾成 → 寫回（只升不降；首播、25/50/75、90 各記一次）
 function trackVimeo(iframe, lessonId){
   if(!window.Vimeo || !iframe) return;
-  const row = starter.find(x => x.id === lessonId);
+  const row = findRow(lessonId)?.row;
   const marks = [1, 25, 50, 75, 90];
   let sent = row?.done ? 90 : (row?.pct || 0);
   const send = pct => {
@@ -268,17 +319,18 @@ function trackVimeo(iframe, lessonId){
   }catch(e){ console.warn('vimeo track', e); }
 }
 
-// 看完接下一堂（照新手村編號）；最後一堂回新手村
+// 看完接下一堂（照編號）；最後一堂回原本那一區
 function renderNext(lessonId){
   const el = document.getElementById('lesson-next');
-  const i = starter.findIndex(x => x.id === lessonId);
-  if(i < 0){ el.innerHTML = ''; return; }
-  const nx = starter[i+1];
+  const f = findRow(lessonId);
+  if(!f){ el.innerHTML = ''; return; }
+  const i = f.list.findIndex(x => x.id === lessonId), nx = f.list[i+1];
+  const home = f.kind === 'sys' ? '回制度介紹' : '回培訓計劃';
   el.innerHTML = nx
-    ? `<button class="btn" onclick="openLesson('${nx.id}')">下一堂：${pad2(nx.no)} ${esc(nx.title)} →</button>`
-    : `<button class="btn sec" onclick="goVillage()">🏡 回新手村</button>`;
+    ? `<button class="btn" onclick="openLesson('${nx.id}')">下一${f.kind === 'sys' ? '集' : '堂'}：${f.kind === 'sys' ? 'EP' + nx.no : pad2(nx.no)} ${esc(nx.title)} →</button>`
+    : `<button class="btn sec" onclick="goVillage()">← ${home}</button>`;
 }
-function goVillage(){ renderVillage(); go('home'); }
+function goVillage(){ if(curTab === 'sys') renderSystem(); else renderVillage(); go('home'); }
 
 // 練習題原文開頭有編號（"09."），清單自己會編號 → 去掉重複的
 function stripNo(t){ return String(t).replace(/^\d+\.\s*/, ''); }
@@ -316,13 +368,15 @@ async function openLesson(id){
     return;
   }
   const l = data.lesson;
-  const sv = starter.find(x => x.id === l.id);
-  document.getElementById('lesson-title').textContent = sv ? pad2(sv.no) + ' ' + l.title : l.title;
+  const f = findRow(l.id), sv = f?.row;
+  document.getElementById('lesson-title').textContent = f ? f.label + ' ' + l.title : l.title;
+  document.getElementById('lesson-back').textContent = f?.kind === 'sys' ? '← 回制度介紹' : '← 回培訓計劃';
 
+  document.getElementById('player').classList.toggle('tall', f?.kind === 'sys');   // 制度介紹＝直式短片
   const code = ctx.member?.np_member_code || ctx.member?.name || '';
   if(l.video_id && l.video_platform === 'vimeo'){
     document.getElementById('player').innerHTML =
-      `<iframe src="https://player.vimeo.com/video/${encodeURIComponent(l.video_id)}?title=0&byline=0&portrait=0"
+      `<iframe src="https://player.vimeo.com/video/${encodeURIComponent(l.video_id)}?${l.video_hash ? 'h=' + encodeURIComponent(l.video_hash) + '&' : ''}title=0&byline=0&portrait=0"
          allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
        <div class="mark">${esc(code)}</div>`;
   }else if(l.video_id && l.video_platform === 'youtube'){
@@ -336,6 +390,7 @@ async function openLesson(id){
   const hw = Array.isArray(l.homework) ? l.homework : [];
   renderHw(hw);
   document.querySelector('#screen-lesson .hw-intro').style.display = hw.length ? '' : 'none';
+  document.getElementById('hw-box').hidden = f?.kind === 'sys' && !hw.length;   // 制度介紹沒有練習題：整塊不顯示
 
   // 看過紀錄：Vimeo 播到 9 成算看過；沒有影片的單元點進來就算
   if(l.video_id && l.video_platform === 'vimeo'){
@@ -350,17 +405,23 @@ async function openLesson(id){
 // ========== 預覽模式（免 LINE 登入）==========
 function isPreview(){ return location.hash === '#preview' || new URLSearchParams(location.search).has('preview'); }
 function previewInit(){
-  // 預覽：免 LINE 登入，假資料（新手村前 6 堂，封面是真的 Vimeo 縮圖）
+  // 預覽：免 LINE 登入，假資料（培訓計劃前 6 堂＋制度介紹初階 2 支，封面是真的 Vimeo 縮圖）
   ctx = {state:'ok', access:true, member:{name:'預覽帳號', np_member_code:'NP000000'}};
   window.gate = async () => ({data:{ok:true}, error:null});   // 預覽不寫任何東西
   window.loadStarter = () => { starter = [{"id": "l1", "no": 1, "title": "前導", "cover_url": "https://i.vimeocdn.com/video/2185881090-43b459ab39a0d8f46e4dea09be14d65a1ffb9cd73b5229415a6405b3cac28e85-d_640", "duration_sec": 352, "pct": 100, "done": true}, {"id": "l2", "no": 2, "title": "夢想版", "cover_url": "https://i.vimeocdn.com/video/2185776967-f37475ba821f45eafdcb5eb7bcd6653f2273fe4eeb4f2406cd22a2c6cfda0b93-d_640", "duration_sec": 419, "pct": 40, "done": false}, {"id": "l3", "no": 3, "title": "確信行業", "cover_url": "https://i.vimeocdn.com/video/2202401425-3b4de6b61698ec2fac47f899ca848c4feef673cc8eff0be3292e86474eea5eb0-d_640", "duration_sec": 1627, "pct": 0, "done": false}, {"id": "l4", "no": 4, "title": "確信公司", "cover_url": "https://i.vimeocdn.com/video/2185777684-9d18a55dd9aa7f4b0c45200390154a81270097bd57b80313199f603dc7baa90f-d_640", "duration_sec": 276, "pct": 0, "done": false}, {"id": "l5", "no": 5, "title": "五大商品優勢", "cover_url": "https://i.vimeocdn.com/video/2187362631-7be686d085f77d2e697f08dcd33dc55772c3736104ba36a5f12c1c44a8985cd8-d_640", "duration_sec": 1360, "pct": 0, "done": false}, {"id": "l6", "no": 6, "title": "確信制度", "cover_url": "https://i.vimeocdn.com/video/2185778479-5c76b1a441deba90bf7930e9c3f6532701f5e7fcb9e4dbc0c12abc7e5f106b21-d_640", "duration_sec": 1015, "pct": 0, "done": false}]; renderVillage(); };
+  window.loadSystem = () => { sys = [{id: 'c1', title: '初階', lessons: [
+    {id: 's1', no: 1, title: '三種方案怎麼挑', cover_url: 'https://i.vimeocdn.com/video/2236072678-0c0f75144390205ba03600808bd3bef498096ca5e8acbe3d971e5711ee0fcce3-d_360x640?region=us', duration_sec: 93, pct: 0, done: false},
+    {id: 's2', no: 2, title: '有效資格', cover_url: 'https://i.vimeocdn.com/video/2236073008-a4abef30e8cadbe2782eda48a813f833f0578bcea629eba99304263f950f1f84-d_360x640?region=us', duration_sec: 104, pct: 0, done: false}]}]; sysLoaded = true; renderSystem(); };
   renderHome();
   window.openLesson = (id) => {
-    const sv = starter.find(x => x.id === id);
-    document.getElementById('lesson-title').textContent = pad2(sv.no) + ' ' + sv.title;
+    const f = findRow(id);
+    document.getElementById('lesson-title').textContent = f.label + ' ' + f.row.title;
+    document.getElementById('lesson-back').textContent = f.kind === 'sys' ? '← 回制度介紹' : '← 回培訓計劃';
     document.getElementById('player').innerHTML =
       '<div class="noplay">預覽模式不載入影片</div><div class="mark">NP000000</div>';
-    renderHw(['說出3個傳直銷的優勢。【錄音1分鐘內】', '這個單元對我的幫助？【錄音1分鐘內】']);
+    document.getElementById('player').classList.toggle('tall', f.kind === 'sys');
+    renderHw(f.kind === 'sys' ? [] : ['說出3個傳直銷的優勢。【錄音1分鐘內】', '這個單元對我的幫助？【錄音1分鐘內】']);
+    document.getElementById('hw-box').hidden = f.kind === 'sys';
     go('lesson'); renderNext(id);
   };
 }
