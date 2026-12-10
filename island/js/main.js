@@ -113,29 +113,33 @@ function markActive() {
   });
 }
 
-// 榮譽獎盃（2026-12-09）：列出開放中的徽章與獲得人數（island/data/badges.json，同步認證時更新）。公開只放人數，不放名字
+// 榮譽獎盃（2026-12-09；12-10 改版 Randoph：「點進去後會有預留徽章，點擊徽章最上面會寫得到的理由，另外有多少人得到」）
 function badgeCard(tile) {
   const wrap = el('div', 'simple');
   wrap.append(el('h2', 'card-title', tile.name));
   if (tile.hook) wrap.append(el('p', 'card-hook', tile.hook));
-  const list = el('div', 'badge-list');
-  list.append(el('p', 'simple-line', '載入中…'));
-  wrap.append(list);
+  const top = el('div', 'bd-top'), grid = el('div', 'bd-grid');
+  top.append(el('p', 'simple-line', '載入中…'));
+  wrap.append(top, grid);
+  const show = (b, btn) => {
+    grid.querySelectorAll('.bd-cell').forEach((c) => c.classList.toggle('on', c === btn));
+    const img = el('img', 'bd-img'); img.src = b.img; img.alt = '';
+    const txt = el('div', 'bd-txt');
+    txt.append(el('b', '', b.name));
+    txt.append(el('p', 'bd-count', b.count === null ? '還沒開放' : `已有 ${b.count} 人得到`));
+    txt.append(el('p', 'bd-why', b.count === null ? b.how : '得到的理由：' + b.how));
+    top.replaceChildren(img, txt);
+  };
   fetch('/island/data/badges.json', { cache: 'no-cache' }).then((r) => r.json()).then((d) => {
-    list.replaceChildren();
-    for (const b of d.badges) {
-      const row = el('button', 'badge-row'); row.type = 'button';
-      const img = el('img', 'badge-img'); img.src = b.img; img.alt = '';
-      const txt = el('span', 'badge-txt');
-      txt.append(el('b', '', b.name), el('span', 'badge-count', `已有 ${b.count} 人獲得`));
-      const how = el('p', 'badge-how', b.how); how.hidden = true;
-      txt.append(how);
-      row.append(img, txt);
-      row.addEventListener('click', () => { how.hidden = !how.hidden; });
-      list.append(row);
-    }
-    list.append(el('p', 'badge-note', '點徽章看怎麼拿。之後還會有更多徽章。'));
-  }).catch(() => { list.replaceChildren(el('p', 'simple-line', '徽章載入失敗，請稍後再試。')); });
+    const list = d.badges.slice();
+    while (list.length < (d.slots || list.length)) list.push({ name: '預留徽章', img: '/members/badges/locked.svg?v=20261210', how: '這枚徽章還在準備中，敬請期待。', count: null });
+    list.forEach((b, i) => {
+      const btn = el('button', 'bd-cell' + (b.count === null ? ' lock' : '')); btn.type = 'button'; btn.setAttribute('aria-label', b.name);
+      const img = el('img', ''); img.src = b.img; img.alt = '';
+      btn.append(img); btn.addEventListener('click', () => show(b, btn)); grid.append(btn);
+      if (i === 0) show(b, btn);
+    });
+  }).catch(() => { top.replaceChildren(el('p', 'simple-line', '徽章載入失敗，請稍後再試。')); });
   return wrap;
 }
 

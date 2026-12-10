@@ -9,6 +9,19 @@ N = 24; CX, CY = 11.5, 13.0
 OUT = '#2d2a24'
 TIERS = [('銅', '#e0a46b', '#b8743d', '#7e4a22'), ('銀', '#eef1f4', '#b4bcc6', '#7a838e'), ('金', '#f7e08e', '#d9b03a', '#9c7a0a'),
          ('白金', '#e6faf7', '#9fd6d1', '#4f9a96'), ('鑽石', '#e3f1ff', '#86bdf5', '#3d74c4')]
+# 預留徽章（2026-12-10 Randoph：獎盃點進去要有預留徽章）：灰色框＋問號，還沒開放的認證用
+LOCK = ('預留', '#eeebe4', '#cfcabf', '#a29d92')
+QMARK = ["....OOOO....",
+         "...OO..OO...",
+         "..OO....OO..",
+         "........OO..",
+         ".......OO...",
+         "......OO....",
+         ".....OO.....",
+         ".....OO.....",
+         "............",
+         ".....OO.....",
+         ".....OO....."]
 MIC = ["....OOOO....",
        "...OWWWWO...",
        "...OWLLWO...",
@@ -20,8 +33,8 @@ MIC = ["....OOOO....",
        "...OOOOOO...",
        ".....OO.....",
        "...OOOOOO..."]
-def badge(t, icon, ox, oy):
-    name, lt, md, dk = TIERS[t]
+def badge(t, icon, ox, oy, pal=None, ink=None):
+    name, lt, md, dk = pal or TIERS[t]
     g = {}
     for y in range(N):
         for x in range(N):
@@ -34,13 +47,13 @@ def badge(t, icon, ox, oy):
                 elif d >= 6.8: c = dk
                 else: c = '#fbf3dc'
                 g[(x, y)] = c
-    if t < 4:   # 掛帶
+    if t < 4:   # 掛帶（預留徽章用灰色掛帶）
         for y in range(0, 3):
-            for x, c in ((8, '#2f4a6d'), (9, '#2f4a6d'), (10, '#c9784f'), (11, '#c9784f'), (12, '#c9784f'), (13, '#2f4a6d'), (14, '#2f4a6d')):
+            for x, c in ((8, '#2f4a6d'), (9, '#2f4a6d'), (10, '#c9784f'), (11, '#c9784f'), (12, '#c9784f'), (13, '#2f4a6d'), (14, '#2f4a6d')) if not pal else ((8, md), (9, md), (10, lt), (11, lt), (12, lt), (13, md), (14, md)):
                 g[(x, y)] = OUT if x in (8, 14) or y == 0 else c
     for j, row in enumerate(icon):
         for i, ch in enumerate(row):
-            if ch != '.': g[(ox + i, oy + j)] = {'O': OUT, 'W': '#ffffff', 'L': '#a89a80'}[ch]
+            if ch != '.': g[(ox + i, oy + j)] = {'O': ink or OUT, 'W': '#ffffff', 'L': '#a89a80'}[ch]
     if t >= 3:  # 白金、鑽石：框外十字閃光
         for cx, cy in ((20, 4), (3, 21)):
             for p in ((cx, cy - 1), (cx, cy + 1), (cx - 1, cy), (cx + 1, cy)): g[p] = md
@@ -58,3 +71,4 @@ def badge(t, icon, ox, oy):
 if __name__ == '__main__':
     here = os.path.dirname(os.path.abspath(__file__))
     open(os.path.join(here, 'selfpos_1.svg'), 'w').write(badge(0, MIC, 6, 7)); print('ok selfpos_1.svg')
+    open(os.path.join(here, 'locked.svg'), 'w').write(badge(0, QMARK, 6, 7, pal=LOCK, ink='#8f8a7f')); print('ok locked.svg')

@@ -486,12 +486,15 @@ a.flight:hover, a.flight:focus-visible { background: #212a3a; }
 .zone-go { display: block; width: 100%; min-height: 56px; margin-top: 6px; font-size: 20px; line-height: 40px; text-align: center; }   /* 會員卡：會員專區入口 */
 
 
-/* 榮譽獎盃卡（2026-12-09） */
-.badge-list { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
-.badge-row { display: flex; gap: 14px; align-items: center; text-align: left; width: 100%; padding: 10px 12px; border: 1px solid rgba(184, 150, 12, .35); border-radius: 14px; background: #fffaf0; cursor: pointer; font: inherit; color: inherit; }
-.badge-img { width: 72px; height: 72px; image-rendering: pixelated; flex: none; }
-.badge-txt { display: flex; flex-direction: column; min-width: 0; }
-.badge-txt b { font-size: 19px; }
-.badge-count { font-size: 17px; font-weight: 800; color: #b8960c; }
-.badge-how { margin: 6px 0 0; font-size: 15.5px; line-height: 1.6; color: #5a5348; }
-.badge-note { margin: 4px 0 0; font-size: 14.5px; color: #8c8577; }
+/* 榮譽獎盃卡（2026-12-09；12-10 改：上方介紹區＋徽章格子，含預留徽章） */
+.bd-top { display: flex; gap: 14px; align-items: center; padding: 12px; border: 1px solid rgba(184, 150, 12, .35); border-radius: 14px; background: #fffaf0; margin-top: 8px; min-height: 120px; }
+.bd-img { width: 96px; height: 96px; image-rendering: pixelated; flex: none; }
+.bd-txt { min-width: 0; }
+.bd-txt b { display: block; font-size: 20px; }
+.bd-count { margin: 2px 0 0; font-size: 18px; font-weight: 800; color: #b8960c; }
+.bd-why { margin: 6px 0 0; font-size: 15.5px; line-height: 1.6; color: #5a5348; }
+.bd-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+.bd-cell { aspect-ratio: 1; max-width: 100%; padding: 6px; border: 2px solid transparent; border-radius: 12px; background: #faf6ea; cursor: pointer; }
+.bd-cell img { width: 100%; height: 100%; image-rendering: pixelated; display: block; }
+.bd-cell.lock { background: #f3f1ec; }
+.bd-cell.on { border-color: #b8960c; background: #fff3cf; }
