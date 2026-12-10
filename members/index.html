@@ -736,8 +736,8 @@
   // ── 🏅 我的認證（2026-11-29 第一枚＝自我定位合格・銅；2026-12-11 加「制度通・初階」＝學院小考過關，DB 自動發）──
   const TIERS = ['銅', '銀', '金', '白金', '鑽石'];
   const CERTS = {   // 認證代號 → [名稱, 徽章圖]
-    self_positioning: (c) => [`自我定位・${TIERS[c.tier - 1]}`, `badges/selfpos_${c.tier}.svg?v=20261209`],
-    system_basic: () => ['制度通・初階', 'badges/sysbasic_1.svg?v=20261211'],
+    self_positioning: (c) => [`自我定位・${TIERS[c.tier - 1]}`, `badges/selfpos_${c.tier}.svg?v=20261211b`],
+    system_basic: () => ['制度通・初階', 'badges/sysbasic_1.svg?v=20261211b'],
   };
   async function loadCerts() {
     const box = $('certs');

@@ -58,7 +58,7 @@
   try {
     const d = await (await fetch('/island/data/badges.json', { cache: 'no-cache' })).json();
     const list = d.badges.slice();
-    while (list.length < (d.slots || list.length)) list.push({ name: '預留徽章', img: '/members/badges/locked.svg?v=20261210', how: '這枚徽章還在準備中，敬請期待。', count: null });
+    while (list.length < (d.slots || list.length)) list.push({ name: '預留徽章', img: '/members/badges/locked.svg?v=20261211b', how: '這枚徽章還在準備中，敬請期待。', count: null });
     $('n-open').textContent = d.badges.length; $('n-all').textContent = list.length;
     $('n-ppl').textContent = d.badges.reduce((s, b) => s + (b.count || 0), 0);
     const show = (b, btn) => {
