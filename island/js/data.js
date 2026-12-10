@@ -15,7 +15,7 @@ export const TILES = [
   { id: 'academy', name: '環球致富學院', status: 'empty', spot: 'left',
     hook: '這一行沒有底薪，靠的是可以學會的能力。',
     line: '信念、商品、制度、表達、拓展，經營需要的能力一樣一樣學；學了就去做，卡住再回來補。沒有開課日、沒有排行榜，綠佳利會員用 LINE 登入就能看。',
-    cta: '認識學院', link: '/academy/' },
+    links: [{ label: '認識學院', href: '/academy/' }, { label: '進入學院', href: 'https://liff.line.me/2009692859-wevHkClh' }] },   // 2026-12-11 Randoph：多一顆直接進學院，不用滑到簡介頁最下面
   { id: 'lineai',  name: 'LINEAI 顧問',  status: 'empty', spot: 'right',
     hook: '不用等領袖有空，24 小時隨時問。',
     line: '領袖多年的實戰經驗都寫進了 AI 知識庫。遇到客人說太貴、不知道怎麼回，問一句，AI 就調出最相關的經驗回答你。',
