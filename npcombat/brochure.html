@@ -30,6 +30,10 @@ body::before{content:'';position:fixed;inset:0;z-index:0;background:radial-gradi
 .hero-glow.a{background:rgba(212,175,55,.35);top:8%;left:-30%;animation:drift 9s ease-in-out infinite alternate}
 .hero-glow.b{background:rgba(184,150,12,.22);bottom:28%;right:-30%;animation:drift 11s ease-in-out infinite alternate-reverse}
 @keyframes drift{to{transform:translate(40px,30px) scale(1.15)}}
+/* 🔥 30 期主題「點燃」（2026-12-10）：火星從下往上飄，顏色沿用金色系 */
+.sparks{position:absolute;inset:0}
+.spark{position:absolute;bottom:-12px;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(circle,#fffbe6 0%,#ffc23d 40%,#f08a1c 70%,rgba(240,138,28,0) 100%);box-shadow:0 0 14px 5px rgba(245,150,40,.55);opacity:0;animation:ember var(--d) var(--w) linear infinite}
+@keyframes ember{0%{transform:translate(0,0) scale(1);opacity:0}10%{opacity:.95}70%{opacity:.7}100%{transform:translate(var(--sway),-92vh) scale(.3);opacity:0}}
 .hero-num{position:absolute;left:50%;top:50%;transform:translate(-50%,-58%);font-size:300px;font-weight:900;line-height:1;color:transparent;-webkit-text-stroke:2px rgba(184,150,12,.10);letter-spacing:-10px;animation:numIn 2.4s var(--ease) both}
 @keyframes numIn{from{opacity:0;transform:translate(-50%,-58%) scale(1.25)}to{opacity:1;transform:translate(-50%,-58%) scale(1)}}
 .hero-badge{display:inline-block;padding:4px 16px;background:linear-gradient(135deg,var(--gold3),var(--gold2));border-radius:20px;font-size:12px;font-weight:700;color:#fff;letter-spacing:2px;margin-bottom:14px;}
@@ -228,7 +232,7 @@ body::before{content:'';position:fixed;inset:0;z-index:0;background:radial-gradi
 <div class="page">
 
   <div class="hero">
-    <div class="hero-fx" aria-hidden="true"><div class="hero-glow a"></div><div class="hero-glow b"></div><div class="hero-num">30</div></div>
+    <div class="hero-fx" aria-hidden="true"><div class="hero-glow a"></div><div class="hero-glow b"></div><div class="hero-num">30</div><div class="sparks"><i class="spark" style="--x:72%;--s:8px;--d:7.4s;--w:-3.4s;--sway:-14px"></i><i class="spark" style="--x:35%;--s:6px;--d:6.6s;--w:-3.2s;--sway:-30px"></i><i class="spark" style="--x:62%;--s:6px;--d:9.0s;--w:-0.1s;--sway:-9px"></i><i class="spark" style="--x:6%;--s:6px;--d:9.0s;--w:-0.8s;--sway:36px"></i><i class="spark" style="--x:70%;--s:9px;--d:8.9s;--w:-3.1s;--sway:28px"></i><i class="spark" style="--x:11%;--s:9px;--d:5.1s;--w:-1.8s;--sway:-5px"></i><i class="spark" style="--x:57%;--s:10px;--d:5.4s;--w:-6.5s;--sway:31px"></i><i class="spark" style="--x:17%;--s:10px;--d:7.0s;--w:-6.2s;--sway:-1px"></i><i class="spark" style="--x:42%;--s:8px;--d:7.0s;--w:-7.8s;--sway:0px"></i><i class="spark" style="--x:18%;--s:6px;--d:6.6s;--w:-2.3s;--sway:-2px"></i><i class="spark" style="--x:25%;--s:10px;--d:7.6s;--w:-4.8s;--sway:2px"></i><i class="spark" style="--x:68%;--s:9px;--d:8.5s;--w:-0.5s;--sway:26px"></i><i class="spark" style="--x:46%;--s:6px;--d:5.1s;--w:-3.1s;--sway:-27px"></i><i class="spark" style="--x:63%;--s:9px;--d:6.0s;--w:-4.7s;--sway:34px"></i><i class="spark" style="--x:35%;--s:12px;--d:8.5s;--w:-7.5s;--sway:-17px"></i><i class="spark" style="--x:26%;--s:10px;--d:6.1s;--w:-3.0s;--sway:-13px"></i><i class="spark" style="--x:64%;--s:8px;--d:8.7s;--w:-0.9s;--sway:39px"></i><i class="spark" style="--x:41%;--s:10px;--d:8.8s;--w:-3.0s;--sway:8px"></i><i class="spark" style="--x:41%;--s:12px;--d:8.3s;--w:-4.8s;--sway:-1px"></i><i class="spark" style="--x:69%;--s:7px;--d:7.9s;--w:-0.4s;--sway:27px"></i><i class="spark" style="--x:44%;--s:6px;--d:7.8s;--w:-7.9s;--sway:2px"></i><i class="spark" style="--x:74%;--s:6px;--d:7.3s;--w:-0.7s;--sway:10px"></i><i class="spark" style="--x:95%;--s:12px;--d:7.1s;--w:-2.7s;--sway:-40px"></i><i class="spark" style="--x:21%;--s:10px;--d:7.0s;--w:-1.3s;--sway:-7px"></i><i class="spark" style="--x:59%;--s:10px;--d:5.6s;--w:-1.2s;--sway:9px"></i><i class="spark" style="--x:70%;--s:6px;--d:8.0s;--w:-6.0s;--sway:-37px"></i><i class="spark" style="--x:27%;--s:9px;--d:7.3s;--w:-4.7s;--sway:-22px"></i><i class="spark" style="--x:57%;--s:6px;--d:6.5s;--w:-2.2s;--sway:-2px"></i></div></div>
     <div class="hero-badge rise">🏆 30期實戰班</div>
     <h1 class="rise">點燃</h1>
     <p class="hero-sub rise"><b>四週，點燃你的第一個直推。</b><br>教練陪你跑，從第一個人開始，<br>讓成果變成可以複製的方法。</p>
@@ -260,7 +264,7 @@ body::before{content:'';position:fixed;inset:0;z-index:0;background:radial-gradi
     <div class="target-card reveal">
       <div class="target-num"><span class="count" data-to="4">4</span><span style="font-size:24px">週</span></div>
       <div class="target-label">每天一個行動</div>
-      <div class="target-desc">12/20 – 1/17，用累積的次數證明你來過。</div>
+      <div class="target-desc">12/20 – 1/17，每天往前一步，點燃你的第一個直推。</div>
     </div>
   </div>
 
