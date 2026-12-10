@@ -113,33 +113,19 @@ function markActive() {
   });
 }
 
-// 榮譽獎盃（2026-12-09；12-10 改版 Randoph：「點進去後會有預留徽章，點擊徽章最上面會寫得到的理由，另外有多少人得到」）
+// 榮譽獎盃（2026-12-09；12-10 Randoph：「官網突出頁只要寫出擁有多少獎牌就好，我要進去可以看到全系列」）→ 卡片只放摘要＋進入徽章館 /badges/
 function badgeCard(tile) {
   const wrap = el('div', 'simple');
   wrap.append(el('h2', 'card-title', tile.name));
   if (tile.hook) wrap.append(el('p', 'card-hook', tile.hook));
-  const top = el('div', 'bd-top'), grid = el('div', 'bd-grid');
-  top.append(el('p', 'simple-line', '載入中…'));
-  wrap.append(top, grid);
-  const show = (b, btn) => {
-    grid.querySelectorAll('.bd-cell').forEach((c) => c.classList.toggle('on', c === btn));
-    const img = el('img', 'bd-img'); img.src = b.img; img.alt = '';
-    const txt = el('div', 'bd-txt');
-    txt.append(el('b', '', b.name));
-    txt.append(el('p', 'bd-count', b.count === null ? '還沒開放' : `已有 ${b.count} 人得到`));
-    txt.append(el('p', 'bd-why', b.count === null ? b.how : '得到的理由：' + b.how));
-    top.replaceChildren(img, txt);
-  };
+  const line = el('p', 'simple-line', '載入中…');
+  const row = el('div', 'card-buttons');
+  const go = el('a', 'button', '進入徽章館'); go.href = '/badges/'; go.target = '_blank'; go.rel = 'noopener';
+  row.append(go); wrap.append(line, row);
   fetch('/island/data/badges.json', { cache: 'no-cache' }).then((r) => r.json()).then((d) => {
-    const list = d.badges.slice();
-    while (list.length < (d.slots || list.length)) list.push({ name: '預留徽章', img: '/members/badges/locked.svg?v=20261210', how: '這枚徽章還在準備中，敬請期待。', count: null });
-    list.forEach((b, i) => {
-      const btn = el('button', 'bd-cell' + (b.count === null ? ' lock' : '')); btn.type = 'button'; btn.setAttribute('aria-label', b.name);
-      const img = el('img', ''); img.src = b.img; img.alt = '';
-      btn.append(img); btn.addEventListener('click', () => show(b, btn)); grid.append(btn);
-      if (i === 0) show(b, btn);
-    });
-  }).catch(() => { top.replaceChildren(el('p', 'simple-line', '徽章載入失敗，請稍後再試。')); });
+    const ppl = d.badges.reduce((n, b) => n + (b.count || 0), 0), all = Math.max(d.slots || 0, d.badges.length);
+    line.textContent = `目前開放 ${d.badges.length} 枚徽章（全系列 ${all} 枚），已有 ${ppl} 人次得到。`;
+  }).catch(() => { line.textContent = '進去看每一枚徽章怎麼得到、已經有多少人得到。'; });
   return wrap;
 }
 
