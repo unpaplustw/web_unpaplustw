@@ -78,6 +78,13 @@ select{padding:8px 10px;border-radius:10px;border:1px solid var(--glass-bd);back
 .note{background:var(--yellow-bg);border:1px solid rgba(251,191,36,.25);color:#fde68a;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.6;margin-bottom:12px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111827;border:1px solid var(--border-hl);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;z-index:9;pointer-events:none}
 .toast.on{opacity:1}
+.hn-grp{font-size:13px;color:var(--muted);font-weight:800;margin:12px 0 4px}
+.hn-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--border);font-size:15px}
+.hn-bc{font-size:12px;font-weight:800;padding:2px 7px;border-radius:7px;background:rgba(255,255,255,.12)}
+.hn-bc.me{background:rgba(251,191,36,.2);color:#fbbf24}
+.hn-ym{color:var(--muted);font-size:13px;margin-left:auto}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg .tab{padding:8px 14px}
 </style>
 </head>
 <body>
@@ -112,6 +119,7 @@ const TABS = [
   {k:'lineage',  nm:'族譜', needPeaks:true},
   {k:'grants',   nm:'授權', needGrant:true},
   {k:'events',   nm:'活動', needCentral:true},   // 近期活動（2026-11-23；會員專區月計劃表顯示今天起 30 天）
+  {k:'honors',   nm:'位階', needCentral:true},   // 位階認定（2026-12-11；只有超級管理員，問過當事人才按）
 ];
 
 let me = null, cur = 'pending', rows = [], q = '';
@@ -175,6 +183,7 @@ async function go(k){
   if(k === 'grants') return loadGrants();
   if(k === 'lineage') return loadLineage();
   if(k === 'events') return loadEvents();
+  if(k === 'honors') return loadHonors();
   const d = await gate('admin_list_members', {p_status: k});
   if(!d.ok){ pane.innerHTML = '<div class="empty">載入失敗</div>'; return; }
   rows = d.members || [];
@@ -427,6 +436,86 @@ async function saveLin(btn){
 }
 
 
+
+// ========== 位階認定（2026-12-11 Randoph 定：問過當事人才按；只能往上，登錯撤銷留紀錄）==========
+// 分組與順序只在這裡（DB 只擋名稱與分店規則）。財富目標＝全部分店總額，不選分店；其他每間分店各自一筆。
+const HONOR_GROUPS = [
+  ['👑 最高階格', ['AQA', 'CFC']],                       // CFC 含 CFC MASTER（同難度合一）
+  ['💎 星鑽分紅', ['12星鑽', '9星鑽', '7星鑽', '5星鑽', '3星鑽', '1星鑽']],
+  ['🎯 財富目標', ['千萬美金', '百萬美金', '高峰']],
+  ['🏅 成就分紅', ['終身成就', '進階成就', '成就']],
+];
+const WEALTH = new Set(['千萬美金', '百萬美金', '高峰']);
+const HN_ERR = {exists: '這一筆已經認定過了', need_bc: '請選分店', bad_ym: '請選達成年月', bad_code: '會員編號格式不對', bad_honor: '沒有這個榮譽', forbidden: '只有中央能認定'};
+let hn = {q: '', found: [], who: null, honor: '', bc: '001', ym: ''};
+
+function loadHonors(){ renderHonors(); }
+function renderHonors(){
+  const pane = document.getElementById('pane');
+  let h = `<div class="note">問過當事人再認定。達成年月照他說的填；系統自動記是誰、哪天認定。登錯按「撤銷」，紀錄會留著。</div>
+    <input class="search" id="hn-q" placeholder="輸入會員編號或姓名（至少 2 個字）" value="${esc(hn.q)}" oninput="hnSearch(this.value)">`;
+  if(!hn.who){
+    h += hn.found.length ? hn.found.map((r, i) => `<div class="card" style="cursor:pointer" onclick="hnPick(${i})">
+        <div class="m-name">${esc(r.name || '（沒有姓名）')} <span class="lv lv0">${esc(r.code)}</span></div>
+        <div class="m-meta">已認定 ${r.honors.length} 筆</div></div>`).join('')
+      : `<div class="empty">${hn.q.trim().length >= 2 ? '找不到這個人（族譜、會員中心、實戰班都沒有）' : '先找人'}</div>`;
+    pane.innerHTML = h; return;
+  }
+  const w = hn.who, bcs = [...new Set(['001', ...w.honors.filter(x => x.bc).map(x => x.bc)])].sort();
+  if(!bcs.includes(hn.bc)) bcs.push(hn.bc);
+  h += `<div class="card"><div class="m-row"><div class="m-main"><div class="m-name">${esc(w.name || '')} <span class="lv lv0">${esc(w.code)}</span></div></div>
+      <button class="btn sec" onclick="hn.who=null;renderHonors()">換人</button></div>`;
+  h += w.honors.length ? HONOR_GROUPS.map(([g, list]) => {
+      const rs = w.honors.filter(x => list.includes(x.honor));
+      return rs.length ? `<div class="hn-grp">${g}</div>` + rs.map(x => `<div class="hn-row">
+        <span class="hn-bc ${x.bc ? '' : 'me'}">${x.bc ? esc(x.bc) : '個人'}</span><b>${esc(x.honor)}</b>
+        <span class="hn-ym">${esc(x.ym)}</span><button class="btn no" style="padding:5px 10px" onclick="hnRevoke(${x.id})">撤銷</button></div>`).join('') : '';
+    }).join('') : '<div class="m-meta" style="margin-top:8px">還沒有任何認定</div>';
+  h += `</div><div class="card form">
+    <div><label>榮譽</label><select id="hn-honor" onchange="hn.honor=this.value;renderHonors()"><option value="">— 選榮譽 —</option>${
+      HONOR_GROUPS.map(([g, list]) => `<optgroup label="${g}">${list.map(x => `<option ${hn.honor === x ? 'selected' : ''}>${x}</option>`).join('')}</optgroup>`).join('')}</select></div>`;
+  if(hn.honor && !WEALTH.has(hn.honor)) h += `<div><label>分店</label><div class="seg">${
+      bcs.map(b => `<div class="tab ${hn.bc === b ? 'on' : ''}" onclick="hn.bc='${b}';renderHonors()">${b}</div>`).join('')}
+      <div class="tab" onclick="hnNewBc()">＋</div></div></div>`;
+  if(hn.honor && WEALTH.has(hn.honor)) h += `<div class="hint">財富目標看全部分店總額，不用選分店。</div>`;
+  h += `<div><label>達成年月</label><input type="month" id="hn-ym" value="${esc(hn.ym)}" onchange="hn.ym=this.value"></div>
+    <button class="btn ok" style="padding:13px;font-size:17px" onclick="hnSave()" ${hn.honor ? '' : 'disabled'}>認定</button></div>`;
+  pane.innerHTML = h;
+}
+let hnTimer = 0;
+function hnSearch(v){
+  hn.q = v; clearTimeout(hnTimer);
+  hnTimer = setTimeout(async () => {
+    if(v.trim().length < 2){ hn.found = []; renderHonors(); keepFocus(); return; }
+    const d = await gate('admin_honor_find', {p_q: v.trim()});
+    if(v !== hn.q) return;
+    hn.found = d.ok ? d.rows : []; renderHonors(); keepFocus();
+  }, 350);
+}
+function keepFocus(){ const el = document.getElementById('hn-q'); if(el){ el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }
+function hnPick(i){ hn.who = hn.found[i]; hn.honor = ''; hn.bc = '001'; hn.ym = ''; renderHonors(); }
+function hnNewBc(){
+  const v = (prompt('新分店編號（3 位數，例如 004）') || '').trim();
+  if(!/^[0-9]{3}$/.test(v)){ if(v) toast('分店要 3 位數字'); return; }
+  hn.bc = v; renderHonors();
+}
+async function hnSave(){
+  hn.ym = (document.getElementById('hn-ym') || {}).value || hn.ym;
+  if(!hn.ym){ toast('請選達成年月'); return; }
+  const w = hn.who, bc = WEALTH.has(hn.honor) ? null : hn.bc;
+  if(!confirm(`認定 ${w.name || w.code}：${bc ? bc + ' 分店 ' : ''}${hn.honor}（${hn.ym.replace('-', '/')} 達成）？`)) return;
+  const d = await gate('admin_honor_save', {p_member_code: w.code, p_bc: bc, p_honor: hn.honor, p_ym: hn.ym});
+  if(!d.ok){ toast(HN_ERR[d.error] || '認定失敗'); return; }
+  w.honors = d.honors; hn.honor = ''; toast('已認定'); renderHonors();
+}
+async function hnRevoke(id){
+  const x = hn.who.honors.find(y => y.id === id);
+  if(!x || !confirm(`撤銷 ${x.bc ? x.bc + ' 分店 ' : ''}${x.honor}？（紀錄會留著）`)) return;
+  const d = await gate('admin_honor_revoke', {p_id: id});
+  if(!d.ok){ toast(HN_ERR[d.error] || '撤銷失敗'); return; }
+  hn.who.honors = d.honors; toast('已撤銷'); renderHonors();
+}
+
 // ========== 預覽（免 LINE 登入，假資料，不寫任何東西）==========
 function previewInit(){
   const T = [{id:'t1', name:'敬豪團隊', handle:'@809lipop'}, {id:'t2', name:'魷魚團隊', handle:'@453ajvfv'}];
@@ -442,6 +531,8 @@ function previewInit(){
   const EVT = {today: td, n: 3, list: [{id: 1, day: ad(3), time: '19:30', kind: '說明會', title: '週三說明會', place: '台北中山', link: null, cancelled: false},
     {id: 2, day: ad(10), time: '14:00', kind: '大型活動', title: '年終表揚大會', place: '台北國際會議中心', link: 'https://example.com', cancelled: false}, {id: 3, day: ad(-2), time: null, kind: '學習會', title: '週日學習會', place: null, link: null, cancelled: false}]};
   window.liff = {getAccessToken: () => 'preview'};
+  const HNP = [{code:'2712345', name:'王小明', honors:[{id:1, bc:'001', honor:'5星鑽', ym:'2026/05'}, {id:2, bc:null, honor:'高峰', ym:'2022/12'}, {id:3, bc:'002', honor:'終身成就', ym:'2024/10'}]}];
+  HNP.n = 3;
   window.gate = async (fn, args) => {
     if(fn === 'admin_whoami') return {ok:true, is_central:true, me:{name:'預覽：中央'}, grants:[], tenants:T};
     if(fn === 'admin_rename'){ const x = M.find(m => m.id === args.p_member_id); x.name = args.p_name; return {ok:true, name: args.p_name}; }
@@ -462,6 +553,11 @@ function previewInit(){
     if(fn === 'admin_list_grants') return {ok:true, grants:[
       {member_id:'m3', name:'林珊合', code:'2600001', action:'view', scope_type:'tenant', scope_id:'t1', scope_name:'敬豪團隊'},
       {member_id:'m3', name:'林珊合', code:'2600001', action:'confirm', scope_type:'tenant', scope_id:'t1', scope_name:'敬豪團隊'}]};
+    if(fn === 'admin_honor_find') return {ok:true, rows: HNP.filter(r => r.code.startsWith(args.p_q) || r.name.includes(args.p_q))};
+    if(fn === 'admin_honor_save'){ const r = HNP.find(x => x.code === args.p_member_code);
+      if(r.honors.some(x => x.honor === args.p_honor && (x.bc || null) === (args.p_bc || null))) return {ok:false, error:'exists'};
+      r.honors.unshift({id: ++HNP.n, bc: args.p_bc, honor: args.p_honor, ym: args.p_ym.replace('-', '/')}); return {ok:true, honors: r.honors}; }
+    if(fn === 'admin_honor_revoke'){ const r = HNP.find(x => x.honors.some(y => y.id === args.p_id)); r.honors = r.honors.filter(y => y.id !== args.p_id); return {ok:true, honors: r.honors}; }
     return {ok:true};
   };
   me = null;
