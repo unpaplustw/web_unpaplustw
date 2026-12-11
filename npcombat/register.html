@@ -418,20 +418,6 @@
   .basic-card .bc-row span:first-child { color:#6b7488; min-width:92px; flex:0 0 auto; }
   .basic-card .bc-row span:last-child { color:#1f2a3d; font-weight:600; word-break:break-all; }
   .basic-card .bc-tip { font-size:12.5px; color:#5a6478; margin-top:6px; }
-  .field #f-intro { width:100%; padding:12px; border:1px solid #d5d9e0; border-radius:10px;
-    font-family:inherit; font-size:15px; line-height:1.6; resize:vertical; }
-  /* 自我定位六步驟（2026-08-29）：只給一個大框大家會亂填，拆成六題照著寫 */
-  .field .intro6 { display:flex; flex-direction:column; gap:12px; }
-  .field .i6 { background:#f7f9fc; border:1px solid #e3e8f0; border-radius:10px; padding:11px 12px; }
-  .field .i6 label { display:block; font-size:14px; font-weight:700; color:#1a3068;
-    margin:0 0 2px; line-height:1.5; }
-  .field .i6 label b { display:inline-block; width:20px; height:20px; line-height:20px;
-    text-align:center; background:#1a3068; color:#fff; border-radius:50%;
-    font-size:12px; margin-right:6px; }
-  .field .i6-tip { display:block; font-size:12px; color:#8a93a5; margin:0 0 6px 26px; }
-  .field .i6 textarea { width:100%; padding:9px 10px; border:1px solid #d5d9e0;
-    border-radius:8px; font-family:inherit; font-size:14.5px; line-height:1.6; resize:vertical; }
-  .field .i6-warn { color:#b8960c; font-weight:700; }
   /* 教練須知（2026-08-29）：三個身分分區，全勾才能登記——這是篩選不是形式 */
   .pledge { border:2px solid #1a3068; border-radius:14px; padding:16px 14px; margin-bottom:20px;
     background:#fbfcfe; }
@@ -595,29 +581,6 @@
         <input type="tel" id="f-phone" placeholder="請輸入手機號碼" maxlength="20" inputmode="tel">
       </div>
 
-      <div class="field">
-        <label>是否已在 A Plus 系統官網完成註冊？<span class="req">*</span></label>
-        <div class="radio-group">
-          <label class="radio-option">
-            <input type="radio" name="registered" value="yes" onchange="document.getElementById('aplus-warn').style.display='none'">
-            <div>
-              <div class="radio-label">✅ 是（已完成註冊並能登入）</div>
-            </div>
-          </label>
-          <label class="radio-option">
-            <input type="radio" name="registered" value="no" onchange="document.getElementById('aplus-warn').style.display='block'">
-            <div>
-              <div class="radio-label">❌ 否</div>
-            </div>
-          </label>
-        </div>
-        <div class="warn-box" id="aplus-warn" style="display:none;margin-top:10px;">
-          <strong>⚠️ 尚未完成註冊</strong>
-          請先至 A Plus 系統官網完成註冊後，再回來填寫報名表。<br>
-          <a href="https://unpaplus.com/login/" target="_blank" style="color:#1a3068;font-weight:700;text-decoration:underline;">👉 前往 A Plus 系統官網註冊</a>
-        </div>
-      </div>
-
       <!-- 🔴 2026-10-22 29 期：推薦人寫進組織關係（members_master.sponsor_code）；安置人不問學員，由引路人教練補 -->
       <div class="field basic-f">
         <label>推薦人 <span class="req">*</span></label>
@@ -631,73 +594,18 @@
       <!-- 🔴 2026-10-22 29 期：班別依「上過學習組沒」只列能報的（所有人都要先上過學習組） -->
       <div class="field">
         <label>參加的組別 <span class="req">*</span></label>
-        <p class="hint" id="trackHint">已達成高峰或終身成就的請選高峰組，其他人都選一般組（新舊會員一起上）。</p>
+        <p class="hint" id="trackHint">已達成高峰或終身成就以上的請選高峰組，其他人都選一般組（新舊會員一起上）。</p>
         <div class="track-pick" id="trackPick"></div>
 
-        <div id="advExtra" style="display:none;margin-top:12px">
-          <p class="hint" style="margin:0 0 8px"><b>進階行動組資格</b>（符合任一）</p>
-          <div class="track-pick">
-            <label class="track-opt"><input type="radio" name="adv-route" value="direct10">
-              <span class="track-body"><b>① 累積直推 10 人（001）</b>
-                <small>自己分店、別人的加開單位不算</small></span></label>
-            <label class="track-opt"><input type="radio" name="adv-route" value="bring2">
-              <span class="track-body"><b>② 這一期帶 2 位夥伴參加學習組</b>
-                <small>11/3 報名截止時結算，不足 2 位會安排到初階行動組</small></span></label>
-          </div>
-          <div id="advCountBox" style="display:none;margin-top:8px">
-            <input type="number" id="f-direct-count" min="10" max="999" inputmode="numeric" placeholder="你目前累積直推 001 幾位？">
-          </div>
-          <p class="hint" style="margin:14px 0 8px"><b>三項基本功宣誓</b>（三項都要勾）</p>
-          <label class="pl" style="display:flex;gap:8px;margin:6px 0"><input type="checkbox" class="adv-pledge"> CFC 認證溝通本</label>
-          <label class="pl" style="display:flex;gap:8px;margin:6px 0"><input type="checkbox" class="adv-pledge"> 會使用月計劃表</label>
-          <label class="pl" style="display:flex;gap:8px;margin:6px 0"><input type="checkbox" class="adv-pledge" id="pledge-meeting"> 每週固定作戰會議</label>
-          <!-- 2026-10-22 Randoph：作戰會議必須寫出哪一天哪個時段 -->
-          <div id="meetingBox" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:2px 0 6px">
-            <select id="f-meet-day">
-              <option value="">星期幾</option>
-              <option>星期一</option><option>星期二</option><option>星期三</option><option>星期四</option>
-              <option>星期五</option><option>星期六</option><option>星期日</option>
-            </select>
-            <input type="time" id="f-meet-from" aria-label="開始時間">
-            <input type="time" id="f-meet-to" aria-label="結束時間">
-          </div>
-          <p class="hint" style="margin-top:0">作戰會議填：<b>星期幾、從幾點到幾點</b>（例：星期二 20:00–21:00）</p>
-          <p class="hint">報名截止後由教練認定。<b>未通過認定者安排至初階行動組，不會取消你的報名。</b></p>
-        </div>
-
         <div id="lifeExtra" style="display:none;margin-top:12px">
-          <p class="hint" style="margin:0 0 8px"><b>終身行動組資格</b>：你目前已達成</p>
+          <p class="hint" style="margin:0 0 8px"><b>高峰組資格</b>：你目前已達成（擇一）</p>
           <div class="track-pick">
             <label class="track-opt"><input type="radio" name="life-rank" value="summit">
               <span class="track-body"><b>高峰</b></span></label>
             <label class="track-opt"><input type="radio" name="life-rank" value="lifetime">
-              <span class="track-body"><b>終身成就</b></span></label>
+              <span class="track-body"><b>終身成就以上</b></span></label>
           </div>
         </div>
-      </div>
-
-      <div class="field" id="intro-field" style="display:none">
-        <label>自我定位（U11 六步驟）<span class="req">*</span></label>
-        <p class="hint" style="margin:0 0 10px">🎙️ 就是課程 U11 教的<b>三分鐘版本</b>，一步一步填。<br>
-          三個行動組必填——你已經上過學習組、也跟上線演練過，這是接下來每天要用出去的東西。</p>
-        <div class="intro6">
-          <div class="i6"><label for="i6-1"><b>1</b> 加入綠佳利之前，生活遇到什麼挑戰？</label>
-            <span class="i6-tip">收入／時間／健康／家庭</span>
-            <textarea id="i6-1" rows="3" maxlength="400"></textarea></div>
-          <div class="i6"><label for="i6-2"><b>2</b> 你試過什麼方法解決？有用嗎？</label>
-            <textarea id="i6-2" rows="3" maxlength="400"></textarea></div>
-          <div class="i6"><label for="i6-3"><b>3</b> 透過誰接觸到綠佳利？</label>
-            <span class="i6-tip">第一次聽的時候，你是相信還是懷疑？</span>
-            <textarea id="i6-3" rows="3" maxlength="400"></textarea></div>
-          <div class="i6"><label for="i6-4"><b>4</b> 決定加入綠佳利的原因？</label>
-            <textarea id="i6-4" rows="3" maxlength="400"></textarea></div>
-          <div class="i6"><label for="i6-5"><b>5</b> 加入到現在，最大的改變是什麼？</label>
-            <span class="i6-tip">收入／時間／健康／家庭</span>
-            <textarea id="i6-5" rows="3" maxlength="400"></textarea></div>
-          <div class="i6"><label for="i6-6"><b>6</b> 對「像你當年一樣猶豫」的人，你想說什麼？</label>
-            <textarea id="i6-6" rows="3" maxlength="400"></textarea></div>
-        </div>
-        <p class="hint">已寫 <span id="introCount">0</span> 字　<span class="i6-warn" id="i6Warn"></span></p>
       </div>
 
       <!-- 2026-11-06 Randoph：終身行動組本身是高峰，不用引路人 → 選終身組時整欄隱藏、不必填、存空值 -->
@@ -1198,37 +1106,13 @@ async function loadCoaches() {
   }
 }
 
-// 學習組免填自我定位，行動／精英組必填——切換時才顯示，不要一開始就嚇人
-const INTRO_Q = [
-  '加入綠佳利之前，生活遇到什麼挑戰？（收入／時間／健康／家庭）',
-  '你試過什麼方法解決？有用嗎？',
-  '透過誰接觸到綠佳利？第一次聽的時候是相信還是懷疑？',
-  '決定加入綠佳利的原因？',
-  '加入到現在，最大的改變是什麼？（收入／時間／健康／家庭）',
-  '對「像你當年一樣猶豫」的人，你想說什麼？',
-];
-
-document.addEventListener('input', e => {
-  if (!e.target || !/^i6-[1-6]$/.test(e.target.id || '')) return;
-  let total = 0, done = 0;
-  for (let n = 1; n <= 6; n++) {
-    const el = document.getElementById('i6-' + n);
-    if (!el) continue;
-    total += el.value.trim().length;
-    if (el.value.trim()) done++;
-  }
-  const c = document.getElementById('introCount'); if (c) c.textContent = total;
-  const w = document.getElementById('i6Warn');
-  if (w) w.textContent = done < 6 ? `（還有 ${6 - done} 步沒填）` : '✅ 六步都寫了';
-});
-
 // ── 29 期四個組別（2026-10-22 定，見 wiki 29期.md）──────────────────
 // 🔴 2026-12-06 30 期起改成兩組（核心幹部決議）：不分學習／行動，全部混組；只有高峰另外一組。
 //    畢業標準全班一樣＝直推 1。代碼沿用：一般組存 basic、高峰組存 lifetime（不必改資料庫的班別限制）；
 //    後台顯示名稱開班前再改（consts.js）。
 const TRACK_CARD = {   // ⚠️ 不能叫 TRACKS：consts.js 已有同名常數（後台用的班別名稱）
   basic:    { name: '一般組', goal: '畢業 直推 1', desc: '新舊會員一起上：準備期＋三週課程邊學邊做，第四週全力行動。' },
-  lifetime: { name: '高峰組', goal: '畢業 直推 1', desc: '已達成高峰或終身成就的夥伴另外一組。' },
+  lifetime: { name: '高峰組', goal: '畢業 直推 1', desc: '已達成高峰或終身成就以上的夥伴另外一組。' },
 };
 let learnedOK = false;   // 上過學習組沒（鐵規則）
 
@@ -1264,7 +1148,7 @@ function renderTrackPick() {
 }
 function updateTrackHint() {
   // 30 期起不分學習／行動組，不再提示「先上過學習組」
-  document.getElementById('trackHint').innerHTML = '已達成高峰或終身成就的請選高峰組，其他人都選一般組（新舊會員一起上）。';
+  document.getElementById('trackHint').innerHTML = '已達成高峰或終身成就以上的請選高峰組，其他人都選一般組（新舊會員一起上）。';
 }
 
 let lastChecked = '';
@@ -1283,9 +1167,6 @@ document.addEventListener('input', e => {
 
 function onTrackChange() {
   const t = (document.querySelector('input[name="track"]:checked') || {}).value || 'basic';
-  const box = document.getElementById('intro-field');
-  if (box) box.style.display = 'none';   // 30 期起自我定位改在準備期交，報名不填
-  document.getElementById('advExtra').style.display  = 'none';
   document.getElementById('lifeExtra').style.display = t === 'lifetime' ? '' : 'none';
   const cf = document.getElementById('coach-field');
   if (cf) cf.style.display = t === 'lifetime' ? 'none' : '';
@@ -1293,34 +1174,18 @@ function onTrackChange() {
 document.addEventListener('change', e => {
   if (!e.target) return;
   if (e.target.name === 'track') { onTrackChange(); updateTrackHint(); }
-  if (e.target.name === 'adv-route')
-    document.getElementById('advCountBox').style.display = e.target.value === 'direct10' ? '' : 'none';
 });
 
 async function handleStudentSubmit() {
   const memberCode  = document.getElementById('f-member-code').value.trim();
   const name        = document.getElementById('f-name').value.replace(/[\u2066-\u2069\u200B-\u200F\u202A-\u202E\uFEFF]/g,'').trim();
   const phone       = document.getElementById('f-phone').value.trim();
-  const registered  = document.querySelector('input[name="registered"]:checked')?.value;
   const coachId     = document.getElementById('f-coach').value;
   const track       = (document.querySelector('input[name="track"]:checked') || {}).value || 'basic';
   const agreed      = document.getElementById('f-agree-rules').checked;
   const sponsorCode = toHalf(document.getElementById('f-sponsor-code').value.trim());
   const sponsorName = document.getElementById('f-sponsor-name').value.replace(/[⁦-⁩​-‏‪-‮﻿]/g,'').trim();
-  const advRoute    = (document.querySelector('input[name="adv-route"]:checked') || {}).value || null;
-  const directCount = parseInt(document.getElementById('f-direct-count').value, 10);
-  const pledged     = [...document.querySelectorAll('.adv-pledge')].every(c => c.checked);
   const lifeRank    = (document.querySelector('input[name="life-rank"]:checked') || {}).value || null;
-  const meetDay     = document.getElementById('f-meet-day').value;
-  const meetFrom    = document.getElementById('f-meet-from').value;
-  const meetTo      = document.getElementById('f-meet-to').value;
-  const i6 = INTRO_Q.map((q, n) => {
-    const el = document.getElementById('i6-' + (n + 1));
-    return { q, a: el ? el.value.trim() : '' };
-  });
-  // 存成帶標題的純文字——admin 直接顯示就看得懂，不必解析 JSON
-  const intro = i6.every(x => x.a)
-    ? i6.map((x, n) => `${n + 1}. ${x.q}\n${x.a}`).join('\n\n') : '';
   const transfer    = document.getElementById('f-transfer').value.trim();
   const errEl       = document.getElementById('error-msg');
   errEl.style.display = 'none';
@@ -1331,31 +1196,12 @@ async function handleStudentSubmit() {
   const nameErr = nameProblem(name);
   if (nameErr) errors.push(nameErr);
   if (!phone)       errors.push('請填寫手機號碼');
-  if (!registered)  errors.push('請選擇是否已完成 A Plus 系統註冊');
-  if (registered === 'no') errors.push('請先完成 A Plus 系統官網註冊，再回來填寫報名表');
-  // 學習組是第一次參加，還沒有定位可寫；行動／精英組上過課了，這是接下來要用出去的東西
-  // 🔴 六步驟逐欄檢查——只給一個大框大家會亂填（2026-08-29 Randoph）
-  if (false) {   // 30 期起自我定位改在準備期交，報名不檢查
-    const miss = i6.map((x, n) => x.a ? null : (n + 1)).filter(Boolean);
-    if (miss.length) errors.push('自我定位第 ' + miss.join('、') + ' 步還沒填');
-    else {
-      const thin = i6.map((x, n) => x.a.length < 15 ? (n + 1) : null).filter(Boolean);
-      if (thin.length) errors.push('自我定位第 ' + thin.join('、') + ' 步太簡短，請寫完整一點');
-    }
-  }
   // 29 期：推薦人（組織關係）
   if (!/^[0-9]{7}$/.test(sponsorCode)) errors.push('推薦人會員編號必須是 7 位數字');
   else if (sponsorCode === memberCodeClean) errors.push('推薦人不能是你自己');
   if (!sponsorName) errors.push('請填寫推薦人姓名');
   // 29 期：各組附加欄位（鐵規則不在報名擋，截止後由教練團確認、調整最終班別——2026-10-22 Randoph）
-  if (track === 'advanced') {
-    if (!advRoute) errors.push('請選擇進階行動組的資格（直推 10 位，或這期帶 2 位）');
-    if (advRoute === 'direct10' && !(directCount >= 10)) errors.push('選「已累積直推 10 位」，請填你目前的直推人數（10 以上）');
-    if (!pledged) errors.push('進階行動組的三項基本功宣誓都要勾');
-    if (!meetDay || !meetFrom || !meetTo) errors.push('每週固定作戰會議：請填星期幾、從幾點到幾點');
-    else if (meetTo <= meetFrom) errors.push('作戰會議的結束時間要晚於開始時間');
-  }
-  if (track === 'lifetime' && !lifeRank) errors.push('請選擇你已達成的是高峰還是終身成就');
+  if (track === 'lifetime' && !lifeRank) errors.push('請選擇你已達成的是高峰，還是終身成就以上');
   if (!agreed) errors.push('請勾選同意退班規則');
   if (!coachId && track !== 'lifetime') errors.push('請選擇引路人（帶你來的教練）');   // 終身組（高峰）不用引路人
   const transferClean = transfer.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
@@ -1383,16 +1229,11 @@ async function handleStudentSubmit() {
       member_id:     member.id,
       sponsor_id:    track === 'lifetime' ? null : coachId,   // 終身組不記引路人（不計入引路榜／引路名單）
       phone,
-      registered:    registered === 'yes',
       track,                          // 最終班別：報名時先等於報名班別，截止後認定／調整才可能改
       applied_track: track,           // 29 期：學員自己選的班別，永遠不改
-      self_direct_count: track === 'advanced' && advRoute === 'direct10' ? directCount : null,
       self_rank:     track === 'lifetime' ? lifeRank : null,
       pledge_at:     agreed ? new Date().toISOString() : null,   // 30 期起：勾選同意退班規則的時間
-      advance_route: track === 'advanced' ? advRoute : null,
-      meeting_slot:  track === 'advanced' ? `${meetDay} ${meetFrom}–${meetTo}` : null,
       group_name:    null,           // 分組（第X組）開班前由教練團分配，報名時還沒有
-      introduction:  intro || null,  // 學習組免填；三個行動組必填
       name_list:     [],
       transfer_code: transferClean,
       status:        'pending'
