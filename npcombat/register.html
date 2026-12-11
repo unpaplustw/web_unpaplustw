@@ -598,8 +598,10 @@
         <div class="track-pick" id="trackPick"></div>
 
         <div id="lifeExtra" style="display:none;margin-top:12px">
-          <p class="hint" style="margin:0 0 8px"><b>高峰組資格</b>：你目前已達成（擇一）</p>
-          <div class="track-pick">
+          <!-- 2026-12-11：會員中心後台已認定位階的人，輸入編號就自動帶入，不用再選 -->
+          <div id="peakAuto" class="hint" style="display:none;margin:0 0 8px;padding:10px 12px;border-radius:10px;background:#eef8f0;color:#256b35;font-weight:700"></div>
+          <p class="hint" id="peakAsk" style="margin:0 0 8px"><b>高峰組資格</b>：你目前已達成（擇一）</p>
+          <div class="track-pick" id="peakPick">
             <label class="track-opt"><input type="radio" name="life-rank" value="summit">
               <span class="track-body"><b>高峰</b></span></label>
             <label class="track-opt"><input type="radio" name="life-rank" value="lifetime">
@@ -1160,6 +1162,24 @@ async function onMemberCodeInput() {
   lastChecked = raw;
   try { learnedOK = await checkLearned(raw); } catch (e) { learnedOK = false; }
   if (raw === lastChecked) { learnChecked = true; updateTrackHint(); }
+  if (raw === lastChecked) await checkPeak(raw);
+}
+// 🔴 2026-12-11 位階認定：後台認定過「終身成就以上」或「高峰」→ 自動選高峰組、帶入資格，不用自己勾
+//    查不到（還沒認定）照舊自己選，之後由 Randoph 問過本人在後台認定。只回答能不能進高峰組，不回其他資料。
+async function checkPeak(code) {
+  let st = { peak: false };
+  try { const { data } = await sb.schema('public').rpc('honor_peak_status', { p_code: code }); if (data) st = data; } catch (e) {}
+  if (code !== lastChecked) return;
+  const auto = document.getElementById('peakAuto'), ask = document.getElementById('peakAsk'), pick = document.getElementById('peakPick');
+  if (st.peak) {
+    const tr = document.querySelector('input[name="track"][value="lifetime"]'); if (tr) tr.checked = true;
+    const lr = document.querySelector(`input[name="life-rank"][value="${st.lifetime_up ? 'lifetime' : 'summit'}"]`); if (lr) lr.checked = true;
+    auto.textContent = `✅ 已認定：${st.top.replace('星鑽', ' 星鑽')}，自動進高峰組，不用再選。`;
+    auto.style.display = ''; ask.style.display = 'none'; pick.style.display = 'none';
+    onTrackChange(); updateTrackHint();
+  } else {
+    auto.style.display = 'none'; ask.style.display = ''; pick.style.display = '';
+  }
 }
 document.addEventListener('input', e => {
   if (e.target && e.target.id === 'f-member-code') onMemberCodeInput();
