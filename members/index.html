@@ -342,7 +342,7 @@
     if (fn === 'sp_get') return { ok: true, ...JSON.parse(JSON.stringify(M.sp)) };
     if (fn === 'sp_save') { M.sp.draft = a.p_beats; M.sp.status = a.p_submit ? 'review' : (M.sp.status === 'ask' ? 'ask' : (a.p_beats.every((t) => !t) && M.sp.published ? 'done' : 'draft')); if (a.p_submit) { M.sp.questions = []; M.sp.answers = []; } return { ok: true, status: M.sp.status }; }
     if (fn === 'sp_answer') { M.sp.answers = a.p_answers; M.sp.status = 'review'; return { ok: true, status: 'review' }; }
-    if (fn === 'zone_certs') return { ok: true, certs: [{ cert: 'self_positioning', tier: 1, day: '2026-11-19' }, { cert: 'system_basic', tier: 1, day: '2026-12-11' }] };
+    if (fn === 'zone_certs') return { ok: true, certs: [{ cert: 'self_positioning', tier: 1, day: '2026-11-19' }, { cert: 'system', tier: 1, day: '2026-12-11' }] };
     if (fn === 'events_upcoming') return { ok: true, events: [{ day: addDays(today, 3), time: '19:30', kind: '說明會', title: '週三說明會', place: '台北中山', link: null },
                                                          { day: addDays(today, 10), time: '14:00', kind: '大型活動', title: '年終表揚大會', place: '台北國際會議中心', link: 'https://example.com' }] };
     if (fn === 'close_add') { const c = M.contacts.find((x) => x.id === a.p_contact_id); if (!c) return { ok: false, error: 'not_found' };
@@ -733,11 +733,11 @@
   }
 
 
-  // ── 🏅 我的認證（2026-11-29 第一枚＝自我定位合格・銅；2026-12-11 加「制度通・初階」＝學院小考過關，DB 自動發）──
+  // ── 🏅 我的認證（2026-11-29 第一枚＝自我定位合格・銅；2026-12-11 加「制度通」＝學院制度小考過關，DB 自動發；銅＝初階、銀＝進階、金＝高階）──
   const TIERS = ['銅', '銀', '金', '白金', '鑽石'];
   const CERTS = {   // 認證代號 → [名稱, 徽章圖]
     self_positioning: (c) => [`自我定位・${TIERS[c.tier - 1]}`, `badges/selfpos_${c.tier}.svg?v=20261211b`],
-    system_basic: () => ['制度通・初階', 'badges/sysbasic_1.svg?v=20261211b'],
+    system: (c) => [`制度通・${TIERS[c.tier - 1]}`, `badges/system_${c.tier}.svg?v=20261211c`],
   };
   async function loadCerts() {
     const box = $('certs');

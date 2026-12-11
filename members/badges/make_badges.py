@@ -3,7 +3,7 @@
 2026-11-27 24 格樣張定版型；2026-12-09 麥克風改偶數寬置中；
 2026-12-11 Randoph「像素徽章顆粒度太大了，難道不能在做細一點嗎」→ 改 64 格（圖案座標仍用 48 格空間寫、畫時放大），
 圖案改成用形狀畫（圓、圓角方塊、線段）再落到格子上，外圈加光影與鉚釘。
-用法：python3 make_badges.py [輸出資料夾] → selfpos_1.svg（自我定位・銅）、sysbasic_1.svg（制度通・初階）、locked.svg（預留）
+用法：python3 make_badges.py [輸出資料夾] → selfpos_1.svg（自我定位・銅）、system_1.svg（制度通・銅；銀 system_2＝進階、金 system_3＝高階，開放時再產）、locked.svg（預留）
 """
 import math, os, sys
 N = 64; K = N / 48; CX, CY = 24.0, 25.5   # 形狀座標一律用 48 格空間寫，畫的時候換算成 N 格（K＝放大倍數）
@@ -108,6 +108,6 @@ def build(pal, tier, icon, **kw):
     return cv.svg()
 if __name__ == '__main__':
     here = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.abspath(__file__))
-    for fn, svg in (('selfpos_1.svg', build(TIERS[0], 0, mic)), ('sysbasic_1.svg', build(TIERS[0], 0, tree)),
+    for fn, svg in (('selfpos_1.svg', build(TIERS[0], 0, mic)), ('system_1.svg', build(TIERS[0], 0, tree)),
                     ('locked.svg', build(LOCK, 0, qmark))):
         open(os.path.join(here, fn), 'w').write(svg); print('ok', fn)

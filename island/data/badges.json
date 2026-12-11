@@ -11,12 +11,12 @@
       "count": 16
     },
     {
-      "id": "system_basic",
+      "id": "system",
       "tier": 1,
-      "name": "制度通・初階",
-      "img": "/members/badges/sysbasic_1.svg?v=20261211b",
+      "name": "制度通・銅",
+      "img": "/members/badges/system_1.svg?v=20261211c",
       "how": "在「環球致富學院」看完「制度介紹・初階」，小考 20 題答對 16 題以上過關。",
-      "count": 0
+      "count": 1
     }
   ],
   "slots": 12
