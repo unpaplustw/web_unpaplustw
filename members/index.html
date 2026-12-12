@@ -67,7 +67,7 @@
   .wk tr.today td { background: var(--gold-soft) }
   .wk .by { display: block; font-size: 12px; color: var(--muted) }
   .wk tr.sum td { font-weight: 800; border-top: 2px solid var(--gold) }
-  /* ▶ 教學影片（2026-12-12 換 v5 橫式 YouTube 不公開 iK3LRstrYtU）：先只放按鈕，點了才載影片（省流量、不跳頁） */
+  /* ▶ 教學影片（2026-12-12 換 v5 橫式 YouTube 不公開 p3k42uCfp9E）：先只放按鈕，點了才載影片（省流量、不跳頁） */
   .vbtn { display: block; width: 100%; margin-top: 14px; padding: 15px 16px; border-radius: 14px; border: 0; background: #c45c5c; color: #fff; font-size: 19px; font-weight: 800; font-family: inherit; cursor: pointer }
   .vbtn small { display: block; font-size: 14px; font-weight: 400; opacity: .9 }
   .vbox { margin: 14px auto 0; width: 100%; max-width: 720px; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #000 }
@@ -874,7 +874,7 @@
 <script>
 // ▶ 教學影片：點了才把按鈕換成影片（YouTube 不公開，只有這裡看得到）
 function playHowto(btn) { const box = document.createElement('div'); box.className = 'vbox';
-  box.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/iK3LRstrYtU?autoplay=1&playsinline=1&rel=0" title="計劃表怎麼用" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+  box.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/p3k42uCfp9E?autoplay=1&playsinline=1&rel=0" title="計劃表怎麼用" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
   btn.replaceWith(box); }
 </script>
 </body>

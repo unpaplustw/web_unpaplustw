@@ -29,7 +29,7 @@
   .ex .work { background: repeating-linear-gradient(45deg,#fff 0 6px,#bbb 6px 8px) }
   .row { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid #eee; padding: 6px 0; font-size: 16.5px }  .row > span:first-child { white-space: nowrap }
   .core { background: #fff8e1; border: 1.5px solid #e0c97a; border-radius: 14px; padding: 14px 16px; margin-top: 16px; font-size: 19px; font-weight: 700; text-align: center; line-height: 1.6 }  .core small { display: block; font-size: 15.5px; font-weight: 400; color: var(--muted) }
-  /* ▶ 教學影片（2026-12-12 換 v5 橫式 YouTube 不公開 iK3LRstrYtU）：先只放按鈕，點了才載影片（省流量、不跳頁） */
+  /* ▶ 教學影片（2026-12-12 換 v5 橫式 YouTube 不公開 p3k42uCfp9E）：先只放按鈕，點了才載影片（省流量、不跳頁） */
   .vbtn { display: block; width: 100%; margin-top: 14px; padding: 15px 16px; border-radius: 14px; border: 0; background: #c45c5c; color: #fff; font-size: 19px; font-weight: 800; font-family: inherit; cursor: pointer }
   .vbtn small { display: block; font-size: 14px; font-weight: 400; opacity: .9 }
   .vbox { margin: 14px auto 0; width: 100%; max-width: 720px; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #000 }
@@ -41,7 +41,7 @@
 
   <div class="core">這張紙做兩件事：<br>先把時間留給能達成目標的事<br>再用分數看出這週有多積極<small>不算時數，記做到幾次</small></div>
 
-  <!-- 2026-12-12 週計劃表 v12（行動分數版，右下 QR 連會員專區）＋教學影片 v5 iK3LRstrYtU；換版時換檔名並改這裡 -->
+  <!-- 2026-12-12 週計劃表 v12（行動分數版，右下 QR 連會員專區）＋教學影片 v5 p3k42uCfp9E；換版時換檔名並改這裡 -->
   <button type="button" class="vbtn" onclick="playHowto(this)">▶ 看教學影片：計劃表怎麼用<small>2 分多鐘・點了直接在這裡播</small></button>
   <a class="dl" href="plan-week-v12.pdf" download="週計劃表.pdf">⬇ 下載週計劃表（自己印）<small>A4 橫式・一張一週，每天記行動分數</small></a>
   <a class="dl" href="plan-month-v1.pdf" download="月計劃表.pdf">⬇ 下載月計劃表（自己印）<small>A4 橫式・一張一個月，月初先排大事</small></a>
@@ -81,7 +81,7 @@
 <script>
 // ▶ 教學影片：點了才把按鈕換成影片（YouTube 不公開，只有這裡看得到）
 function playHowto(btn) { const box = document.createElement('div'); box.className = 'vbox';
-  box.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/iK3LRstrYtU?autoplay=1&playsinline=1&rel=0" title="計劃表怎麼用" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+  box.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/p3k42uCfp9E?autoplay=1&playsinline=1&rel=0" title="計劃表怎麼用" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
   btn.replaceWith(box); }
 </script>
 </body></html>
