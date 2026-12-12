@@ -30,20 +30,20 @@ const CFC_OPTIONS = [
   '洪美娟',          // 2026-10-22 Randoph 新增（新 CFC）
 ];
 
-// 📚 班別（29 期起四組，2026-10-22 定）。🔴 班別掛在「組」上（batch_coaches.track），不是掛在學員身上
-//    只有 learn 要上課交作業；其他三組開班就直接行動、要交自我定位。
-//    下拉選單只列這四個；28 期的 action／elite 只留在 TRACKS_OLD 給舊紀錄顯示。
-const TRACKS = { learn: '學習組', basic: '初階行動組', advanced: '進階行動組', lifetime: '終身行動組' };
-const TRACKS_OLD = { action: '行動組（28 期）', elite: '精英組（28 期）' };
+// 📚 班別（30 期起兩組，2026-12-06 幹部決議：只分一般組／高峰組、畢業都是直推 1；代碼沿用 basic／lifetime）。🔴 班別掛在「組」上（batch_coaches.track）
+//    30 期兩組都上課交作業（units.js takesClass）。29 期的四組（學習／初階／進階／終身）只留在 TRACKS_OLD 給舊紀錄顯示。
+//    下拉選單只列這兩個。
+const TRACKS = { basic: '一般組', lifetime: '高峰組' };
+const TRACKS_OLD = { learn: '學習組（29 期）', advanced: '進階行動組（29 期）', action: '行動組（28 期）', elite: '精英組（28 期）' };
 const trackLabel = t => TRACKS[t] || TRACKS_OLD[t] || '';
 
 // 班別的短標籤：名冊／配對頁的小徽章
-const TRACK_TAG = { learn: '📚 學習', basic: '🏃 初階', advanced: '🚀 進階', lifetime: '👑 終身',
+const TRACK_TAG = { basic: '🔥 一般', lifetime: '👑 高峰', learn: '📚 學習', advanced: '🚀 進階',
                     action: '🏃 行動', elite: '⚡ 精英' };
 
-// 班別的單字短碼：教練指南的社群改名格式「29學/組別/學/姓名」
-// （Randoph 2026-10-23 定：學、初、進、終；28 期是 初／進／高）
-const TRACK_ABBR = { learn: '學', basic: '初', advanced: '進', lifetime: '終', action: '進', elite: '高' };
+// 班別的單字短碼：教練指南的社群改名格式「30一/組別/學/姓名」
+// （30 期：一般→一、高峰→峰，2026-12-12 由 Claude 依「全改」暫定；29 期是 學／初／進／終）
+const TRACK_ABBR = { basic: '一', lifetime: '峰', learn: '學', advanced: '進', action: '進', elite: '高' };
 
 // 組別名稱。🔴 期中不要改 —— 改了會讓既有教練的 group_name 對不上而顯示「未分組」，
 //    要改得等該期跑完「實戰班結案匯出.py」之後。

@@ -1839,7 +1839,7 @@ function renderOrg() {
 
   // 終身組（高峰）不用引路人：單獨列一張，不算「未指定」（2026-11-06）
   const life = stu.filter(s => !s.sponsor_id && s.track === 'lifetime').sort(byTime);
-  if (life.length) h += treeCard('👑 終身行動組（不需引路人）', '高峰以上自己報名，不計入引路', '',
+  if (life.length) h += treeCard('👑 高峰組（不需引路人）', '高峰以上自己報名，不計入引路', '',
     life.map(s => stuRow(s, coachOf(s))).join(''), `${life.length} 名`, true);
   const noSp = stu.filter(s => !s.sponsor_id && s.track !== 'lifetime').sort(byTime);
   if (noSp.length) h += treeCard('⚠️ 未指定上線', '點「✏️ 管理」設定負責上線', '',

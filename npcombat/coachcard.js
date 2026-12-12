@@ -62,7 +62,7 @@ function ccGroups(ctx, env) {
   const eng = ctx.engRows || [], logs = ctx.allLogs || [], hw = ctx.hwRows || [];
   return (ctx.coaches || []).map(c => {
     const mine = (ctx.students || []).filter(s => s.status === 'approved' && !s.dropped_at && s.coach_id === c.id); if (!mine.length) return null;   // 退班的不算進分母（2026-11-15）
-    const total = mine.length, learn = env.isLearnC(c), hasCourse = env.hasHomework && learn;
+    const total = mine.length, learn = env.isLearnC(c), hasCourse = env.hasHomework && (typeof takesClass === 'function' ? takesClass(c && c.track) : learn);   // 30 期兩組都上課
     const stus = mine.map(s => {
       const lg = logs.filter(l => l.student_id === s.id && isWd(l.log_date) && l.log_date >= aStart && l.log_date < today);
       const e = eng.filter(r => r.student_id === s.id && isWd(r.log_date) && r.log_date < today);

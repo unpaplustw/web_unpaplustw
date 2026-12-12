@@ -685,7 +685,7 @@ function copyHW(no) {
 // ══ 目標完成率（2026-11-08 Randoph：「強化該組別要完成的事情」）══════════════
 //   直推＝本期「締結成功」推薦新人 001（同一人一次、上線退回不算、自己分店不算）——與 29 期「直推一律算 001」同規則
 //   學習進度＝教練回覆為主：教練標「已交」那天的單元＋逐題勾完的單元
-const GOALS = { learn: 1, basic: 2, advanced: 2, lifetime: 8 };
+const GOALS = { learn: 1, basic: 1, advanced: 2, lifetime: 1 };   // 30 期兩組畢業都是直推 1（2026-12-06 幹部決議）
 async function loadGoals() {
   const box = document.getElementById('goalPanel');
   if (!box || !studentId) return;
