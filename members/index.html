@@ -147,6 +147,8 @@
   .pp .dot { flex: none; font-size: 14px; color: var(--green) } .pp .dot.off { color: #c9c2b2 }
   .pp.gray { color: #b5ae9f; font-weight: 400; cursor: default }
   .legend { font-size: 14px; color: var(--muted); margin-top: 10px; line-height: 1.8 }
+  .org-proxy { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: #faf8f3; font-size: 15px; line-height: 1.7 }
+  .org-proxy b { display: block; font-size: 16px }
   .sheet { position: fixed; inset: 0; z-index: 20; background: rgba(45,42,36,.45); display: flex; align-items: flex-end; justify-content: center }
   .sheet .box { background: var(--bg); width: 100%; max-width: 640px; max-height: 92vh; overflow-y: auto; border-radius: 20px 20px 0 0;
                 padding: 16px max(16px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)) }
@@ -288,7 +290,8 @@
   <!-- 👥 我的組織 -->
   <section id="t-org" hidden>
     <div class="card"><h2>我的組織 <small>點名字看他的計劃表和名單本</small></h2><div class="org-sum" id="org-sum"></div>
-      <p class="legend"><span style="color:var(--green)">●</span> 本週有填　○ 本週還沒填　灰色＝還沒註冊<br>自＝自己推薦延伸　放＝上線放下來　卡 N＝名單本有 N 個名字超過 7 天沒動</p></div>
+      <p class="legend"><span style="color:var(--green)">●</span> 本週有填　○ 本週還沒填　灰色＝還沒註冊<br>自＝自己推薦延伸　放＝上線放下來　卡 N＝名單本有 N 個名字超過 7 天沒動</p>
+      <div class="org-proxy" id="org-proxy" hidden></div></div>
     <div class="cols" id="org-cols"></div>
     <div id="org-other"></div>
   </section>
@@ -649,6 +652,11 @@
     const sum = $('org-sum'); sum.replaceChildren();
     const cols = $('org-cols'); cols.replaceChildren();
     const other = $('org-other'); other.replaceChildren();
+    // 代填說明（2026-12-12 Randoph：長輩不太會操作，上線在作戰會議幫忙更新；代填授權由游育杰開）
+    const px = $('org-proxy'); px.hidden = false;
+    px.innerHTML = org.can_proxy
+      ? '<b>✍️ 你有「代填」授權</b>點夥伴的名字，可以幫他填行動時數、更新名單本。長輩不太會操作，作戰會議時由你幫忙更新；每一筆都會標「你的名字 代填」。'
+      : '<b>👀 你目前只能看</b>夥伴的計劃表和名單本都看得到，但不能改。長輩不太會操作、需要你在作戰會議幫忙更新的話，請找游育杰開「代填」授權。';
     if (!people.length) {
       const p = document.createElement('p'); p.className = 'muted'; p.textContent = '族譜裡還沒有你底下的人。夥伴註冊時填你當推薦人，就會出現在這裡。';
       sum.append(p); return;
