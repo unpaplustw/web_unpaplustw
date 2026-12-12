@@ -168,7 +168,7 @@ let LAST_VERIFY_DEBUG = '';
 async function verifyLineIdToken(idToken) {
   try {
     const body = new URLSearchParams({ id_token: idToken, client_id: LINE_CHANNEL_ID });
-    const r = await fetch('https://api.line.me/oauth2/v2.1/verify', {
+    const r = await lineFetch('https://api.line.me/oauth2/v2.1/verify', {
       method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body
     });
     const d = await r.json();
@@ -178,18 +178,70 @@ async function verifyLineIdToken(idToken) {
 }
 
 // 主路徑：用 access token 換可信 userId。access token 會被 LIFF 自動續期，不像 idToken 會過期。
+// LINE API 呼叫：5 秒逾時、連不上重試一次（2026-12-12：伺服器連 LINE 卡住 130 秒才回錯）
+let LINE_NET_FAIL = false;
+let AUTH_PATH = '';
+async function lineFetch(url, init) {
+  for (let k = 0; k < 2; k++) {
+    try { return await fetch(url, Object.assign({}, init || {}, { signal: AbortSignal.timeout(5000) })); }
+    catch (e) { if (k === 1) { LINE_NET_FAIL = true; throw e; } }
+  }
+}
+
+// ── 本地驗 LINE idToken 簽章（2026-12-12：伺服器連不上 api.line.me 時仍能確認身分）──
+// LINE 公開金鑰（https://api.line.me/oauth2/v2.1/certs，2026-12-12 取）；找不到 kid 才連線抓新的
+const LINE_JWKS = {"26cf395f48162e4a377339b9520c706729e1fdc3a645b7a9ae77ac2a4875a808":{"x":"WNUVJVRIPUQCxRT1Glc9gluNUr202v_O2Lu2Bbr6TnQ","y":"JWGRxJjRszhP8Jukl7i5FctFG-_7tm0kQfiHDvOTe2o"},"e6a6919386169ba54de9dd336b41479a01012dc0c428baae2de18e59ee2146db":{"x":"zN32PhHKWQSRtCp2d8Yg9FxqOzAi1W7rrhpAQ3gfTvc","y":"zXsnhmFCH14mSKfwcz20FChj51pgIJA_szwATV--tMk"},"a2a459aec5b65fa4e8add5c7697c79be445ae312bbcd6eef8fe09b5bb826cf3d":{"x":"jjZwXh2JwJfijLa6JVPgyo44uQvubKa1gsGNEl54OLQ","y":"VEKaDMTi5IfeGSsjKzQm-USL-8Pj0q65_ns5sYkyU4A"},"ccd58c2f2646f45fe0b4bbb0237d62f0dd7bb1669d40c121b8488f10bf363900":{"x":"anx78hv9GNYhR4FVp_kJXzb4iF4DaO65JYoGfUOR4tY","y":"SGFzUbQBGrjYfewdGHdkbp8SSi83hg9FnilgmTam0n4"},"6aa8ad07cd2aaadcc656f7e2139cce8b8c4a6c81c29042f481680672fd03c969":{"x":"GmkmoaSBo4BmWY5Dj_PEiUwWKGhzthFoatY1Xjw4ugw","y":"ymWSPX9BMdt_VahKOMIhNk-tOtQYDe0PIGiZhHUw8RM"},"95e9119f653eae095bb3d871d6ba8ff46467aa314575a4543615f051d4b735a6":{"x":"IL4tRTlHD0KoiP6Huim6yvwSwBQmhaA5vxZlJXXaH2k","y":"efilcUyOHLQCduBtAZrRWePIbsDV_lbZOIi37FMIvKE"},"fa134042993a4a1717e4ee16b0c48f354de6171f850155971885038288fb92c9":{"x":"LT_J9vh1ik7noqoc8Oi_4bjbRlI__nN1WHeNaYqwwPw","y":"ykFLKxm_VHbBysj5lN--baYE0yYOlG2LoMdGH8sPhfM"},"5cee37e69c353766a3fe01fa05bf821283541a84a6692cdeddf947d0c0904367":{"x":"_zheKAiuou5ceNvFv-hurCw5m7UYIXRrqXfCPbUf_Lw","y":"tQ32o8FWMCkiJ7UU92zAQvsibT9rS92sWByr5cZ1zvU"},"0f7ac0f8a22e131b5fe75a9ce1699aca150f7f6c0ed75e282b3bf7fb097a763e":{"x":"EIzavG-6hjB8DIvwAuGLuO7OxfeVR0ha5xbt_MTdeZg","y":"1UzDIaxrlWvsMBpMntHZte0U_PRI7IviTz_HM9K4rVc"},"7f31159a65aa4bf1ddf342b57170dd7467e92d12e84c24ca20e1442553b3f08c":{"x":"7BPdFkOSjWJvsDjBwWVCZ5-behCVgjPs0NJWsPs4-jE","y":"Q0QcWa0L3r2_OsdF-eb6tDX3tFOkTyWw5071b6jXoTA"},"a7968c2ea15f0f41635de5e088290491b0231a56a49cc8a6cd6ed441727a252f":{"x":"hBETqhIx5A2T_b-LVot0FOxYWPoZE5Ljj3Ba9R841xw","y":"_bK8ZG8giN4HoxQKgHKVQ28zGPOXigPoXsLcRugfuLw"},"9b1112b098f3184c6e83fc3d1be8fc217db1eb20756a156cb63ce8ce9e27dfd2":{"x":"jcq85fpJ78qrqk1hL6aUJocVoFO48Ywck9qsZWbfHmY","y":"xvwvA_moLdF_n8zjNGXwLMpFvvhP37hIZUB8Zr6BbOo"},"fe1e8d888ec664cd2afef479c5db79692cd01aacd141483a54339351f395fa27":{"x":"UNlpya9Zjo7768EVwkEfapRheaZck82mQW2wtKBSjc0","y":"Q8EuDvvY0mDJS4oh_rQZKxUm1Db92JesO-I5f1etHnk"},"8cce8f074ed02378fa80705644812a2672ed7751f5b9069893557734f21bf728":{"x":"NWIE-R6ok8YmHCK0QZncnP3EPGow05n8N4RAtlyAquk","y":"EL9Qcg5RNV9Km7JSe3Ld1YRsHL3izVkgQlOiFINd_K8"},"9291e6b6a38c7d8af68c5266faa28208d6dd59845faa024e541bdb39fe135d4b":{"x":"8TWT9jNtCXV2AkCGoQdvEUytKBe4OXFxiCGVSa0lixs","y":"u_vHeBxWHPW1Sb-ubGvxZRQ2LxIUUbJpqcdJexu1Rbk"},"7159e3eae0f7f2d868f3c09b6de930ec3363ec04526f40caec9b1f08e0f43ca6":{"x":"OT0ljK0p4hMmpOlUq4G847lknfGvDSz-khoCVapljyQ","y":"g2yeT_BJBgMJH3c9haa4C4hYxTYizhZt4MnbLYPRZyw"},"1f067eec599b74bf4e28c243c7fba6463a035933553e31f7a388e14d44fa48e3":{"x":"D_vrbZSh7HHZmuaDfSKJ0c5aFjyshiL_NUSngdGhkQI","y":"yMhXKAc8hcRF3ZUK0CBtrjwn1Ib7PaehrACVvyLX4Nk"},"a524a404e7a97d35dc64633756305525ed2dc4a5b48a130736f74e9a3a5d4b1d":{"x":"OgfZTUC6kh4_zwDjNs0fIB7VgrzA9Z2TOriwlrfhV64","y":"wvkAtLoPOHUv-kWPSsWCCmO47Q3HmnLvbBNuqWZdK3g"},"a2fd5181692cc6daf799905d0dcd7b0826b458c9fe794b9056fc7b4db61cfba4":{"x":"XhqTG4bh5tStunS8bxFd32RpYY8YWE3P-86pC8fYiH8","y":"PaoAzzCJEnIE6RmoiQniOfomqOKYsa9I7-rYateUgaY"},"c6f34e863d3e5e32ba32081402d8b3e10e8edb638568a57b2716c0f30f567103":{"x":"jtbdenW9fZC4JqaDRsMf58XHJLndwTmgT_dVOANZXzY","y":"9ArQK2GZ86IDl7bp2AhX-aBCS_cssafAq7dbnymFhJU"}};
+function b64uToBytes(s) {
+  s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '=';
+  const bin = atob(s); const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+async function verifyIdTokenLocal(idToken) {
+  try {
+    const parts = String(idToken).split('.');
+    if (parts.length !== 3) { LAST_VERIFY_DEBUG = 'local: bad format'; return null; }
+    const header = JSON.parse(new TextDecoder().decode(b64uToBytes(parts[0])));
+    const claims = JSON.parse(new TextDecoder().decode(b64uToBytes(parts[1])));
+    if (header.alg !== 'ES256') { LAST_VERIFY_DEBUG = 'local: alg=' + header.alg; return null; }
+    let k = LINE_JWKS[header.kid];
+    if (!k) {
+      try {
+        const r = await fetch('https://api.line.me/oauth2/v2.1/certs', { signal: AbortSignal.timeout(5000) });
+        const d = await r.json();
+        for (const x of (d.keys || [])) LINE_JWKS[x.kid] = { x: x.x, y: x.y };
+        k = LINE_JWKS[header.kid];
+      } catch (_e) { /* 連不上就算了 */ }
+      if (!k) { LAST_VERIFY_DEBUG = 'local: unknown kid'; return null; }
+    }
+    const key = await crypto.subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', x: k.x, y: k.y, ext: true }, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+    const ok = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, b64uToBytes(parts[2]), new TextEncoder().encode(parts[0] + '.' + parts[1]));
+    if (!ok) { LAST_VERIFY_DEBUG = 'local: bad signature'; return null; }
+    if (claims.iss !== 'https://access.line.me') { LAST_VERIFY_DEBUG = 'local: iss'; return null; }
+    if (String(claims.aud) !== LINE_CHANNEL_ID) { LAST_VERIFY_DEBUG = 'local: aud'; return null; }
+    if (!claims.exp || claims.exp * 1000 < Date.now()) { LAST_VERIFY_DEBUG = 'local: expired'; return null; }
+    return claims.sub || null;
+  } catch (e) { LAST_VERIFY_DEBUG = 'local exc=' + (e && e.message ? e.message : String(e)); return null; }
+}
+
 async function resolveLineUser(payload) {
+  // 先本地驗 idToken（不用連線、最快）；過期或驗不過才走 access token 連 LINE
+  if (payload.id_token) {
+    const sub = await verifyIdTokenLocal(payload.id_token);
+    if (sub) { AUTH_PATH = 'local'; return sub; }
+  }
+  AUTH_PATH = 'network';
   const at = payload.access_token;
   if (at) {
     try {
       // 1) 驗 access token 有效且屬於本 channel（防止他 channel 的 token 冒用）
-      const vr = await fetch('https://api.line.me/oauth2/v2.1/verify?access_token=' + encodeURIComponent(at));
+      const vr = await lineFetch('https://api.line.me/oauth2/v2.1/verify?access_token=' + encodeURIComponent(at));
       const vd = await vr.json();
       if (!vr.ok || String(vd.client_id) !== LINE_CHANNEL_ID) {
         LAST_VERIFY_DEBUG = 'at_verify http=' + vr.status + ' ' + JSON.stringify(vd); return null;
       }
       // 2) 用 access token 取 userId
-      const pr = await fetch('https://api.line.me/v2/profile', { headers: { Authorization: 'Bearer ' + at } });
+      const pr = await lineFetch('https://api.line.me/v2/profile', { headers: { Authorization: 'Bearer ' + at } });
       const pd = await pr.json();
       if (!pr.ok || !pd.userId) { LAST_VERIFY_DEBUG = 'profile http=' + pr.status + ' ' + JSON.stringify(pd); return null; }
       return pd.userId;
@@ -208,7 +260,9 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return new Response('Method not allowed', { status: 405 });
 
   try {
+    const tReq = Date.now();
     const payload = await req.json();
+    console.log('body_ms', payload.type, Date.now() - tReq);
     let systemPrompt = '';
     let userMessage = '';
     const messages = [];
@@ -251,8 +305,14 @@ Deno.serve(async (req) => {
     const requestId = payload.request_id || null;
     // 2026-09-09 硬閘：所有類型一律先驗 LINE 身分，無身分不叫 Claude。
     // 舊寫法「沒帶 token 就跳過驗證」＝任何人不登入即可燒 Sonnet 額度且不留 query_logs（$40 兩週蒸發的破口）。
+    const t0 = Date.now(); LINE_NET_FAIL = false;
     const chargeUser = await resolveLineUser(payload);
-    if (!chargeUser) return sseError('連線階段過期，請關閉本頁、從 LINE 重新開啟全能查查即可', 'auth');
+    console.log('auth_ms', payload.type, Date.now() - t0, AUTH_PATH, chargeUser ? 'ok' : 'fail');
+    if (!chargeUser) {
+      console.log('auth_fail', payload.type, LINE_NET_FAIL ? 'net' : 'token', LAST_VERIFY_DEBUG.slice(0, 300));
+      if (LINE_NET_FAIL) return sseError('LINE 驗證暫時連不上，請關閉本頁、從 LINE 重新開啟全能查查再試一次（這次沒有扣點）', 'line_net');
+      return sseError('連線階段過期，請關閉本頁、從 LINE 重新開啟全能查查即可', 'auth');
+    }
     if (cost > 0) {
       try {
         const mb = createClient(MEMBERS_URL, MEMBERS_SERVICE);
