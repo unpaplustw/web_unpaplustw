@@ -67,10 +67,10 @@
   .wk tr.today td { background: var(--gold-soft) }
   .wk .by { display: block; font-size: 12px; color: var(--muted) }
   .wk tr.sum td { font-weight: 800; border-top: 2px solid var(--gold) }
-  /* ▶ 教學影片（2026-11-28 YouTube 不公開 ieYISbJxn7A）：先只放按鈕，點了才載影片（省流量、不跳頁） */
+  /* ▶ 教學影片（2026-12-12 換 v5 橫式 YouTube 不公開 iK3LRstrYtU）：先只放按鈕，點了才載影片（省流量、不跳頁） */
   .vbtn { display: block; width: 100%; margin-top: 14px; padding: 15px 16px; border-radius: 14px; border: 0; background: #c45c5c; color: #fff; font-size: 19px; font-weight: 800; font-family: inherit; cursor: pointer }
   .vbtn small { display: block; font-size: 14px; font-weight: 400; opacity: .9 }
-  .vbox { margin: 14px auto 0; width: 100%; max-width: 360px; aspect-ratio: 9 / 16; border-radius: 14px; overflow: hidden; background: #000 }
+  .vbox { margin: 14px auto 0; width: 100%; max-width: 720px; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #000 }
   .vbox iframe { width: 100%; height: 100%; border: 0; display: block }
   .dl { display: block; margin-top: 14px; padding: 14px 16px; border-radius: 14px; background: #fff; border: 1.5px solid var(--gold); color: var(--gold); font-size: 18px; font-weight: 800; text-align: center; text-decoration: none }
   .dl small { display: block; font-size: 14px; font-weight: 400; color: var(--muted) }
@@ -250,30 +250,28 @@
       <table class="wk"><thead><tr><th style="width:30%"></th><th>有效</th><th>行動</th><th>締結</th></tr></thead><tbody id="wk"></tbody></table>
     </div>
 
-    <button type="button" class="vbtn" onclick="playHowto(this)">▶ 看教學影片：計劃表怎麼用<small>2 分鐘・點了直接在這裡播</small></button>
-  <a class="dl" href="plan-week-v11.pdf" download="週計劃表.pdf">⬇ 下載週計劃表（自己印）<small>A4 橫式・正反兩面・一面一週，每小時排細節</small></a>
+    <button type="button" class="vbtn" onclick="playHowto(this)">▶ 看教學影片：計劃表怎麼用<small>2 分多鐘・點了直接在這裡播</small></button>
+  <a class="dl" href="plan-week-v12.pdf" download="週計劃表.pdf">⬇ 下載週計劃表（自己印）<small>A4 橫式・一張一週，每天記行動分數</small></a>
   <a class="dl" href="plan-month-v1.pdf" download="月計劃表.pdf">⬇ 下載月計劃表（自己印）<small>A4 橫式・一張一個月，月初先排大事</small></a>
 
     <details class="how"><summary>怎麼填？</summary>
-      <p style="margin-top:8px"><b>紙本只做一件事：把時間先留給能達成目標的事。</b></p>
+      <p style="margin-top:8px"><b>週計劃表做兩件事：先把時間留給能達成目標的事，再用分數看出這週有多積極。</b></p>
       <h3>一、什麼時候排、怎麼排</h3>
-      <p>每週作戰會議時，跟領袖一起排下一週：</p>
-      <div class="s"><b>1 先看團隊行事曆，借力會場</b><span>拿團隊的行事曆來看，把說明會用紅筆框起來，想好每一場要帶哪位新朋友；組織有人帶新朋友去、你也在會場，一樣算。學習會是會員進修，用黃筆框。</span></div>
-      <div class="s"><b>2 大活動提早動員</b><span>拉力、研習營這些大活動，提早排進來、提早邀。</span></div>
-      <div class="s"><b>3 其他時間拓展人脈</b><span>會場以外的時間拿去拓展人脈（黃）。外縣市沒辦法長途跑會場的，請自己的領袖陪同，用溝通本拓展市場（紅，講完要做締結動作）。還沒約到人也先框起來。</span></div>
+      <p>每週作戰會議時，先拿團隊的行事曆來看：</p>
+      <div class="s"><b>1 先借力會場</b><span>把團隊的說明會框起來，想好每一場要帶哪位新朋友。週二到週四上午的學習會是會員進修，不能帶新朋友。</span></div>
+      <div class="s"><b>2 大活動提早動員</b><span>拉力、研習營這些大活動，提早排進來、提早動員。</span></div>
+      <div class="s"><b>3 其他時間拓展人脈</b><span>會場以外的時間拿去拓展人脈。外縣市沒辦法長途跑會場的，請自己的領袖陪同，用溝通本拓展市場。</span></div>
       <div class="s"><b>4 最後才填名字</b><span>從名單本挑人，寫進框框裡。</span></div>
-      <p>有上班的人，上班時間畫斜線就好。</p>
-      <h3>二、這件事算哪一種？問自己兩題</h3>
-      <div class="q">❶ 跟綠佳利有關嗎？沒有 → 其他（不用塗、不用算）<br>❷ 有用到說明會，或講溝通本有做締結動作嗎？有 → <b style="color:var(--redt)">紅：有效</b>；沒有 → <b style="color:var(--yelt)">黃：行動</b></div>
-      <ul><li><b>紅</b>：說明會帶新朋友（組織有人帶、你也在會場也算）；溝通本講完有做締結動作</li>
-          <li><b>黃</b>：邀約、跟進、關心、溝通本沒締結、陪下線聊天、培訓、上課、作戰會議、實戰班之夜</li></ul>
-      <h3>三、框起來＝預排，塗滿＝做到</h3>
-      <p>排的時候用該顏色的筆畫框，做到了再用同色螢光筆塗滿。排了沒做到、臨時多做的，都很正常，作戰會議拿出來聊就好。</p>
-      <h3>四、每天數一數，再抄到這裡</h3>
-      <p>紙本右邊每天寫有效、行動各做到幾小時，照抄到這一頁就好。</p>
-      <h3>五、作戰會議：一切繞著目標</h3>
-      <div class="s"><b>1 目標確認</b><span>本月目標多少、已經達成多少、距離目標還有多少。</span></div>
-      <div class="s"><b>2 領袖建議・下週規劃</b><span>寫在紙本大空格，當場把下週的紅框畫進下一週。</span></div>
+      <p>框起來是預排，做到了就把它塗滿。</p>
+      <h3>二、每天晚上記行動分數</h3>
+      <p>在下面的行動分數表，記下今天做到幾次：</p>
+      <ul><li>① 認識新友：一次 1 分</li><li>② 邀約到時間地點：2 分</li><li>③ 邀請說明會／講溝通本：5 分</li><li>④ 締結：半套 100 分、一套 200 分</li></ul>
+      <p>加起來就是今天的總分。七天排在一起，哪天積極、哪天停下來，一眼就看得到。</p>
+      <h3>三、右邊寫目標、締結、新名單</h3>
+      <p>本週目標、這週締結了誰、這週多了哪些新名單；最後寫一句本週感恩。</p>
+      <h3>四、作戰會議：帶著它跟領袖對</h3>
+      <div class="s"><b>1 對目標</b><span>目標多少、締結了誰、新名單多了誰。</span></div>
+      <div class="s"><b>2 領袖給建議，當場排下週</b><span>領袖看你的分數給建議，會議結束前把下週排好。</span></div>
     </details>
   </section>
 
@@ -876,7 +874,7 @@
 <script>
 // ▶ 教學影片：點了才把按鈕換成影片（YouTube 不公開，只有這裡看得到）
 function playHowto(btn) { const box = document.createElement('div'); box.className = 'vbox';
-  box.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/ieYISbJxn7A?autoplay=1&playsinline=1&rel=0" title="計劃表怎麼用" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+  box.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/iK3LRstrYtU?autoplay=1&playsinline=1&rel=0" title="計劃表怎麼用" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
   btn.replaceWith(box); }
 </script>
 </body>
