@@ -236,6 +236,12 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans TC',sans
 /* ── 串流中動畫 ── */
 .streaming .blade-body{display:block}
 .dot-loading::after{content:'';animation:dots 1.2s steps(4) infinite}
+.wait-box{margin:12px 0 4px;padding:16px;border-radius:14px;background:var(--pri-lt);text-align:center}
+.wait-num{font-size:30px;font-weight:800;color:var(--pri);line-height:1.3}
+.wait-step{font-size:17px;color:#333;margin-top:6px;min-height:24px}
+.wait-bar{height:10px;border-radius:5px;background:#e3ebe7;margin-top:12px;overflow:hidden}
+.wait-fill{height:100%;width:0;background:var(--pri);border-radius:5px;transition:width 1s linear}
+.wait-note{font-size:14px;color:#777;margin-top:8px}
 @keyframes dots{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
 
 /* ── loading ── */
@@ -354,6 +360,12 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans TC',sans
       <div class="result-name" id="resultName"></div>
       <div class="result-brand" id="resultBrand"></div>
       <div id="resultBadge"></div>
+    </div>
+    <div class="wait-box" id="waitBox" style="display:none">
+      <div class="wait-num" id="waitNum"></div>
+      <div class="wait-step" id="waitStep"></div>
+      <div class="wait-bar"><div class="wait-fill" id="waitFill"></div></div>
+      <div class="wait-note">AI 正在仔細看，請不要關掉畫面</div>
     </div>
     <div class="raw-ing" id="rawIngBox">
       <div class="raw-ing-header" onclick="toggleRawIng()">
@@ -907,6 +919,31 @@ function blobToBase64(blob) {
   });
 }
 
+// ── 等候倒數（2026-12-12：分析約 1 分鐘，讓長輩知道有在跑）──
+let waitTimer = null;
+const WAIT_STEPS = ['&#128269; 正在看成分表…', '&#128202; 拆解每一個成分…', '&#9888;&#65039; 查安全風險…', '&#128214; 對照法規…', '&#127981; 查廠商背景…', '&#9997;&#65039; 寫一句話真相…'];
+function startWait(total) {
+  stopWait();
+  const t0 = Date.now();
+  const box = document.getElementById('waitBox');
+  box.style.display = 'block';
+  const tick = () => {
+    const sec = Math.floor((Date.now() - t0) / 1000);
+    const left = total - sec;
+    document.getElementById('waitNum').textContent = left > 0 ? ('還要約 ' + left + ' 秒') : '快好了，再等一下';
+    const idx = Math.min(WAIT_STEPS.length - 1, Math.floor(sec / (total / WAIT_STEPS.length)));
+    document.getElementById('waitStep').innerHTML = WAIT_STEPS[idx];
+    document.getElementById('waitFill').style.width = Math.min(95, sec / total * 100) + '%';
+  };
+  tick();
+  waitTimer = setInterval(tick, 1000);
+}
+function stopWait() {
+  if (waitTimer) { clearInterval(waitTimer); waitTimer = null; }
+  const box = document.getElementById('waitBox');
+  if (box) box.style.display = 'none';
+}
+
 // ── 呼叫 Edge Function（串流）── 第一段：攻擊 ──
 async function callAnalyze(payload, productInfo) {
   // 甲：依點數放行（非會員→開通、點數不足→儲值；免費功能直接過）
@@ -961,6 +998,7 @@ async function callAnalyze(payload, productInfo) {
   currentRequestId = null;
 
   hideAnalyzing();
+  startWait(payload.type === 'image' ? 80 : 60);
 
   // 扣點所需：身份(access token，會被 LIFF 自動續期，不像 idToken 會過期)+ 冪等鍵(request_id)
   let accessToken = null;
@@ -1019,6 +1057,7 @@ async function callAnalyze(payload, productInfo) {
       }
     }
 
+    stopWait();
     // 分析成功才顯示「綠佳利建議」按鈕 + 評分 + 刷新查詢紀錄
     if (!gotError) {
       document.getElementById('npSuggestBox').style.display = '';
@@ -1027,6 +1066,7 @@ async function callAnalyze(payload, productInfo) {
     }
 
   } catch (e) {
+    stopWait();
     for (let i = 1; i <= 4; i++) {
       document.getElementById('blade' + i + 'Body').innerHTML = '&#9888;&#65039; ' + e.message;
     }
