@@ -691,8 +691,8 @@ async function loadGoals() {
   if (!box || !studentId) return;
   const [{ data: cls }, { data: eng }, { data: hw }, { data: me }] = await Promise.all([
     sb.from('closing_records').select('target_code, target_sub, is_new, is_org, verified').eq('member_id', memberId).eq('batch_id', BATCH_ID),
-    myTrack === 'learn' ? sb.from('coach_engagement').select('log_date').eq('batch_id', BATCH_ID).eq('student_id', studentId).eq('homework', true) : Promise.resolve({ data: [] }),
-    myTrack === 'learn' ? sb.from('homework_checks').select('unit_no, done, total').eq('batch_id', BATCH_ID).eq('student_id', studentId) : Promise.resolve({ data: [] }),
+    takesClass(myTrack) ? sb.from('coach_engagement').select('log_date').eq('batch_id', BATCH_ID).eq('student_id', studentId).eq('homework', true) : Promise.resolve({ data: [] }),
+    takesClass(myTrack) ? sb.from('homework_checks').select('unit_no, done, total').eq('batch_id', BATCH_ID).eq('student_id', studentId) : Promise.resolve({ data: [] }),
     myTrack === 'advanced' ? sb.from('batch_students').select('extend_count').eq('id', studentId).maybeSingle() : Promise.resolve({ data: null }),
   ]);
   const direct = new Set((cls || []).filter(c => c.is_new === true && c.verified !== false && c.target_code && (c.target_sub || '001') === '001')
@@ -703,7 +703,7 @@ async function loadGoals() {
       + `<b>${ok ? '✅ ' : ''}${n} / ${goal}</b></div><div class="goal-bar"><i style="width:${pct}%"></i></div></div>`;
   };
   let h = '';
-  if (myTrack === 'learn') {
+  if (takesClass(myTrack)) {   // 30 期起兩組都上課（units.js takesClass）
     const units = new Set();
     (eng || []).forEach(r => ((SCHEDULE || {})[r.log_date] || []).forEach(u => units.add(u)));
     (hw || []).forEach(r => { if ((r.total || 0) > 0 && (r.done || 0) >= r.total) units.add(r.unit_no); });
@@ -733,14 +733,14 @@ let pageTab = null;
 function setupPageTabs() {
   const tabs = [];
   // 學習組課程放第一（主任務）；行動三組放最後（複習用）——2026-11-08 Randoph
-  if (myTrack === 'learn') tabs.push(['course', '📖 課程']);
+  if (takesClass(myTrack)) tabs.push(['course', '📖 課程']);
   tabs.push(['report', '📝 行動回報'], ['book', '📒 名單本']);
-  if (myTrack !== 'learn') tabs.push(['course', '📖 課程']);
+  if (!takesClass(myTrack)) tabs.push(['course', '📖 課程']);
   const bar = document.getElementById('pageTabs');
   if (!bar) return;
   bar.innerHTML = tabs.map(([k, t]) => `<button type="button" class="ptab" data-k="${k}" onclick="setPageTab('${k}')">${t}<span class="ptab-n" id="ptn-${k}"></span></button>`).join('');
   bar.style.display = '';
-  const hasClass = myTrack === 'learn' && (unitsOfDay(today()) || []).length;
+  const hasClass = takesClass(myTrack) && ((unitsOfDay(today()) || []).length || today() < PREP_DUE);   // 開班前停在課前準備
   setPageTab(hasClass ? 'course' : 'report', true);
 }
 function setPageTab(k, quiet) {
@@ -755,7 +755,7 @@ function setPageTab(k, quiet) {
 function renderTodayCard() {
   const el = document.getElementById('todayCard');
   if (!el) return;
-  const review = myTrack !== 'learn';   // 行動三組：複習用（2026-11-08 Randoph「課程放最後頁籤，也可以複習」）
+  const review = !takesClass(myTrack);   // 行動三組：複習用（2026-11-08 Randoph「課程放最後頁籤，也可以複習」）
   const d = today(), us = review ? [] : unitsOfDay(d);
   const [, m, dd] = d.split('-');
   const wd = '日一二三四五六'[new Date(d + 'T12:00:00').getDay()];
@@ -769,6 +769,12 @@ function renderTodayCard() {
   el.innerHTML = review
     ? `<div class="today-plan"><div class="tp-title">📖 課程複習・17 單元</div>`
       + `<div class="tp-none">點單元看影片和作業題目，想複習哪一課就點哪一課 👇</div>${all}</div>`
+    : today() < PREP_DUE ? `<div class="today-plan">`
+      + `<div class="tp-title">🔥 課前準備・要點燃，先把柴火準備好</div>`
+      + `<div class="tp-none">跟你的上線一起完成這 ${PREP_UNITS.length} 個單元，<b>${md(PREP_DUE)}（一）交到小組</b>，教練審。點開看影片和作業 👇</div>`
+      + PREP_UNITS.map(no => UNITS.find(u => u.no === no)).filter(Boolean).map(u => `<details class="tp-u" data-no="${u.no}"><summary><span>第 ${u.no} 單元　${esc(u.n)}</span><small>課前準備</small></summary></details>`).join('')
+      + `<details class="tp-all"><summary>📚 全部 17 單元（先看看也可以）▾</summary>${all}</details>`
+      + `</div>`
     : `<div class="today-plan">`
     + `<div class="tp-title">📖 ${+m}/${+dd}（${wd}）今天的課程</div>`
     + (us.length ? us.map(unitBlock).join('') + `<div class="tp-note">⏰ 22:00 前把作業交到小組群</div>`

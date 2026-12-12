@@ -718,6 +718,7 @@ function renderHwMatrix(realStudents, coachById, scope) {
   // 2026-11-08 回應一覽表：全部學員都列（學習組不再等到學習期結束）
   if (!realStudents.length) return '';
   const isLearnStu = {}; realStudents.forEach(s => isLearnStu[s.id] = stuIsLearn(s));
+  const hasHwStu = {}; realStudents.forEach(s => hasHwStu[s.id] = stuHasHw(s));   // 30 期起兩組都有作業格（週末照樣要回報）
 
   // ══════════════════════════════════════════════════════════
   // 一覽表改成「日期 × 學員」（2026-08-19 Randoph 定案）
@@ -786,7 +787,7 @@ function renderHwMatrix(realStudents, coachById, scope) {
   function cellOf(sid, ds) {
     const learn = isLearnStu[sid], wdn = new Date(ds + 'T00:00:00').getDay();
     if (learn && (wdn < 1 || wdn > 5)) return { k:'lock', txt:'', why:'學習組週末不用回報' };
-    const units = learn ? dayUnits[ds] : null;   // 只有學習組的排課日是作業格
+    const units = hasHwStu[sid] ? dayUnits[ds] : null;   // 只有學習組的排課日是作業格
     const eng   = engBy[sid + '|' + ds];
     const log   = logBy[sid + '|' + ds];
     const over  = dayOverdue(ds);
@@ -1195,6 +1196,8 @@ function groupNo(s) {
   return CH_NUM[t[0]] ? CH_NUM[t[0]] * 10 + (CH_NUM[t[2]] || 0) : 999;
 }
 
+// 📚 2026-12-12：stuIsLearn 只管 29 期學習組的「週末跳過、學習週後才算行動」；要不要看作業改看 stuHasHw（units.js takesClass）
+function stuHasHw(s) { const c = coaches.find(x => x.id === s.coach_id); return takesClass(c && c.track); }
 function stuIsLearn(s) { const c = coaches.find(x => x.id === s.coach_id); return !c || !c.track || c.track === 'learn'; }
 // 學習組的行動一覽表起點：study_end 之後第一個週一（2026-08-25 Randoph 定）
 function learnActFrom() {
@@ -1265,7 +1268,7 @@ function showWho(ev, td) {
 let cellEdit = null;
 function openCellEdit(ev, td, sid, ds, scope) {
   ev.stopPropagation();
-  const units = (scope === 'action' || !stuIsLearn(students.find(x => x.id === sid) || {})) ? [] : ((SCHEDULE || {})[ds] || []);
+  const units = (scope === 'action' || !stuHasHw(students.find(x => x.id === sid) || {})) ? [] : ((SCHEDULE || {})[ds] || []);
   cellEdit = { sid, ds, units };
   let box = document.getElementById('cellPop');
   if (!box) { box = document.createElement('div'); box.id = 'cellPop'; box.className = 'cell-pop'; document.body.appendChild(box); }
