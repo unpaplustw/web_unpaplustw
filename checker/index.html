@@ -330,8 +330,12 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans TC',sans
   </div>
   <div class="photo-row" id="photoPanel" style="display:none">
     <label class="btn-photo" id="photoBtn">
-      &#128247; 拍成分表或選手機裡的照片
-      <input class="photo-input" id="photoInput" type="file" accept="image/*">
+      &#128247; 拍照
+      <input class="photo-input" id="photoInput" type="file" accept="image/*" capture="environment">
+    </label>
+    <label class="btn-photo" id="pickBtn">
+      &#128444;&#65039; 選相簿照片
+      <input class="photo-input" id="pickInput" type="file" accept="image/*">
     </label>
   </div>
   <div id="productInfo" style="display:none"></div>
@@ -429,7 +433,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans TC',sans
     </div>
   </div>
 
-  <input id="reportPhotoInput" type="file" accept="image/*" style="display:none">
+  <input id="reportPhotoInput" type="file" accept="image/*" capture="environment" style="display:none">
+  <input id="reportPickInput" type="file" accept="image/*" style="display:none">
 
   <!-- 歷史（查成分內）-->
   <div class="history-section" id="historySection">
@@ -747,7 +752,9 @@ function renderSearchResults(list, q) {
     logQuery('not_found', q, null);
     srBox.innerHTML = '<div class="sr-empty">&#128269; 資料庫查無「' + esc(q) + '」<br>這個商品可能還沒建檔<br><br>' +
       '&#128247; 請改用上方「拍成分表」辨識<br><br>' +
-      '<button class="btn-report" id="btnReport" onclick="startReport(\'' + esc(q) + '\')">&#128229; 拍成分表回報後台（核可 +5 點）</button>' +
+      '<div id="btnReport" style="font-weight:600;margin-bottom:6px">&#128229; 拍成分表回報後台（核可 +5 點）</div>' +
+      '<button class="btn-report" onclick="startReport(\'' + esc(q) + '\', 0)">&#128247; 拍照回報</button> ' +
+      '<button class="btn-report" onclick="startReport(\'' + esc(q) + '\', 1)">&#128444;&#65039; 選相簿照片回報</button>' +
       '</div>';
     srBox.style.display = 'block';
     return;
@@ -764,13 +771,14 @@ function renderSearchResults(list, q) {
 }
 
 // ── 拍照 ──
-document.getElementById('photoInput').addEventListener('change', async (e) => {
+['photoInput','pickInput'].forEach(id => document.getElementById(id).addEventListener('change', async (e) => {
   const file = e.target.files[0];
+  e.target.value = '';
   if (!file) return;
   showAnalyzing('辨識成分表中...');
   const compressed = await compressImage(file, 1200, 0.8);
   analyzeByImage(compressed);
-});
+}));
 
 async function compressImage(file, maxWidth, quality) {
   return new Promise((resolve) => {
@@ -1635,17 +1643,19 @@ function hideAnalyzing() {
 
 // ── 回報未建檔商品（拍成分表 → GAS → Sheet+Drive，核可後加 5 點）──
 let pendingReportName = '';
-function startReport(name) {
+function startReport(name, pick) {
   pendingReportName = name;
-  document.getElementById('reportPhotoInput').click();  // 開相機拍成分表
+  document.getElementById(pick ? 'reportPickInput' : 'reportPhotoInput').click();
 }
-document.getElementById('reportPhotoInput').addEventListener('change', async (e) => {
+['reportPhotoInput','reportPickInput'].forEach(id => document.getElementById(id).addEventListener('change', async (e) => {
   const file = e.target.files[0];
   e.target.value = '';
   if (!file || !pendingReportName) return;
   const name = pendingReportName; pendingReportName = '';
   const btn = document.getElementById('btnReport');
   if (btn) { btn.disabled = true; btn.innerHTML = '&#9203; 上傳中...'; }
+  const rbs = document.querySelectorAll('#searchResults .btn-report, .sr-empty .btn-report');
+  rbs.forEach(b => b.style.display = 'none');
   try {
     const compressed = await compressImage(file, 1200, 0.8);
     const base64 = await blobToBase64(compressed);
@@ -1670,8 +1680,9 @@ document.getElementById('reportPhotoInput').addEventListener('change', async (e)
     if (btn) btn.innerHTML = '&#10003; 已收到！審核後加 5 點';
   } catch (err) {
     if (btn) { btn.disabled = false; btn.innerHTML = '&#9888;&#65039; 上傳失敗，請再試一次'; }
+    rbs.forEach(b => b.style.display = '');
   }
-});
+}));
 
 // ── 評分（純 DB UPDATE，不呼叫 AI）──
 function initRatingStars() {
