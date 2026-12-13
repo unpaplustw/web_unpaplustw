@@ -58,6 +58,7 @@
   .tp-hw-t{font-size:14px;font-weight:800;color:var(--gold);margin:12px 0 6px}
   .tp-hw{list-style:none;display:flex;flex-direction:column;gap:8px}
   .tp-hw li{display:flex;gap:8px;font-size:15px;line-height:1.7;color:var(--text)}
+  .tp-hw li div{white-space:pre-line}   /* 2026-12-13 作業 v5 有分行的題目 */
   .tp-hw li b{flex-shrink:0;width:22px;height:22px;border-radius:50%;background:var(--gold-lt);color:var(--gold);font-size:12px;
               display:flex;align-items:center;justify-content:center;margin-top:3px}
   .tp-tag{display:inline-block;font-size:12px;font-weight:700;color:#fff;background:var(--gold);border-radius:6px;padding:0 6px;margin-left:4px;white-space:nowrap}
@@ -705,7 +706,7 @@ async function loadGoals() {
   let h = '';
   if (takesClass(myTrack)) {   // 30 期起兩組都上課（units.js takesClass）
     const units = new Set();
-    (eng || []).forEach(r => ((SCHEDULE || {})[r.log_date] || []).forEach(u => units.add(u)));
+    (eng || []).forEach(r => ((typeof HW_DUE !== 'undefined' ? HW_DUE : SCHEDULE || {})[r.log_date] || []).forEach(u => units.add(u)));   // 2026-12-13 教練標在交件日
     (hw || []).forEach(r => { if ((r.total || 0) > 0 && (r.done || 0) >= r.total) units.add(r.unit_no); });
     h += bar('📖', '學習進度', units.size, UNITS.length, '教練確認的單元');
   }
@@ -777,7 +778,7 @@ function renderTodayCard() {
       + `</div>`
     : `<div class="today-plan">`
     + `<div class="tp-title">📖 ${+m}/${+dd}（${wd}）今天的課程</div>`
-    + (us.length ? us.map(unitBlock).join('') + `<div class="tp-note">⏰ 22:00 前把作業交到小組群</div>`
+    + (us.length ? us.map(unitBlock).join('') + `<div class="tp-note">⏰ 作業明天跟行動心得一起交到小組群</div>`
                  : `<div class="tp-none">今天沒有排新課，可以補看前面的單元 👇</div>`)
     + `<details class="tp-all"${us.length ? '' : ' open'}><summary>📚 全部 17 單元（補看、複習）▾</summary>${all}</details>`
     + `</div>`;

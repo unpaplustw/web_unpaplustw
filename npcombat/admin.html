@@ -734,7 +734,7 @@ function renderHwMatrix(realStudents, coachById, scope) {
   //   優先序：逐題紀錄 > LINE 標記 > 逾期未做 > 期限內
   // ══════════════════════════════════════════════════════════
   const dayUnits = {};                       // 日期 → 該日單元陣列
-  Object.entries(SCHEDULE || {}).forEach(([d, arr]) => { dayUnits[d] = arr.slice(); });
+  Object.entries(typeof HW_DUE !== 'undefined' ? HW_DUE : SCHEDULE || {}).forEach(([d, arr]) => { dayUnits[d] = arr.slice(); });   // 2026-12-13 作業 v5：交件日
 
   const b = batchRow();
   const actStart0 = actionStartDate();
@@ -1268,7 +1268,7 @@ function showWho(ev, td) {
 let cellEdit = null;
 function openCellEdit(ev, td, sid, ds, scope) {
   ev.stopPropagation();
-  const units = (scope === 'action' || !stuHasHw(students.find(x => x.id === sid) || {})) ? [] : ((SCHEDULE || {})[ds] || []);
+  const units = (scope === 'action' || !stuHasHw(students.find(x => x.id === sid) || {})) ? [] : ((typeof HW_DUE !== 'undefined' ? HW_DUE : SCHEDULE || {})[ds] || []);
   cellEdit = { sid, ds, units };
   let box = document.getElementById('cellPop');
   if (!box) { box = document.createElement('div'); box.id = 'cellPop'; box.className = 'cell-pop'; document.body.appendChild(box); }

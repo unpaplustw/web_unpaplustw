@@ -52,7 +52,7 @@ async function loadCommit(sb, batchId, ids) {
   const engBy = {}; (eg || []).forEach(r => { engBy[r.student_id + '|' + r.log_date] = r; });
   const hwBy = {};  (hw || []).forEach(r => { hwBy[r.student_id + '|' + r.unit_no] = r; });
   const sub = new Set((sm || []).map(r => r.coach_id + '|' + r.log_date));
-  const today = commitDs(new Date()), sched = typeof SCHEDULE !== 'undefined' ? SCHEDULE : {};
+  const today = commitDs(new Date()), sched = typeof HW_DUE !== 'undefined' ? HW_DUE : typeof SCHEDULE !== 'undefined' ? SCHEDULE : {};   // 2026-12-13 作業 v5：缺繳看交件日
   studs.forEach(s => {
     const learn = !track[s.coach_id] || track[s.coach_id] === 'learn',   // 只管週末跳過（29 期學習組）
           hasHw = typeof takesClass === 'function' ? takesClass(track[s.coach_id]) : learn,   // 30 期兩組都有作業（缺繳作業記點）

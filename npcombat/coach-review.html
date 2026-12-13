@@ -756,7 +756,7 @@ https://ppt.cc/fJAcix
             <div class="g-todo-ic">2️⃣</div>
             <div>
               <div class="g-todo-t">告知作業與心得的繳交規則</div>
-              <div class="g-todo-d">學習作業、行動心得請在<b>當天 22:00 前</b>回覆到小組群組。<br>⚠️ <b>教練隔天 05:00 起才能標記、回覆</b>（系統當天鎖住）。</div>
+              <div class="g-todo-d">行動心得請在<b>當天 22:00 前</b>回覆到小組群組；學習作業<b>影片隔天</b>跟行動心得一起交（課前準備 12/21 當天交）。<br>⚠️ <b>教練隔天 05:00 起才能標記、回覆</b>（系統當天鎖住）。</div>
             </div>
           </div>
           <div class="g-todo">
@@ -1582,7 +1582,7 @@ async function loadHwChecks() {
 //   橫軸用日期才涵蓋行動週（行動週沒有單元）：學習週的日期標單元號，行動週標「行動」。
 //   資料仍按單元存進 homework_checks（唯一能講出缺第幾題的來源）。
 // ══════════════════════════════════════════════════════════
-function dayUnitsOf(ds) { return (SCHEDULE || {})[ds] || null; }
+function dayUnitsOf(ds) { return (typeof HW_DUE !== 'undefined' ? HW_DUE : SCHEDULE || {})[ds] || null; }   // 2026-12-13 作業 v5：看交件日（影片隔天），不是上課日
 function respUnitsOf(ds) { return hasHomework() ? dayUnitsOf(ds) : null; }   // 回應一覽表：學習組排課日看作業，其他看心得
 
 // 一覽表內部切「作業／行動」——不加頂層分頁（手機上四個字已經在折行了）
@@ -2531,10 +2531,13 @@ function renderRollcall() {
     return `━━━━━━━━━━\n${head}\n\n${qs}`;
   }).join('\n\n');
 
+  // 2026-12-13 作業 v5：影片今天看、作業明天跟行動心得一起交（課前準備當天交）
+  const _dd = new Date(base); if (d !== PREP_DUE) _dd.setDate(_dd.getDate() + 1);
+  const dueMd = `${_dd.getMonth()+1}/${_dd.getDate()}（${WD_TW[_dd.getDay()]}）`;
   hwBox.textContent =
 `📚 ${md}作業 📚
 
-${units.length === 1 ? '這天 1 個單元' : `這天 ${units.length} 個單元`}，共 ${nQ} 題，請在 ${md}22:00 前回覆在群組裡 👇
+${units.length === 1 ? '這天 1 個單元' : `這天 ${units.length} 個單元`}，共 ${nQ} 題，請在 ${dueMd}22:00 前，跟行動心得一起回覆在群組裡 👇
 
 ${blocks}
 
@@ -2542,7 +2545,7 @@ ${blocks}
 🎦 答案影片裡都有講，認真看完就寫得出來
 ${tip}
 
-⏰ ${md}22:00 前交齊
+⏰ ${dueMd}22:00 前交齊（跟行動心得一起）
 💪 一天一步，我們一起完成`;
 
   // ② 作業接龍
@@ -2557,7 +2560,7 @@ ${tip}
   const roster = studentsLoaded ? activeStudents() : earlyRoster.filter(s => !s.dropped_at);
   if (!roster.length) { rcBox.textContent = '你的小組還沒有學員資料'; return; }
   const names = roster.map((s, i) => `${i+1}.${s.name}`).join('\n');
-  rcBox.textContent = `${base.getMonth()+1}/${base.getDate()}作業完成請打✅\n\n`
+  rcBox.textContent = `${md}作業（${dueMd}交）完成請打✅\n\n`
     + units.map(u => `《${String(u.no).padStart(2,'0')}${u.n}》\n${names}`).join('\n\n');
 }
 
