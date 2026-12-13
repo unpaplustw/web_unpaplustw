@@ -144,6 +144,7 @@
   .pp .nm2 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
   .pp i { font-style: normal; font-size: 12px; font-weight: 700; border-radius: 6px; padding: 0 4px; background: #f1f0ec; color: var(--muted); flex: none }
   .pp i.fang { background: #e8f0fb; color: #3b6aa8 } .pp i.stuck { background: #fdeaea; color: var(--redt) }
+  .pp i.jie { background: #fff1dc; color: #9a5a00 }   /* 2026-12-14 接＝中間斷層、由你接手 */
   .pp .dot { flex: none; font-size: 14px; color: var(--green) } .pp .dot.off { color: #c9c2b2 }
   .pp.gray { color: #b5ae9f; font-weight: 400; cursor: default }
   .legend { font-size: 14px; color: var(--muted); margin-top: 10px; line-height: 1.8 }
@@ -288,7 +289,7 @@
   <!-- 👥 我的組織 -->
   <section id="t-org" hidden>
     <div class="card"><h2>我的組織 <small>點名字看他的計劃表和名單本</small></h2><div class="org-sum" id="org-sum"></div>
-      <p class="legend"><span style="color:var(--green)">●</span> 本週有填　○ 本週還沒填　灰色＝還沒註冊<br>自＝自己推薦延伸　放＝上線放下來　卡 N＝名單本有 N 個名字超過 7 天沒動</p>
+      <p class="legend"><span style="color:var(--green)">●</span> 本週有填　○ 本週還沒填　灰色＝還沒註冊<br>自＝自己推薦延伸　放＝上線放下來　接＝中間斷層聯絡不上、由你接手<br>卡 N＝名單本有 N 個名字超過 7 天沒動</p>
       <div class="org-proxy" id="org-proxy" hidden></div></div>
     <div class="cols" id="org-cols"></div>
     <div id="org-other"></div>
@@ -332,7 +333,7 @@
   const HINT = { '該約': '還沒約到見面', '該邀請': '見到了，要講溝通本或帶去說明會', '等締結': '聽過溝通本或說明會了', '已締結': '' };
   const WD = '日一二三四五六';
   let me = null, plan = null, book = null, day = null, tab = 'plan', busy = false;
-  let target = null, targetName = '', canEdit = true, org = null;   // target＝正在看的夥伴（null＝自己）
+  let target = null, targetName = '', targetNote = '', canEdit = true, org = null;   // target＝正在看的夥伴（null＝自己）
 
   // ── 預覽假資料（#preview）：不用登入、不寫資料 ──
   const today = (() => { const d = new Date(Date.now() + 8 * 3600e3); return d.toISOString().slice(0, 10); })();
@@ -345,6 +346,7 @@
     sp: { status: 'ask', draft: ['以前在銀行上班，每天加班到很晚', '換過兩次工作，收入還是卡住', '朋友林姐找我去聽說明會，一開始很懷疑', '看到這裡的人很真誠', '', '如果你也卡住了，來聽聽看'],
           questions: ['加入前，你在綠佳利看到什麼才決定的？'], answers: [], published: [true, true, true, true, true, true], published_at: '2026-11-19', hero_code: 'y5c4d9' },
     org: [{ name: '張麗玲', side: '左', gen: 1, tag: '放', member: true, member_id: 'm-li', filled: 3, stuck: 0 },
+           { name: '陳阿姨', side: '左', gen: 1, tag: '接', note: '謝老師以下，中間約二三十代聯絡不上', member: true, member_id: 'm-chen', filled: 1, stuck: 0 },
           { name: '尹翔', side: '左', gen: 1, tag: '放', member: false, member_id: null, filled: 0, stuck: 0 },
           { name: '張憶文', side: '左', gen: 2, tag: '自', member: true, member_id: 'm-yi', filled: 0, stuck: 2 },
           { name: '林詩萍', side: '右', gen: 1, tag: '自', member: true, member_id: 'm-lin', filled: 1, stuck: 0 },
@@ -617,15 +619,15 @@
   function applyMode() {
     document.body.classList.toggle('ro', !canEdit);
     // 數字欄一律唯讀（只能按＋／−）；看別人時連＋／−都藏起來（body.ro）
-    $('viewing-txt').textContent = !target ? '' : canEdit ? `✍️ 正在幫 ${targetName} 填` : `👀 正在看 ${targetName} 的資料（只能看）`;
+    $('viewing-txt').textContent = (!target ? '' : canEdit ? `✍️ 正在幫 ${targetName} 填` : `👀 正在看 ${targetName} 的資料（只能看）`) + (target && targetNote ? `｜接手：${targetNote}` : '');
     $('viewing').hidden = !target || tab === 'org';
   }
-  async function viewMember(id, name) {
-    target = id; targetName = name; plan = null; book = null; day = null;
+  async function viewMember(id, name, note) {
+    target = id; targetName = name; targetNote = note || ''; plan = null; book = null; day = null;
     try { await loadPlan(); setTab('plan'); } catch (e) { target = null; fail(e); }
   }
   $('back-me').addEventListener('click', async () => {
-    target = null; targetName = ''; plan = null; book = null; day = null;
+    target = null; targetName = ''; targetNote = ''; plan = null; book = null; day = null;
     try { await loadPlan(); setTab('plan'); } catch (e) { fail(e); }
   });
 
@@ -636,9 +638,10 @@
   function personBtn(p) {
     const b = document.createElement(p.member ? 'button' : 'div');
     b.className = 'pp' + (p.member ? '' : ' gray');
-    if (p.member) { b.type = 'button'; b.addEventListener('click', () => viewMember(p.member_id, p.name)); }
+    if (p.member) { b.type = 'button'; b.addEventListener('click', () => viewMember(p.member_id, p.name, p.note)); }
+    if (p.note) b.title = '接手：' + p.note;
     const nm = document.createElement('span'); nm.className = 'nm2'; nm.textContent = p.name; b.append(nm);
-    const tg = document.createElement('i'); tg.className = p.tag === '放' ? 'fang' : ''; tg.textContent = p.tag; b.append(tg);
+    const tg = document.createElement('i'); tg.className = p.tag === '放' ? 'fang' : p.tag === '接' ? 'jie' : ''; tg.textContent = p.tag; b.append(tg);
     if (p.member) {
       if (p.stuck > 0) { const st = document.createElement('i'); st.className = 'stuck'; st.textContent = '卡 ' + p.stuck; b.append(st); }
       const dot = document.createElement('span'); dot.className = 'dot' + (p.filled > 0 ? '' : ' off'); dot.textContent = p.filled > 0 ? '●' : '○'; b.append(dot);
