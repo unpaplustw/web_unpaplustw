@@ -616,7 +616,7 @@
 
       <!-- 2026-11-06 Randoph：終身行動組本身是高峰，不用引路人 → 選終身組時整欄隱藏、不必填、存空值 -->
       <div class="field" id="coach-field">
-        <label>引路人：帶你來的教練 <span class="req">*</span></label>
+        <label>上線領袖：帶你來的領袖 <span class="req">*</span></label>
         <select id="f-coach">
           <option value="">— 請選擇 —</option>
         </select>
@@ -686,7 +686,7 @@
       <div class="field basic-c">
         <label>姓名 <span class="req">*</span></label>
         <input type="text" id="c-name" placeholder="請輸入真實姓名" maxlength="20">
-        <p class="hint">審核通過後，學員報名時的「引路人」下拉選單將顯示此名稱。</p>
+        <p class="hint">審核通過後，學員報名時的「上線領袖」下拉選單將顯示此名稱。</p>
       </div>
 
       <div class="field basic-c">
@@ -1228,7 +1228,7 @@ async function handleStudentSubmit() {
   // 29 期：各組附加欄位（鐵規則不在報名擋，截止後由教練團確認、調整最終班別——2026-10-22 Randoph）
   if (track === 'lifetime' && !lifeRank) errors.push('請選擇你已達成的是高峰，還是終身成就以上');
   if (!agreed) errors.push('請勾選同意退班規則');
-  if (!coachId && track !== 'lifetime') errors.push('請選擇引路人（帶你來的教練）');   // 終身組（高峰）不用引路人
+  if (!coachId && track !== 'lifetime') errors.push('請選擇上線領袖（帶你來的領袖）');   // 終身組（高峰）不用引路人
   const transferClean = transfer.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
   if (!/^[0-9]{5}$/.test(transferClean)) errors.push('匯款帳號後 5 碼必須是 5 位數字');
 
