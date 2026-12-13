@@ -195,19 +195,26 @@ async function go(k){
 function renderMembers(){
   const pane = document.getElementById('pane');
   const kw = q.trim();
-  const list = kw ? rows.filter(m => [m.name, m.code, m.phone, m.tenant, m.peak_leader, m.sponsor_name, m.sponsor_code].some(x => String(x || '').includes(kw))) : rows;
+  const list = kw ? rows.filter(m => [m.name, m.code, m.phone, m.tenant, m.peak_leader, m.sponsor_name, m.sponsor_code, m.cfc].some(x => String(x || '').includes(kw))) : rows;
   const tip = cur === 'pending'
-    ? '<div class="note">待審＝填了會員編號、還沒通過的人。<b>通過後的等級看他選的負責高峰領袖</b>：A Plus 五組 CFC 底下的領袖 → VVIP；合作領袖或「不在名單上」→ VIP（判錯了到「已通過」用下拉改）。通過後學院會直接打開。<br>OA 管理員目前可以「退回」；「第一段確認」的按鈕下一步加上。</div>' : '';
+    ? '<div class="note">待審＝填了會員編號、還沒通過的人。<b>新表（2026-12-13 起）</b>：系統在他填的「最近的高峰或成就」底下找推薦人姓名，剛好一位＝<b>自動接上</b>；找不到或同名多位＝先掛在最近那位底下、<b>待確認</b>（族譜分頁再補推薦人）。等級照那條線往上：A Plus 核心 → VVIP；途中碰到合作團隊或接不到 → VIP（判錯了到「已通過」用下拉改）。舊表的申請照負責高峰判。<br>OA 管理員目前可以「退回」；「第一段確認」的按鈕下一步加上。</div>' : '';
   pane.innerHTML = tip + `<input class="search" placeholder="搜尋姓名、編號、高峰領袖、推薦人、團隊" value="${esc(q)}" oninput="q=this.value;renderMembers()">`
     + (list.length ? list.map(card).join('') : '<div class="empty">沒有資料</div>');
 }
 function lvTag(l){ return `<span class="lv ${l===0?'lv0':l===1?'lv1':l===2?'lv2':'lvx'}">${l===0?'訪客':l===1?'VIP':l===2?'VVIP':'等級'+l}</span>`; }
 const LV_SHORT = (l) => (l === 2 ? 'VVIP' : 'VIP'); // 2026-11-19：通過後等級由負責高峰領袖決定（DB peak_level_of）
 // 註冊表填的資料（2026-11-12）：負責高峰領袖、推薦人；待審的再多列生日性別，並跟族譜裡同編號的那一筆比對
+// 交叉比對結果（2026-12-13，DB reg_match）：自動接上／待確認／接不到
+function matchLine(x){
+  if(x.status === 'auto') return `<span style="color:var(--green);font-weight:800">✓ 自動接上</span>　推薦人＝${esc(x.sponsor_found)}（${esc(x.sponsor_code)}）`;
+  if(x.status === 'confirm') return `<span style="color:#b26a00;font-weight:800">待確認</span>　推薦人對不到，通過後先掛在 ${esc(x.near_name)}（${esc(x.near_code)}）底下${x.near_found ? '' : '（最近那位找不到，先用 CFC）'}`;
+  return `<span style="color:var(--red);font-weight:800">接不到</span>　CFC 與最近的高峰都不在族譜，通過後族譜只記推薦人姓名`;
+}
 function regLines(m){
   const out = [];
   const sp = [m.sponsor_name, m.sponsor_code].filter(Boolean).map(esc).join(' ');
-  if(m.peak_leader || sp) out.push(`負責高峰：${m.peak_leader ? esc(m.peak_leader) : '<span style="color:var(--red)">未填</span>'} · 推薦人：${sp || '未填'}`);
+  if(m.cfc) out.push(`CFC：${esc(m.cfc)} · 最近的高峰或成就：${esc(m.peak_leader || '-')} · 推薦人：${sp || '未填'}`);
+  else if(m.peak_leader || sp) out.push(`負責高峰：${m.peak_leader ? esc(m.peak_leader) : '<span style="color:var(--red)">未填</span>'} · 推薦人：${sp || '未填'}`);
   const pending = m.level === 0 && m.code && !m.rejected_at;
   if(pending && (m.birthday || m.gender)) out.push(`生日 ${esc(m.birthday || '-')} · ${m.gender === 'male' ? '男' : m.gender === 'female' ? '女' : '-'}`);
   const L = m.lin, diff = [];
@@ -217,6 +224,7 @@ function regLines(m){
     if(L.sponsor_name && m.sponsor_name && L.sponsor_name !== m.sponsor_name) diff.push(`推薦人 ${esc(L.sponsor_name)}`);
   }
   if(diff.length) out.push(`<span style="color:var(--red);font-weight:800">與族譜不一致</span>　族譜登記的是：${diff.join('、')}`);
+  if(pending && m.match) out.push(matchLine(m.match));
   return out.map(t => `<div class="m-meta">${t}</div>`).join('');
 }
 function card(m){
@@ -234,7 +242,8 @@ function card(m){
 }
 async function approve(id, btn){
   const m = rows.find(x => x.id === id);
-  if(!confirm(`確認通過「${m?.name || ''}」？\n負責高峰：${m?.peak_leader || '（沒填）'}\n通過後成為 ${LV_SHORT(m?.approve_level)}${m?.approve_level === 2 ? '（自己團隊）' : '（綠佳利會員）'}，並加 50 點。`)) return;
+  const where = m?.match ? (m.match.status === 'auto' ? `接在推薦人 ${m.match.sponsor_found} 底下` : m.match.status === 'confirm' ? `先掛在 ${m.match.near_name} 底下（待確認）` : '族譜接不到') : `負責高峰：${m?.peak_leader || '（沒填）'}`;
+  if(!confirm(`確認通過「${m?.name || ''}」？\n${where}\n通過後成為 ${LV_SHORT(m?.approve_level)}${m?.approve_level === 2 ? '（自己團隊）' : '（綠佳利會員）'}，並加 50 點。`)) return;
   btn.disabled = true;
   const d = await gate('admin_approve', {p_member_id: id});
   if(!d.ok){ toast(d.error === 'forbidden' ? '你沒有通過的權限' : '通過失敗'); btn.disabled = false; return; }
@@ -391,7 +400,7 @@ function renderLineage(){
   const list = kw ? lin.filter(r => [r.code, r.name, r.sponsor_code, r.sponsor_name].some(x => String(x || '').includes(kw))) : lin;
   const chip = (k, t) => `<div class="tab ${linFilter === k ? 'on' : ''}" onclick="linFilter='${k}';linEdit=null;loadLineage()">${t}</div>`;
   pane.innerHTML = `
-    <div class="note">每個人都要有<b>會員編號、姓名、推薦人編號、推薦人姓名</b>才追得到。高峰標了「所屬核心」，他底下沿推薦線的人就會算進那個核心（之後通過時自動給 VVIP）。</div>
+    <div class="note">每個人都要有<b>會員編號、姓名、推薦人編號、推薦人姓名</b>才追得到。高峰標了「所屬核心」，他底下沿推薦線的人就會算進那個核心（之後通過時自動給 VVIP）。標「待確認」＝註冊時推薦人對不到、先掛在最近的高峰底下的人，在「資料不全」最上面。</div>
     <div class="tabs">${chip('peaks', '高峰／CFC')}${chip('incomplete', '資料不全')}${chip('all', '全部')}</div>
     <input class="search" placeholder="搜尋編號、姓名、推薦人" value="${esc(linQ)}" oninput="linQ=this.value;renderLineage()">
     <button class="btn sec" style="width:100%;margin-bottom:10px" onclick="linEdit='__new';renderLineage()">➕ 新增一個人</button>
@@ -401,8 +410,9 @@ function renderLineage(){
 function linCard(r){
   const miss = v => v ? esc(v) : '<span style="color:var(--red)">缺</span>';
   return `<div class="card">
-    <div class="m-name">${miss(r.name)} <span class="hint">${esc(r.code)}</span> ${r.rank ? `<span class="lv lvx">${esc(r.rank)}</span>` : ''} ${r.in_hub ? '<span class="lv lv1">會員中心</span>' : ''}</div>
+    <div class="m-name">${miss(r.name)} <span class="hint">${esc(r.code)}</span> ${r.rank ? `<span class="lv lvx">${esc(r.rank)}</span>` : ''} ${r.in_hub ? '<span class="lv lv1">會員中心</span>' : ''}${r.confirm_pending ? ' <span class="lv lvc">待確認</span>' : ''}</div>
     <div class="m-meta">推薦人：${miss(r.sponsor_name)} <span class="hint">${r.sponsor_code ? esc(r.sponsor_code) : '<span style="color:var(--red)">編號缺</span>'}</span></div>
+    ${r.confirm_pending ? `<div class="m-meta" style="color:#b26a00">註冊時推薦人對不到，先掛在 ${esc(r.receiver_code || '-')} 底下。補上推薦人編號存檔就解除。</div>` : ''}
     <div class="m-meta" style="margin-top:6px">${chainText(r)}</div>
     <div class="acts"><button class="btn sec" onclick="linEdit='${esc(r.code)}';renderLineage()">修改</button></div>
   </div>`;
@@ -520,6 +530,8 @@ async function hnRevoke(id){
 function previewInit(){
   const T = [{id:'t1', name:'敬豪團隊', handle:'@809lipop'}, {id:'t2', name:'魷魚團隊', handle:'@453ajvfv'}];
   const M = [
+    {id:'m9', name:'陳美華', code:'2712346', level:0, approve_level:2, tenant:null, joined_at:'2026-12-13', applied_at:'2026-12-13', birthday:'1965-04-02', gender:'female', cfc:'林甘霖、楊牧潔', peak_leader:'張憶文', sponsor_name:'蔡文賓', match:{status:'auto', sponsor_code:'2758223', sponsor_found:'蔡文賓', near_code:'2758221', near_name:'張憶文', near_found:true, level:2}, can_approve:true, can_reject:true, can_set_level:true},
+    {id:'m8', name:'林大同', code:'2712347', level:0, approve_level:2, tenant:null, joined_at:'2026-12-13', applied_at:'2026-12-13', birthday:'1960-08-08', gender:'male', cfc:'林甘霖、楊牧潔', peak_leader:'張憶文', sponsor_name:'王不知', match:{status:'confirm', sponsor_code:null, sponsor_found:null, near_code:'2758221', near_name:'張憶文', near_found:true, level:2}, can_approve:true, can_reject:true, can_set_level:true},
     {id:'m1', name:'王小明', code:'2712345', level:0, approve_level:2, tenant:'敬豪團隊', joined_at:'2026-11-05', applied_at:'2026-11-12', birthday:'1968-03-09', gender:'male', peak_leader:'游育杰', sponsor_code:'2675630', sponsor_name:'游育杰', lin:{name:'王小明', sponsor_code:'2675630', sponsor_name:'游育杰'}, can_approve:true, can_reject:true, can_set_level:true},
     {id:'m2', name:'Chan Mei Ling', code:'2712345B', level:0, approve_level:1, tenant:null, joined_at:'2026-11-07', applied_at:'2026-11-12', birthday:'1970-12-25', gender:'female', coop_pending:true, peak_leader:'陳大文', sponsor_code:'2600001', sponsor_name:'林珊合', can_approve:true, can_reject:true, can_set_level:true},
     {id:'m6', name:'李阿華', code:'2700009', level:0, approve_level:2, tenant:'魷魚團隊', joined_at:'2026-11-08', applied_at:'2026-11-11', birthday:'1962-05-01', gender:'female', peak_leader:'黃舜心', sponsor_code:'2675630', sponsor_name:'游育杰', lin:{name:'李阿花', sponsor_code:'2600001', sponsor_name:'林珊合'}, can_approve:true, can_reject:true, can_set_level:true},

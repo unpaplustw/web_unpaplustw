@@ -5,7 +5,7 @@
 //
 // 網址參數：?member=1＝一進來就打開自己的卡（官方帳號「開通會員」「會員卡」從舊會員中心轉過來用）；?oa=@團隊＝記來源官方帳號
 // 預覽（不用登入、不寫資料）：網址加 #preview-member=none｜0｜pending｜rejected｜1｜2（VVIP）
-//   none＝後台沒有這個人　0＝有列但沒申請過　1111111＝預覽裡「已有人登記」的編號　2675630＝預覽裡查得到的推薦人
+//   none＝後台沒有這個人　0＝有列但沒申請過　1111111＝預覽裡「已有人登記」的編號　2712399＝預覽裡族譜登記成「陳大華」的編號（測提醒）
 import { MEMBER } from './data.js';
 
 const GATE = 'https://nsgqsopqlkhayuefdout.supabase.co/functions/v1/member-gate';
@@ -17,17 +17,18 @@ const MSG = {
   name_not_zh: '姓名請用中文填寫（不能有英文字母或數字）',
   bad_birthday: '請選生日',
   bad_gender: '請選性別',
-  bad_peak: '請選負責你的高峰領袖',
-  bad_sponsor: '推薦人編號是 7 位數字，不確定可以先空著',
+  bad_cfc: '請選你的 CFC',
+  bad_peak: '請選或填離你最近的高峰或成就',
+  bad_sponsor_name: '請填推薦人的姓名',
 };
 // 等級名稱（2026-11-17 Randoph 定）：level 0＝訪客、1＝VIP（綠佳利會員，其他團隊）、2＝VVIP（自己團隊 A Plus）。數字照舊，只改叫法
 const LV_LABEL = (lv) => (lv >= 2 ? 'VVIP' : lv >= 1 ? 'VIP' : '訪客');
 const PREVIEW = {
   none: null,
   0: { name: 'LINE 暱稱', level: 0, ai_credits: 30, status: 'visitor' },
-  pending: { name: '王小明', level: 0, ai_credits: 30, status: 'pending', code: '2712345', peak_leader: '游育杰' },
+  pending: { name: '王小明', level: 0, ai_credits: 30, status: 'pending', code: '2712345', cfc: '林甘霖、楊牧潔', peak_leader: '游育杰', sponsor_name: '游育杰' },
   rejected: { name: '王小明', level: 0, ai_credits: 30, status: 'rejected', code: '2712345', birthday: '1968-03-09', gender: 'male',
-    peak_leader: '游育杰', sponsor_code: '2675630', sponsor_name: '游育杰' },
+    cfc: '林甘霖、楊牧潔', peak_leader: '游育杰', sponsor_name: '游育杰' },
   1: { name: '預覽會員', level: 1, ai_credits: 80, status: 'member', code: '2712345' },
   2: { name: '預覽會員', level: 2, ai_credits: 80, status: 'member', code: '2712345' },
 };
@@ -44,7 +45,7 @@ export function initMember({ openCard, el }) {
   btn.hidden = false;
 
   let lineUserId = null, profile = null, member = undefined; // undefined＝還沒查；null＝後台沒有這個人
-  let peaksReq = null;                                       // 負責高峰領袖下拉（查過就留著；同時只查一次）
+  let peaksReq = null;                                       // CFC 各組＋各組領袖（查過就留著；同時只查一次）
   let regForm = null;                                        // 正在填的註冊表：關掉再開、連按兩下都是同一張，打過的字不會不見
   let mockMember = preview ? PREVIEW[preview] : null;
 
@@ -57,12 +58,12 @@ export function initMember({ openCard, el }) {
   function mock(body) {
     if (body.action === 'me') return { ok: true, member: mockMember };
     const a = body.args || {};
-    if (body.fn === 'reg_options') return { ok: true, data: { peaks: ['林姍玥', '游育杰', '黃舜心'] } };
-    if (body.fn === 'reg_sponsor') return { ok: true, data: { name: a.p_code === '2675630' ? '游育杰' : null } };
-    if (body.fn === 'register_member') {
+    if (body.fn === 'reg_options') return { ok: true, data: { cfcs: [{ label: '林甘霖、楊牧潔', leaders: ['張憶文', '林甘霖', '楊牧潔', '游育杰'] }, { label: '楊敬豪、林珊合', leaders: ['林珊合', '楊敬豪'] }] } };
+    if (body.fn === 'reg_sponsor') return { ok: true, data: { name: { 2675630: '游育杰', 2712399: '陳大華' }[a.p_code] || null } };
+    if (body.fn === 'register_member2') {
       if (a.p_code === '1111111' && !a.p_coop) return { ok: true, data: { ok: false, error: 'code_taken' } };
       mockMember = { name: a.p_name, level: 0, ai_credits: 30, status: 'pending', code: a.p_code + (a.p_coop ? 'B' : ''),
-        peak_leader: a.p_peak, sponsor_name: a.p_sponsor_name, coop_pending: Boolean(a.p_coop) };
+        cfc: a.p_cfc, peak_leader: a.p_peak, sponsor_name: a.p_sponsor_name, coop_pending: Boolean(a.p_coop) };
       return { ok: true, data: { ok: true, coop: Boolean(a.p_coop) } };
     }
     return { ok: false };
@@ -85,8 +86,8 @@ export function initMember({ openCard, el }) {
   }
   function loadPeaks() {
     if (!peaksReq) {
-      peaksReq = gate({ action: 'register', fn: 'reg_options' }).then((d) => d.data?.peaks || [])
-        .catch(() => { peaksReq = null; return null; });   // 沒載到：這張表讓他自己填高峰
+      peaksReq = gate({ action: 'register', fn: 'reg_options' }).then((d) => d.data?.cfcs || [])
+        .catch(() => { peaksReq = null; return null; });   // 沒載到：CFC 與最近的高峰都讓他自己填
     }
     return peaksReq;
   }
@@ -140,7 +141,9 @@ export function initMember({ openCard, el }) {
     const dl = el('dl', 'port');
     dl.append(el('dt', '', '會員編號'), el('dd', '', String(member.code || '').slice(0, 7)),
       el('dt', '', '姓名'), el('dd', '', member.name || ''),
-      el('dt', '', '負責高峰領袖'), el('dd', '', member.peak_leader || ''));
+      el('dt', '', 'CFC'), el('dd', '', member.cfc || ''),
+      el('dt', '', '最近的高峰或成就'), el('dd', '', member.peak_leader || ''),
+      el('dt', '', '推薦人'), el('dd', '', member.sponsor_name || ''));
     wrap.append(dl);
     if (member.coop_pending) wrap.append(el('p', 'note', '共同經營・待確認'));
     if (canLogout()) { const row = el('div', 'card-buttons reg-actions'); row.append(logoutButton()); wrap.append(row); }
@@ -197,48 +200,66 @@ export function initMember({ openCard, el }) {
       chips.append(b); return b;
     });
 
-    // 負責高峰領袖：名單＋「不在名單上」自己填；名單載不到就直接自己填
-    const fPeakOther = input('reg-peak-other', { maxLength: 40, placeholder: '高峰領袖的姓名' });
-    let fPeak = null;
-    const peakBox = el('div', 'reg-stack');
-    if (peaks && peaks.length) {
-      fPeak = select('reg-peak', '請選擇', [...peaks.map((n) => [n, n]), [OTHER, '不在名單上（自己填）']]);
-      const showOther = () => { fPeakOther.hidden = fPeak.value !== OTHER; };
-      fPeak.addEventListener('change', () => { showOther(); if (fPeak.value === OTHER) fPeakOther.focus(); });
-      if (old.peak_leader) { fPeak.value = peaks.includes(old.peak_leader) ? old.peak_leader : OTHER; if (fPeak.value === OTHER) fPeakOther.value = old.peak_leader; }
-      showOther();
+    // 2026-12-13 改（Randoph）：選 CFC → 推薦人姓名 → 離你最近的高峰或成就；不問推薦人編號，後台用姓名＋最近那位交叉比對接族譜
+    const cfcs = peaks || [];
+    const fCfcOther = input('reg-cfc-other', { maxLength: 40, placeholder: '你的 CFC 姓名' });
+    const fPeakOther = input('reg-peak-other', { maxLength: 40, placeholder: '高峰或成就的姓名' });
+    let fCfc = null, fPeak = null;
+    const cfcBox = el('div', 'reg-stack'), peakBox = el('div', 'reg-stack');
+    const leadersOf = () => (cfcs.find((c) => c.label === fCfc?.value)?.leaders || []);
+    function fillPeaks(keep) {
+      const list = leadersOf();
+      peakBox.replaceChildren();
+      if (!list.length) { fPeak = null; fPeakOther.hidden = false; if (keep) fPeakOther.value = keep; peakBox.append(fPeakOther); return; }
+      fPeak = select('reg-peak', '請選擇', [...list.map((n) => [n, n]), [OTHER, '不在名單上（自己填）']]);
+      fPeak.addEventListener('change', () => { fPeakOther.hidden = fPeak.value !== OTHER; if (fPeak.value === OTHER) fPeakOther.focus(); });
+      if (keep) { fPeak.value = list.includes(keep) ? keep : OTHER; if (fPeak.value === OTHER) fPeakOther.value = keep; }
+      fPeakOther.hidden = fPeak.value !== OTHER;
       peakBox.append(fPeak, fPeakOther);
-    } else {
-      fPeakOther.value = old.peak_leader || '';
-      peakBox.append(fPeakOther);
     }
-    const pField = field('負責高峰領袖', true, peakBox, '不確定的話，問介紹你的人是哪一位高峰在帶');
-    pField.querySelector('.reg-label').htmlFor = fPeak ? 'reg-peak' : 'reg-peak-other';
-
-    // 推薦人（選填）：編號填滿 7 碼就查族譜，查得到帶出姓名
-    const more = el('details', 'reg-more');
-    const sum = el('summary', '', '推薦人'); sum.append(el('span', 'reg-tag reg-opt', '選填'), el('span', 'reg-hint', '知道的話填一下，審核會快很多'));
-    const fSc = input('reg-sc', { inputMode: 'numeric', maxLength: 8, placeholder: '7 位數字', autocomplete: 'off', value: old.sponsor_code || '' });
+    if (cfcs.length) {
+      fCfc = select('reg-cfc', '請選擇', [...cfcs.map((c) => [c.label, c.label]), [OTHER, '其他團隊（自己填）']]);
+      fCfc.addEventListener('change', () => {
+        fCfcOther.hidden = fCfc.value !== OTHER; if (fCfc.value === OTHER) fCfcOther.focus();
+        fillPeaks(fPeak && fPeak.value && fPeak.value !== OTHER ? fPeak.value : fPeakOther.value.trim());
+      });
+      if (old.cfc) { fCfc.value = cfcs.some((c) => c.label === old.cfc) ? old.cfc : OTHER; if (fCfc.value === OTHER) fCfcOther.value = old.cfc; }
+      fCfcOther.hidden = fCfc.value !== OTHER;
+      cfcBox.append(fCfc, fCfcOther);
+    } else {
+      fCfcOther.value = old.cfc || '';
+      cfcBox.append(fCfcOther);
+    }
+    fillPeaks(old.peak_leader || '');
+    const cField = field('您的 CFC', true, cfcBox, '不確定的話，問介紹你的人');
+    cField.querySelector('.reg-label').htmlFor = fCfc ? 'reg-cfc' : 'reg-cfc-other';
     const fSn = input('reg-sn', { maxLength: 40, placeholder: '推薦人的姓名', autocomplete: 'off', value: old.sponsor_name || '' });
-    const scMsg = el('p', 'reg-hint'); scMsg.hidden = true; scMsg.setAttribute('aria-live', 'polite');
-    const scField = field('推薦人編號', false, fSc); scField.append(scMsg);
-    more.append(sum, scField, field('推薦人姓名', false, fSn));
-    if (old.sponsor_code || old.sponsor_name) more.open = true;
-    let asked = '', autoName = '';
-    fSc.addEventListener('input', async () => {
-      const code = fSc.value.trim().toUpperCase();
-      if (!/^\d{7}[A-Z]?$/.test(code)) { scMsg.hidden = true; asked = ''; return; }
-      if (code === asked) return;
-      asked = code;
-      try {
-        const name = (await gate({ action: 'register', fn: 'reg_sponsor', args: { p_code: code } })).data?.name;
-        if (asked !== code) return;                                   // 查的時候他又改了
-        scMsg.textContent = name ? `✓ 找到：${name}　是這位嗎？` : '系統裡還沒有這個人，請在下面填推薦人姓名';
-        scMsg.hidden = false;
-        if (!fSn.value.trim() || fSn.value === autoName) { fSn.value = name || ''; autoName = name || ''; }   // 自己打的姓名不蓋；上次自動帶的要跟著換
-      } catch { scMsg.hidden = true; }
-    });
+    const sField = field('推薦人姓名', true, fSn, '介紹你加入的人，填姓名就好');
+    const pField = field('離你最近的高峰或成就', true, peakBox, '往上數，第一位是高峰或成就的人；推薦人自己就是的話選他');
+    pField.querySelector('.reg-label').htmlFor = 'reg-peak';
 
+    // 自己的編號：族譜已有這個編號、名字卻不一樣 → 當場提醒（2026-12-13，防打錯編號）
+    const codeMsg = el('p', 'reg-hint reg-warn'); codeMsg.hidden = true; codeMsg.setAttribute('aria-live', 'polite');
+    let codeAsked = '', codeName = null;
+    function showCodeMsg() {
+      const nm = fName.value.trim();
+      codeMsg.hidden = !(codeName && nm && codeName !== nm);
+      if (!codeMsg.hidden) codeMsg.textContent = `⚠️ 系統裡這個編號登記的是「${codeName}」，請確認編號沒有打錯`;
+    }
+    async function checkCode() {
+      const code = fCode.value.trim();
+      if (!/^\d{7}$/.test(code)) { codeName = null; codeAsked = ''; showCodeMsg(); return; }
+      if (code === codeAsked) { showCodeMsg(); return; }
+      codeAsked = code;
+      try {
+        const nm = (await gate({ action: 'register', fn: 'reg_sponsor', args: { p_code: code } })).data?.name || null;
+        if (codeAsked !== code) return;
+        codeName = nm; showCodeMsg();
+      } catch { codeName = null; showCodeMsg(); }
+    }
+    fCode.addEventListener('input', checkCode);
+    fName.addEventListener('input', showCodeMsg);
+    if (old.code) checkCode();
     // 錯誤訊息、共同經營詢問、按鈕
     const err = el('p', 'reg-err'); err.hidden = true; err.setAttribute('role', 'alert');
     const coopBox = el('div', 'reg-coop'); coopBox.hidden = true;
@@ -251,7 +272,8 @@ export function initMember({ openCard, el }) {
     const actions = el('div', 'card-buttons reg-actions'); actions.append(send, skip);
     if (canLogout()) actions.append(logoutButton());
 
-    form.append(field('會員編號', true, fCode), field('姓名', true, fName), bField, field('性別', true, chips), pField, more, err, coopBox, actions);
+    const codeField = field('會員編號', true, fCode); codeField.append(codeMsg);
+    form.append(codeField, field('姓名', true, fName), bField, field('性別', true, chips), cField, sField, pField, err, coopBox, actions);
 
     const fail = (text, focus) => { err.textContent = text; err.hidden = false; (focus || err).scrollIntoView({ block: 'center' }); focus?.focus({ preventScroll: true }); };
     async function submit(coop) {
@@ -264,18 +286,20 @@ export function initMember({ openCard, el }) {
       const day = new Date(y, mo - 1, d);
       if (!y || !mo || !d || day.getMonth() !== mo - 1 || day > new Date()) return fail(MSG.bad_birthday, !y ? fY : !mo ? fM : fD);
       if (!gender) return fail(MSG.bad_gender, gBtn[0]);
+      let cfc = fCfc ? fCfc.value : OTHER;
+      if (!cfc) return fail(MSG.bad_cfc, fCfc);
+      if (cfc === OTHER) { cfc = fCfcOther.value.trim(); if (!cfc) return fail('請填你的 CFC 姓名', fCfcOther); }
+      const sn = fSn.value.trim();
+      if (!sn) return fail(MSG.bad_sponsor_name, fSn);
       let peak = fPeak ? fPeak.value : OTHER;
       if (!peak) return fail(MSG.bad_peak, fPeak);
-      if (peak === OTHER) { peak = fPeakOther.value.trim(); if (!peak) return fail('請填高峰領袖的姓名', fPeakOther); }
-      const sc = fSc.value.trim().toUpperCase();
-      if (sc && !/^\d{7}[A-Z]?$/.test(sc)) { more.open = true; return fail(MSG.bad_sponsor, fSc); }
-      if (sc && sc.slice(0, 7) === code) { more.open = true; return fail('推薦人編號不能跟自己的會員編號一樣', fSc); }
+      if (peak === OTHER) { peak = fPeakOther.value.trim(); if (!peak) return fail('請填高峰或成就的姓名', fPeakOther); }
 
       send.disabled = coopYes.disabled = true; send.textContent = '送出中…';
       try {
-        const r = (await gate({ action: 'register', fn: 'register_member', args: {
-          p_code: code, p_name: name, p_birthday: `${y}-${pad(mo)}-${pad(d)}`, p_gender: gender, p_peak: peak,
-          p_sponsor_code: sc || null, p_sponsor_name: fSn.value.trim() || null, p_coop: Boolean(coop), p_oa: param('oa'),
+        const r = (await gate({ action: 'register', fn: 'register_member2', args: {
+          p_code: code, p_name: name, p_birthday: `${y}-${pad(mo)}-${pad(d)}`, p_gender: gender, p_cfc: cfc, p_peak: peak,
+          p_sponsor_name: sn, p_coop: Boolean(coop), p_oa: param('oa'),
         } })).data || {};
         if (r.ok || r.error === 'pending' || r.error === 'already_member') {   // 送出成功（或其實早就送過）→ 換成最新的卡
           regForm = null;

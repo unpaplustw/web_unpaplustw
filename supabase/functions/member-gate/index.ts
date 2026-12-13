@@ -7,7 +7,7 @@
 //   academy  → 環球致富學院的 9 支函式（白名單），身分欄一律換成驗證過的 userId，前端傳的不算
 //              （2026-11-10 起學院不單獨上鎖：VIP1 以上直接進，沒有申請、審核、特批、停權）
 //   admin    → 會員中心後台的 9 支函式（白名單，同上）；能不能做由 DB 授權表 admin_grants 判斷
-//   register → 首頁註冊表的 3 支函式（白名單，同上）；頭像由這裡用 LINE 驗過的帶入，前端傳的不算
+//   register → 首頁註冊表的 4 支函式（白名單，同上）；頭像由這裡用 LINE 驗過的帶入，前端傳的不算
 //   sutra    → 藏經閣的 1 支函式（白名單，同上）；內容放 DB 的 sutra_items，網頁原始碼裡沒有
 //   zone     → 會員專區（/members/，2026-11-21）的函式（白名單，同上）：月計劃表三格、本月目標、名單本、我的組織；
 //              誰能看／改由 DB 判斷（本人、族譜上線看、代填授權改），這裡只負責「你是誰」
@@ -51,10 +51,13 @@ const ADMIN: Record<string, Spec> = {
 };
 // 首頁註冊（2026-11-12）：登入後後台查不到、或還沒申請過 → 首頁直接填表；不用先加團隊 OA
 const REGISTER: Record<string, Spec> = {
-  reg_options:     { id: 'p_line_user_id', args: [] },                 // 負責高峰領袖下拉（族譜位階＝高峰）
+  reg_options:     { id: 'p_line_user_id', args: [] },                 // CFC 各組＋各組領袖下拉（2026-12-13 起）
   reg_sponsor:     { id: 'p_line_user_id', args: ['p_code'] },         // 推薦人編號 → 族譜姓名
   register_member: { id: 'p_line_user_id', pic: 'p_picture_url',
                      args: ['p_code', 'p_name', 'p_birthday', 'p_gender', 'p_peak', 'p_sponsor_code', 'p_sponsor_name', 'p_coop', 'p_oa'] },
+  // 2026-12-13 新註冊表：選 CFC＋最近的高峰或成就（p_peak）＋推薦人姓名，不問推薦人編號；後台交叉比對接族譜
+  register_member2: { id: 'p_line_user_id', pic: 'p_picture_url',
+                     args: ['p_code', 'p_name', 'p_birthday', 'p_gender', 'p_cfc', 'p_peak', 'p_sponsor_name', 'p_coop', 'p_oa'] },
 };
 // 藏經閣（/sutra/，2026-11-12）：心法內容只給 VIP1 以上；能不能看由 DB 的 get_sutra() 判斷（跟學院同一條規則）
 const SUTRA: Record<string, Spec> = {
@@ -120,7 +123,7 @@ Deno.serve(async (req) => {
       const member = data && data.id ? {
         name: data.name, level: data.level ?? 0, ai_credits: data.ai_credits ?? 0, status: data.status,
         code: data.code, birthday: data.birthday, gender: data.gender, peak_leader: data.peak_leader,
-        sponsor_code: data.sponsor_code, sponsor_name: data.sponsor_name, coop_pending: data.coop_pending,
+        sponsor_code: data.sponsor_code, sponsor_name: data.sponsor_name, coop_pending: data.coop_pending, cfc: data.cfc,
       } : null;
       return json(req, { ok: true, profile: { displayName: who.displayName, pictureUrl: who.pictureUrl }, member });
     }
