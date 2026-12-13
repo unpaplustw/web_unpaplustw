@@ -871,7 +871,7 @@ function renderHwMatrix(realStudents, coachById, scope) {
     <th class="nm nm1">學員</th>`;
   days.forEach(ds => {
     const us = dayUnits[ds];
-    const tag = us ? 'U' + us.join('·') : '心得';   // 排課日：學習組看作業、行動三組照樣看心得
+    const tag = us ? us.map(n => (UNITS.find(x => x.no === n) || {}).s || n).join('·') : '心得';   // 排課日：學習組看作業、行動三組照樣看心得
     h += `<th title="${ds}（週${wd(ds)}）· ${tag}">${
       ds.slice(5).replace('-', '/')}<br><span class="hwm-u">${tag}</span></th>`;
   });
@@ -1032,7 +1032,7 @@ function drawStuPage(el) {
     if (f && f <= yest) { const has = logDays[s.id] || new Set();
       for (let d = new Date(f + 'T00:00:00'); localDateStr(d) <= yest; d.setDate(d.getDate() + 1)) { const ds = localDateStr(d), on = has.has(ds); two.push({ col: on ? '#e9c46a' : OFF, t: `${ds.slice(5).replace('-', '/')}｜${on ? '有填行動回報' : '沒填'}`, ok: on }); } }
     else if (g.hasCourse) { ico = '📚'; two = taught.map(u => { const r = hwBy[s.id + '|' + u], full = r && r.total > 0 && r.done >= r.total, part = r && r.done > 0;
-      return { col: full ? '#3b82f6' : part ? '#e0a020' : OFF, t: `第 ${u} 單元｜${full ? '全繳' : part ? `${r.done}/${r.total}` : '還沒檢核到'}`, ok: !!full }; }); }
+      return { col: full ? '#3b82f6' : part ? '#e0a020' : OFF, t: `${(UNITS.find(x => x.no === u) || {}).n || u}｜${full ? '全繳' : part ? `${r.done}/${r.total}` : '還沒檢核到'}`, ok: !!full }; }); }
     const hl = hand.filter(k => k.ok).length, tl = two.filter(k => k.ok).length, parts = [hand.length ? hl / hand.length : null, two.length ? tl / two.length : null].filter(v => v != null);
     return { g, s, c, hand, hl, two, tl, ico, pts: ptsBy[s.id] || 0, energy: parts.length ? parts.reduce((a, v) => a + v, 0) / parts.length : 1 };
   }));

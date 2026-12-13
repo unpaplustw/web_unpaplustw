@@ -1892,7 +1892,7 @@ function renderHw() {
                title="${ds}（週${wd(ds)}）${st.soft ? '｜組員頁已標已交（還沒逐題檢核）' : ''}${mk ? '｜補交' : ''}${dateClosed(ds) ? '｜已結案，改動記為補交' : ''}">${mk ? '補' : st.label}</td>`;
       if (st.k !== 'full') {
         const us = respUnitsOf(ds);
-        const tag = us ? 'U' + us.join('·') : ds.slice(5).replace('-', '/') + ' 行動心得';
+        const tag = us ? us.map(n => (UNITS.find(x => x.no === n) || {}).s || n).join('·') : ds.slice(5).replace('-', '/') + ' 行動心得';
         if (st.k === 'part') {
           // 部分繳：列出缺哪幾題，教練不必再點開確認
           const lack = [];
@@ -1929,7 +1929,7 @@ function renderHw() {
     h += '<div class="hw-wrap"><table class="hw-tbl"><tr><th class="hw-nm"></th>';
     w.ds.forEach(ds => {
       const us = respUnitsOf(ds);
-      h += `<th title="${ds}（週${wd(ds)}）">${wd(ds)}<br>${md(ds)}<br><span class="hw-sub">${us ? 'U' + us.join('·') : '心得'}${dateClosed(ds) ? ' 🔒' : ''}</span></th>`;
+      h += `<th title="${ds}（週${wd(ds)}）">${wd(ds)}<br>${md(ds)}<br><span class="hw-sub">${us ? us.map(n => (UNITS.find(x => x.no === n) || {}).s || n).join('·') : '心得'}${dateClosed(ds) ? ' 🔒' : ''}</span></th>`;
     });
     h += '</tr>';
     studentList.forEach(stu => { h += `<tr>${nameH[stu.id]}` + w.ds.map(ds => cellH[stu.id][ds]).join('') + '</tr>'; });
@@ -2521,8 +2521,8 @@ function renderRollcall() {
                        : '👉 一次回覆完整，方便教練確認';
 
   const blocks = units.map((u, i) => {
-    const head = units.length > 1 ? `${'①②③'[i] || (i+1)}【${String(u.no).padStart(2,'0')} ${u.n}】`
-                                  : `【${String(u.no).padStart(2,'0')} ${u.n}】`;
+    const head = units.length > 1 ? `${'①②③'[i] || (i+1)}【${u.n}】`
+                                  : `【${u.n}】`;
     const qs = u.hw.map((x, k) => {
       const tag = (x.match(/【(.+?)】/) || [])[1];
       const body = x.replace(/【.+?】/, '').trim();
@@ -2561,7 +2561,7 @@ ${tip}
   if (!roster.length) { rcBox.textContent = '你的小組還沒有學員資料'; return; }
   const names = roster.map((s, i) => `${i+1}.${s.name}`).join('\n');
   rcBox.textContent = `${md}作業（${dueMd}交）完成請打✅\n\n`
-    + units.map(u => `《${String(u.no).padStart(2,'0')}${u.n}》\n${names}`).join('\n\n');
+    + units.map(u => `《${u.n}》\n${names}`).join('\n\n');
 }
 
 

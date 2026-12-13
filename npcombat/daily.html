@@ -646,8 +646,8 @@ function unitBlock(u) {
     return `<li><b>${i + 1}</b><div>${body}${tag ? `<span class="tp-tag">${esc(tag.replace(/[【】]/g, ''))}</span>` : ''}</div></li>`;
   }).join('');
   return `<div class="tp-block">`
-    + `<div class="tp-uname"><span>第 ${u.no} 單元</span>${esc(u.n)}</div>`
-    + (u.v ? `<div class="tp-video"><iframe src="${vimeoSrc(u.v)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy" title="第${u.no}單元 ${esc(u.n)}"></iframe></div>` : '')
+    + `<div class="tp-uname">${esc(u.n)}</div>`
+    + (u.v ? `<div class="tp-video"><iframe src="${vimeoSrc(u.v)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy" title="${esc(u.n)}"></iframe></div>` : '')
     + (hw ? `<div class="tp-hw-t">✍️ 作業</div><ol class="tp-hw">${hw}</ol>`
           + `<button class="tp-copy" onclick="copyHW(${u.no})">📋 一鍵複製作業，貼到小組群直接寫</button>` : '')
     + `</div>`;
@@ -663,7 +663,7 @@ function hwCopyText(u) {
   const nm = (document.getElementById('userName') || {}).textContent || '';
   const who = /載入中|無法使用/.test(nm) ? '' : `｜${nm.trim()}`;
   const qs = (u.hw || []).map((q, i) => `${i + 1}. ${q.replace(/^\s*\d+[\.、．]\s*/, '')}\n→ `).join('\n\n');
-  return `📖 ${date}第${u.no}單元 ${u.n} 作業${who}\n\n${qs}`;
+  return `📖 ${date}「${u.n}」作業${who}\n\n${qs}`;
 }
 function copyHW(no) {
   const u = UNITS.find(x => x.no === no);
@@ -766,14 +766,14 @@ function renderTodayCard() {
   const md = ds => { const [, mm, d2] = ds.split('-'); return `${+mm}/${+d2}`; };
   const todayNos = us.map(u => u.no);
   const all = UNITS.map(u => `<details class="tp-u${todayNos.includes(u.no) ? ' is-today' : ''}" data-no="${u.no}">`
-    + `<summary><span>第 ${u.no} 單元　${esc(u.n)}</span><small>${!review && dayOf[u.no] ? md(dayOf[u.no]) : ''}</small></summary></details>`).join('');
+    + `<summary><span>${esc(u.n)}</span><small>${!review && dayOf[u.no] ? md(dayOf[u.no]) : ''}</small></summary></details>`).join('');
   el.innerHTML = review
     ? `<div class="today-plan"><div class="tp-title">📖 課程複習・17 單元</div>`
       + `<div class="tp-none">點單元看影片和作業題目，想複習哪一課就點哪一課 👇</div>${all}</div>`
     : today() < PREP_DUE ? `<div class="today-plan">`
       + `<div class="tp-title">🔥 課前準備・要點燃，先把柴火準備好</div>`
-      + `<div class="tp-none">跟你的上線一起完成這 ${PREP_UNITS.length} 個單元，<b>${md(PREP_DUE)}（一）交到小組</b>，教練審。點開看影片和作業 👇</div>`
-      + PREP_UNITS.map(no => UNITS.find(u => u.no === no)).filter(Boolean).map(u => `<details class="tp-u" data-no="${u.no}"><summary><span>第 ${u.no} 單元　${esc(u.n)}</span><small>課前準備</small></summary></details>`).join('')
+      + `<div class="tp-none">跟你的上線領袖一起完成這 ${PREP_UNITS.length} 個單元，<b>${md(PREP_DUE)}（一）交到小組</b>，教練審。點開看影片和作業 👇</div>`
+      + PREP_UNITS.map(no => UNITS.find(u => u.no === no)).filter(Boolean).map(u => `<details class="tp-u" data-no="${u.no}"><summary><span>${esc(u.n)}</span><small>課前準備</small></summary></details>`).join('')
       + `<details class="tp-all"><summary>📚 全部 17 單元（先看看也可以）▾</summary>${all}</details>`
       + `</div>`
     : `<div class="today-plan">`
