@@ -636,7 +636,7 @@ async function resolveBatchId() {
 //      推翻 9/13「作業題目不放這頁」；作業還是交到小組群，教練專區的一鍵複製文案不變（同樣讀 units.js）。
 //      今天的單元整塊展開；下面「全部 17 單元」收合，點開才載入影片（不一次讀 17 支）。
 //      影片走 Vimeo 嵌入（舊站未設網域白名單，8/3 實測可嵌；流量走 Vimeo 不計 Cloudflare）。
-const vimeoSrc = v => `https://player.vimeo.com/video/${v}?title=0&byline=0&portrait=0&dnt=1&playsinline=1`;
+const vimeoSrc = (v, h) => `https://player.vimeo.com/video/${v}?${h ? `h=${h}&` : ''}title=0&byline=0&portrait=0&dnt=1&playsinline=1`;
 const esc = s => String(s).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
 function unitBlock(u) {
   const hw = (u.hw || []).map((q, i) => {
@@ -648,6 +648,7 @@ function unitBlock(u) {
   return `<div class="tp-block">`
     + `<div class="tp-uname">${esc(u.n)}</div>`
     + (u.v ? `<div class="tp-video"><iframe src="${vimeoSrc(u.v)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy" title="${esc(u.n)}"></iframe></div>` : '')
+    + (u.x ? `<div class="tp-uname" style="margin-top:14px">📅 加看：${esc(u.x.n)}</div><div class="tp-video"><iframe src="${vimeoSrc(u.x.v, u.x.h)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy" title="${esc(u.x.n)}"></iframe></div>` : '')
     + (hw ? `<div class="tp-hw-t">✍️ 作業</div><ol class="tp-hw">${hw}</ol>`
           + `<button class="tp-copy" onclick="copyHW(${u.no})">📋 一鍵複製作業，貼到小組群直接寫</button>` : '')
     + `</div>`;

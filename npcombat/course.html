@@ -224,7 +224,7 @@ body::before{content:'';position:fixed;inset:0;z-index:0;background:radial-gradi
 <script>
 // 🔴 2026-12-12 起課表只讀 units.js 的 SCHEDULE（唯一正本），這頁不再手寫一份。
 const WD = ['日','一','二','三','四','五','六'];
-const uName = no => { const u = UNITS.find(x => x.no === no); return u ? u.n : ''; };
+const uName = no => { const u = UNITS.find(x => x.no === no); return u ? u.n + (u.x ? '＋' + u.x.n : '') : ''; };
 const days = Object.keys(SCHEDULE).sort();
 const FIRST = days[0], LAST = days[days.length - 1];
 (function plan() {
@@ -234,7 +234,7 @@ const FIRST = days[0], LAST = days[days.length - 1];
     const d = new Date(ds + 'T12:00:00');
     if (mon(ds) !== wk) { wk = mon(ds); n++; h += `<div class="vid-week">${ds === PREP_DUE ? '課前準備（12/21 交）＋第一週' : '第' + '一二三四'[n - 1] + '週'}</div>`; }
     h += `<div class="vid-row"><div class="vid-date">${d.getMonth() + 1}/${d.getDate()}<span>${WD[d.getDay()]}</span></div><div class="vid-list">`
-      + SCHEDULE[ds].map(no => `<b>${uName(no).split(' ')[0]}</b> ${uName(no).split(' ')[1]}`).join('　') + `</div></div>`;
+      + SCHEDULE[ds].map(no => `<b>${uName(no)}</b>`).join('　') + `</div></div>`;
   });
   h += `<div class="vid-week">第四週</div><div class="vid-row"><div class="vid-date">1/11<span>起</span></div><div class="vid-list">沒有新課，每天行動＋LINE 回報，衝刺直推 1 畢業</div></div>`;
   document.getElementById('vidPlan').innerHTML = h;
