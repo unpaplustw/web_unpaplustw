@@ -722,6 +722,10 @@
       h += d.questions.map((q, i) => `<div class="sp-q"><b>問題 ${i + 1}：${spEsc(q)}</b><textarea data-a="${i}" maxlength="2000">${spEsc((d.answers || [])[i])}</textarea></div>`).join('')
         + '<div class="sp-acts"><button type="button" class="go" id="sp-ans">送出回答</button></div>';
     }
+    if (live && d.hero_code) {   // 2026-12-16 Randoph：實戰班學員自我定位上線後，貼連結到小組群＝交作業 → 一鍵複製
+      h += `<div class="sp-acts"><button type="button" class="go" id="sp-copy">📋 複製我的故事連結</button></div>`
+        + '<div class="muted" style="font-size:15px;margin-top:6px">實戰班學員：貼到小組群，就算交了自我定位作業</div>';
+    }
     if (live) {
       h += `<details class="sp-more" ${d.status === 'done' && !spEdit ? 'open' : ''}><summary>看我上線的版本</summary><div class="sp-pub">`
         + (d.pubText ? d.pubText.map((t, i) => t ? `<p><i>${'①②③④⑤⑥'[i]}</i>${spEsc(t)}</p>` : '').join('') : '<p class="muted">全文請看優秀會員歷程。</p>') + '</div>'
@@ -733,6 +737,14 @@
     else h += spEditor(false);
     box.innerHTML = h;
     const beats = () => [...box.querySelectorAll('textarea[data-b]')].map((t) => t.value.trim());
+    if ($('sp-copy')) $('sp-copy').onclick = () => {
+      const url = 'https://unpaplus.com.tw/heroes/#' + encodeURIComponent(SP.hero_code);
+      const done = () => toast('連結複製好了，貼到 LINE 就可以');
+      const old = () => { const t = document.createElement('textarea'); t.value = url; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
+        document.body.append(t); t.select(); t.setSelectionRange(0, url.length); let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} t.remove();
+        if (ok) done(); else prompt('長按下面的連結複製：', url); };
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(done, old); else old();
+    };
     if ($('sp-open')) $('sp-open').onclick = () => { spEdit = true; if (SP.pubText && SP.draft.every((t) => !t)) SP.draft = SP.pubText.slice(); renderSP(); };   // 從上線版接著改
     // 2026-12-09 Randoph：按了修改卻沒改，也只能送出 → 加「不改了」；內容跟上線版一樣就不存、不送
     const same = (b) => SP.pubText && b.every((t, i) => t === (SP.pubText[i] || '').trim());
