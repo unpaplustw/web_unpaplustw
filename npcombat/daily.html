@@ -76,7 +76,7 @@
   .tp-u > summary{display:flex;justify-content:space-between;gap:8px;padding:10px 12px;font-size:15px;cursor:pointer;list-style:none}
   .tp-u > summary small{color:var(--muted);flex-shrink:0}
   .tp-u .tp-block{margin:0;padding:0 12px 12px}
-  .tp-u .tp-uname{display:none}   /* 標題列已經有單元名，展開後不再重複 */
+  .tp-u .tp-uname:first-child{display:none}   /* 標題列已經有單元名，展開後不再重複 */
   .tp-copy{display:block;width:100%;margin-top:12px;padding:12px;border:none;border-radius:12px;
            background:var(--gold);color:#fff;font-family:inherit;font-size:15.5px;font-weight:800;cursor:pointer;
            -webkit-tap-highlight-color:transparent}
