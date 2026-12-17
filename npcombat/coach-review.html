@@ -700,6 +700,10 @@ https://ppt.cc/fJAcix
 
 3️⃣請大家加我的line方便未來聯絡唷～
 
+4️⃣【開班前先做】課前準備 4 個單元：前導、夢想版、自我定位、設定目標
+跟你的上線領袖一起完成，<span data-bd="prepP">12/21（一）</span>22:00 前把作業貼到小組
+影片和作業在這裡👉 https://unpaplus.com.tw/npcombat/ 點「學員回報」
+
 非常開心接下來的一個月能和大家一起互助成長、往理想的人生邁進🔅🔅🔅🔅🔅</pre>
               <button class="g-copy" onclick="copyGuide('cpAllHere',this)">📋 一鍵複製</button>
             </div>
@@ -707,9 +711,11 @@ https://ppt.cc/fJAcix
             <div class="g-copybox">
 <pre class="g-text" id="cpAllDone">🎉我們全員到齊了🎉
 
-開班典禮前再提醒大家兩件事：
+開班典禮前再提醒大家三件事：
 1️⃣記得換上實戰班的zoom背景（相簿裡有）
 2️⃣典禮結束後請回到小組，我們要進行第0次定聚
+3️⃣課前準備 4 個單元（前導、夢想版、自我定位、設定目標），<span data-bd="prepP">12/21（一）</span>22:00 前把作業貼到小組
+影片和作業👉 https://unpaplus.com.tw/npcombat/ 點「學員回報」
 
 期待跟大家一起開始這一個月🔥</pre>
               <button class="g-copy" onclick="copyGuide('cpAllDone',this)">📋 一鍵複製</button>
@@ -740,6 +746,8 @@ https://ppt.cc/fJAcix
 ✅ 記得開啟鏡頭
 ✅ 全程專注參加
 
+📮 課前準備 4 個單元，<span data-bd="prepP">12/21（一）</span>22:00 前交到小組，還沒完成的今天先做
+
 我們一起準時開始🔥</pre>
             <button class="g-copy" onclick="copyGuide('cpCeremony',this)">📋 一鍵複製</button>
           </div>
@@ -758,7 +766,7 @@ https://ppt.cc/fJAcix
             <div class="g-todo-ic">2️⃣</div>
             <div>
               <div class="g-todo-t">告知作業與心得的繳交規則</div>
-              <div class="g-todo-d">行動心得請在<b>當天 22:00 前</b>回覆到小組群組；學習作業<b>影片隔天</b>跟行動心得一起交（課前準備 12/21 當天交）。<br>⚠️ <b>教練隔天 05:00 起才能標記、回覆</b>（系統當天鎖住）。</div>
+              <div class="g-todo-d">行動心得請在<b>當天 22:00 前</b>回覆到小組群組；學習作業<b>影片隔天</b>跟行動心得一起交。<br>📮 <b>再提醒一次：課前準備 4 個單元，<span data-bd="prepP">12/21（一）</span>22:00 前交</b>，當場問一遍誰還沒完成。<br>⚠️ <b>教練隔天 05:00 起才能標記、回覆</b>（系統當天鎖住）。</div>
             </div>
           </div>
           <div class="g-todo">
@@ -2120,6 +2128,7 @@ function fillBatchDates() {
     start: md(st), startW: `${md(st)} 週${wk(st)}`, startP: `${md(st)}（${wk(st)}）`,
     next: md(nx), end: batchDates.end ? md(D(batchDates.end)) : '',
   };
+  { const p = new Date(PREP_DUE + 'T00:00:00'); val.prepP = `${p.getMonth() + 1}/${p.getDate()}（${'日一二三四五六'[p.getDay()]}）`; }   // 課前準備交件日（2026-12-18「不斷提醒」）
   document.querySelectorAll('[data-bd]').forEach(el => {
     if (val[el.dataset.bd]) el.textContent = val[el.dataset.bd];
   });
