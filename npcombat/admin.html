@@ -14,49 +14,30 @@
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap');
   :root {
-    --navy:#0a0e27; --navy2:#131836; --navy3:#1c2347;
-    --gold:#d4af37; --gold-lt:rgba(212,175,55,.15); --gold-bd:rgba(212,175,55,.25);
-    --white:#e8e8e8; --muted:#8a8fa8;
-    --green:#4caf82; --green-bg:rgba(76,175,130,.15);
-    --red:#e05c5c; --red-bg:rgba(224,92,92,.15);
-    --yellow:#f0c040; --yellow-bg:rgba(240,192,64,.15);
-    --blue:#5b8def; --blue-bg:rgba(91,141,239,.15);
-    /* 🌈 科技霓虹（2026-09-12）：只當背景光暈與邊緣線，不碰文字色——admin 是工具，可讀性優先 */
-    --neon-cyan:#22d3ee; --neon-violet:#8b5cf6; --neon-pink:#f472b6;
-    --glass:rgba(19,24,54,.72); --glass-bd:rgba(255,255,255,.07);
+    /* 變數名沿用舊的（--navy＝底、--white＝字），值換成米白金，全頁跟著換 */
+    --navy:#f7f1e3; --navy2:#fffdf7; --navy3:#f3e7c6; --line:#e6d9b8; --na:#ebe2cc; --on:#a87a14;
+    --gold:#8a6410; --gold-lt:#f3e7c6; --gold-bd:#dcc994;
+    --white:#2e2412; --muted:#6f6045;
+    --green:#23713f; --green-bg:#dff1e2; --red:#b83227; --red-bg:#fbe3df;
+    --yellow:#8a5a00; --yellow-bg:#fdeec2; --blue:#23588f; --blue-bg:#e0ecf8; --orange:#b0560f;
+    --glass:#fffdf7; --glass-bd:#e6d9b8;
   }
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:'Noto Sans TC',sans-serif;color:var(--white);min-height:100vh;padding:16px;
     background:var(--navy);position:relative;overflow-x:hidden}
-  /* 背景光暈獨立一層：fixed 不隨捲動、pointer-events:none 不吃點擊、放在最底 */
-  body::before{content:"";position:fixed;inset:-20% -10%;z-index:-2;pointer-events:none;
-    background:
-      radial-gradient(38% 45% at 12% 8%,  rgba(34,211,238,.20), transparent 70%),
-      radial-gradient(42% 50% at 88% 14%, rgba(139,92,246,.22), transparent 70%),
-      radial-gradient(50% 40% at 50% 102%,rgba(244,114,182,.14), transparent 72%),
-      radial-gradient(35% 30% at 78% 62%, rgba(212,175,55,.12),  transparent 70%);
-    filter:blur(10px)}
-  /* 細網格：給「科技感」一點結構，不然純漸層會像化妝品廣告 */
-  body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.5;
-    background-image:linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px),
-      linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px);
-    background-size:44px 44px;
-    mask-image:radial-gradient(120% 90% at 50% 0%,#000 35%,transparent 78%);
-    -webkit-mask-image:radial-gradient(120% 90% at 50% 0%,#000 35%,transparent 78%)}
-  @media (prefers-reduced-motion:reduce){body::before{filter:none}}
   .wrap{max-width:1000px;margin:0 auto}
 
-  .hd{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;background:linear-gradient(135deg,rgba(19,24,54,.86),rgba(28,35,71,.72));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 8px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.06);border:1px solid var(--gold-bd);border-radius:10px;margin-bottom:16px}
+  .hd{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;background:linear-gradient(135deg,rgba(19,24,54,.86),rgba(28,35,71,.72));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 8px 30px rgba(0,0,0,.35),inset 0 1px 0 var(--line);border:1px solid var(--gold-bd);border-radius:10px;margin-bottom:16px}
   .hd h1{font-size:20px;font-weight:700;background:linear-gradient(100deg,var(--neon-cyan),var(--gold) 55%,var(--neon-pink));-webkit-background-clip:text;background-clip:text;color:transparent}
   .hd-right{display:flex;align-items:center;gap:10px}
-  .hd select{background:var(--navy3);color:var(--gold);border:1px solid var(--gold-bd);border-radius:6px;padding:6px 12px;font-size:13px;font-family:inherit;font-weight:500}
-  .btn-ref{background:var(--gold-lt);color:var(--gold);border:1px solid var(--gold-bd);border-radius:6px;padding:6px 14px;font-size:13px;cursor:pointer;font-family:inherit;transition:.2s}
+  .hd select{background:var(--navy3);color:var(--gold);border:1px solid var(--gold-bd);border-radius:6px;padding:6px 12px;font-size:14px;font-family:inherit;font-weight:500}
+  .btn-ref{background:var(--gold-lt);color:var(--gold);border:1px solid var(--gold-bd);border-radius:6px;padding:6px 14px;font-size:14px;cursor:pointer;font-family:inherit;transition:.2s}
   .btn-ref:hover{background:var(--gold-bd)}
 
   .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
   .st{background:var(--glass);border:1px solid var(--gold-bd);border-radius:10px;padding:14px;text-align:center;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
   .st-n{font-size:28px;font-weight:700;color:var(--gold)}
-  .st-l{font-size:12px;color:var(--muted);margin-top:4px}
+  .st-l{font-size:13px;color:var(--muted);margin-top:4px}
 
   .tabs{display:flex;margin-bottom:16px;position:relative;border-bottom:1px solid transparent;border-image:linear-gradient(90deg,var(--neon-cyan),var(--neon-violet),var(--gold)) 1}
   .tab{background:none;border:none;color:var(--muted);padding:10px 20px;font-size:14px;font-weight:500;cursor:pointer;border-bottom:2px solid transparent;font-family:inherit;transition:.2s}
@@ -66,53 +47,53 @@
 
   .sec-title{font-size:15px;font-weight:600;color:var(--gold);margin:20px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--gold-bd);display:flex;justify-content:space-between;align-items:center}
   .sec-title:first-child{margin-top:0}
-  .sec-count{font-size:12px;font-weight:400;color:var(--muted)}
+  .sec-count{font-size:13px;font-weight:400;color:var(--muted)}
 
   .toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px;flex-wrap:wrap}
-  .search-box{background:var(--navy3);border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:7px 12px;color:var(--white);font-size:13px;font-family:inherit;width:220px;transition:.2s}
+  .search-box{background:var(--navy3);border:1px solid var(--line);border-radius:6px;padding:7px 12px;color:var(--white);font-size:14px;font-family:inherit;width:220px;transition:.2s}
   .search-box:focus{outline:none;border-color:var(--gold-bd)}
   .search-box::placeholder{color:var(--muted)}
   .toolbar-acts{display:flex;gap:8px;align-items:center}
-  .btn-batch{padding:6px 14px;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid;font-family:inherit;transition:.2s}
+  .btn-batch{padding:6px 14px;border-radius:6px;font-size:13px;font-weight:500;cursor:pointer;border:1px solid;font-family:inherit;transition:.2s}
   .btn-batch-ok{background:var(--green-bg);color:var(--green);border-color:rgba(76,175,130,.3)}
   .btn-batch-ok:hover{background:rgba(76,175,130,.3)}
   .btn-csv{background:var(--blue-bg);color:var(--blue);border-color:rgba(91,141,239,.3)}
   .btn-csv:hover{background:rgba(91,141,239,.3)}
 
-  .card{background:var(--glass);border:1px solid rgba(255,255,255,.06);border-radius:10px;padding:14px 16px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;transition:.2s;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  .card{background:var(--glass);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;transition:.2s;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
   .card:hover{border-color:var(--gold-bd)}
   .card-left{flex:1;min-width:0}
   .card-name{font-size:15px;font-weight:500}
-  .card-meta{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.6}
+  .card-meta{font-size:13px;color:var(--muted);margin-top:4px;line-height:1.6}
 
-  .badge{display:inline-block;padding:3px 10px;border-radius:4px;font-size:11px;font-weight:500}
+  .badge{display:inline-block;padding:3px 10px;border-radius:4px;font-size:13px;font-weight:500}
   .b-pending{background:var(--yellow-bg);color:var(--yellow)}
   .b-approved{background:var(--green-bg);color:var(--green)}
   .b-rejected{background:var(--red-bg);color:var(--red)}
 
   .acts{display:flex;gap:8px;align-items:center;flex-shrink:0}
-  .btn{padding:5px 12px;border-radius:5px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid transparent;font-family:inherit;transition:.2s}
+  .btn{padding:5px 12px;border-radius:5px;font-size:13px;font-weight:500;cursor:pointer;border:1px solid transparent;font-family:inherit;transition:.2s}
   .btn-ok{background:var(--green-bg);color:var(--green);border-color:rgba(76,175,130,.3)}
   .btn-ok:hover{background:rgba(76,175,130,.3)}
   .btn-no{background:var(--red-bg);color:var(--red);border-color:rgba(224,92,92,.3)}
   .btn-no:hover{background:rgba(224,92,92,.3)}
 
-  .coach-card{background:var(--glass);border:1px solid rgba(255,255,255,.06);border-radius:10px;margin-bottom:10px;transition:.2s;overflow:hidden;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  .coach-card{background:var(--glass);border:1px solid var(--line);border-radius:10px;margin-bottom:10px;transition:.2s;overflow:hidden;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
   .coach-card:hover{border-color:var(--gold-bd)}
   .coach-header{padding:14px 16px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;user-select:none}
-  .coach-arrow{color:var(--muted);font-size:12px;transition:transform .2s;margin-left:8px}
+  .coach-arrow{color:var(--muted);font-size:13px;transition:transform .2s;margin-left:8px}
   .coach-card.open .coach-arrow{transform:rotate(180deg)}
-  .coach-count{background:var(--gold-lt);color:var(--gold);padding:4px 10px;border-radius:5px;font-size:12px;font-weight:600}
+  .coach-count{background:var(--gold-lt);color:var(--gold);padding:4px 10px;border-radius:5px;font-size:13px;font-weight:600}
   .coach-count.zero{background:rgba(138,143,168,.12);color:var(--muted)}
   .coach-body{max-height:0;overflow:hidden;transition:max-height .3s ease}
   .coach-card.open .coach-body{max-height:2000px}   /* 引路樹一位上線可能帶十幾位，800px 會裁掉 */
-  .coach-stu{padding:8px 16px 8px 32px;border-top:1px solid rgba(255,255,255,.04);font-size:13px;display:flex;justify-content:space-between;align-items:center}
+  .coach-stu{padding:8px 16px 8px 32px;border-top:1px solid var(--line);font-size:14px;display:flex;justify-content:space-between;align-items:center}
   .coach-stu-name{color:var(--white)}
-  .coach-stu-meta{color:var(--muted);font-size:11px}
-  .coach-empty{padding:12px 32px;color:var(--muted);font-size:12px;font-style:italic}
-  .btn-reassign{padding:3px 10px;border-radius:5px;font-size:11px;font-weight:500;cursor:pointer;border:1px solid rgba(91,141,239,.3);background:var(--blue-bg);color:var(--blue);font-family:inherit;transition:.2s}
+  .coach-stu-meta{color:var(--muted);font-size:13px}
+  .coach-empty{padding:12px 32px;color:var(--muted);font-size:13px;font-style:italic}
+  .btn-reassign{padding:3px 10px;border-radius:5px;font-size:13px;font-weight:500;cursor:pointer;border:1px solid rgba(91,141,239,.3);background:var(--blue-bg);color:var(--blue);font-family:inherit;transition:.2s}
   .btn-reassign:hover{background:rgba(91,141,239,.3)}
-  .reassign-sel{background:var(--navy3);border:1px solid var(--gold-bd);border-radius:6px;padding:4px 8px;color:var(--white);font-size:12px;font-family:inherit;margin-right:6px}
+  .reassign-sel{background:var(--navy3);border:1px solid var(--gold-bd);border-radius:6px;padding:4px 8px;color:var(--white);font-size:13px;font-family:inherit;margin-right:6px}
 
   .pair-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
   .pair-col h3{font-size:14px;color:var(--gold);margin-bottom:10px}
@@ -120,17 +101,17 @@
   .pick:hover{border-color:rgba(212,175,55,.3)}
   .pick.sel{border-color:var(--gold);background:var(--gold-lt)}
   .pick-name{font-size:14px;font-weight:500}
-  .pick-meta{font-size:11px;color:var(--muted);margin-top:2px}
+  .pick-meta{font-size:13px;color:var(--muted);margin-top:2px}
   .btn-pair{width:100%;margin-top:12px;padding:10px;background:var(--gold-lt);color:var(--gold);border:1px solid var(--gold-bd);border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;transition:.2s}
   .btn-pair:hover:not(:disabled){background:var(--gold-bd)}
   .btn-pair:disabled{opacity:.4;cursor:not-allowed}
 
   .paired-section{margin-top:20px}
   .paired-section h3{font-size:14px;color:var(--gold);margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
-  .paired-search{background:var(--navy3);border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:5px 10px;color:var(--white);font-size:12px;font-family:inherit;width:180px}
+  .paired-search{background:var(--navy3);border:1px solid var(--line);border-radius:6px;padding:5px 10px;color:var(--white);font-size:13px;font-family:inherit;width:180px}
   .paired-search:focus{outline:none;border-color:var(--gold-bd)}
   .paired-search::placeholder{color:var(--muted)}
-  .btn-unpair{padding:4px 10px;border-radius:5px;font-size:11px;font-weight:500;cursor:pointer;border:1px solid rgba(224,92,92,.3);background:var(--red-bg);color:var(--red);font-family:inherit;transition:.2s}
+  .btn-unpair{padding:4px 10px;border-radius:5px;font-size:13px;font-weight:500;cursor:pointer;border:1px solid rgba(224,92,92,.3);background:var(--red-bg);color:var(--red);font-family:inherit;transition:.2s}
   .btn-unpair:hover{background:rgba(224,92,92,.3)}
 
   .empty{text-align:center;padding:48px 16px;color:var(--muted)}
@@ -139,120 +120,120 @@
   /* 🔴 原本 .loading 帶 text-align:center，而容器渲染完沒人把 class 拿掉 →
      整個 Tab 的文字都被繼承成居中（2026-09-12 在檢查頁與權限頁看到）。
      現在居中交給 .loading-box，渲染時整個被 innerHTML 換掉，不可能殘留。 */
-  .loading-box{text-align:center;color:var(--muted);font-size:13px;padding:40px 0}
+  .loading-box{text-align:center;color:var(--muted);font-size:14px;padding:40px 0}
 
-  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--navy2);border:1px solid var(--gold-bd);color:var(--gold);padding:10px 24px;border-radius:8px;font-size:13px;font-weight:500;opacity:0;transition:.3s;z-index:999;pointer-events:none}
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--navy2);border:1px solid var(--gold-bd);color:var(--gold);padding:10px 24px;border-radius:8px;font-size:14px;font-weight:500;opacity:0;transition:.3s;z-index:999;pointer-events:none}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
-  .roster-card{background:var(--glass);border:1px solid rgba(255,255,255,.06);border-radius:10px;padding:14px 16px;margin-bottom:10px;transition:.2s;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  .roster-card{background:var(--glass);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:10px;transition:.2s;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
   .roster-card:hover{border-color:var(--gold-bd)}
   .roster-top{display:flex;justify-content:space-between;align-items:center}
-  .roster-info{font-size:13px;color:var(--muted);margin-top:6px;line-height:1.6}
+  .roster-info{font-size:14px;color:var(--muted);margin-top:6px;line-height:1.6}
   .roster-checks{display:flex;gap:12px;margin-top:6px}
-  .roster-check{font-size:12px;cursor:pointer;padding:2px 8px;border-radius:4px;transition:.2s}
+  .roster-check{font-size:13px;cursor:pointer;padding:2px 8px;border-radius:4px;transition:.2s}
   .roster-check:hover{background:var(--navy3)}
   .roster-check .has{color:var(--green)}
   .roster-check .no{color:var(--muted)}
   /* 🚪 已退班（2026-08-25）：整張卡淡化，一眼分得出誰還在跑 */
   .roster-card.gone{opacity:.55}
-    padding:3px 9px;font-size:11.5px;font-family:inherit;cursor:pointer;white-space:nowrap}
-  .roster-card.gone .card-name::after{content:' 🚪 已退班';font-size:11px;color:#f87171;font-weight:400}
-  .btn-edit{padding:4px 12px;border-radius:5px;font-size:11px;font-weight:500;cursor:pointer;border:1px solid rgba(91,141,239,.3);background:var(--blue-bg);color:var(--blue);font-family:inherit;transition:.2s}
+    padding:3px 9px;font-size:13px;font-family:inherit;cursor:pointer;white-space:nowrap}
+  .roster-card.gone .card-name::after{content:' 🚪 已退班';font-size:13px;color:var(--red);font-weight:400}
+  .btn-edit{padding:4px 12px;border-radius:5px;font-size:13px;font-weight:500;cursor:pointer;border:1px solid rgba(91,141,239,.3);background:var(--blue-bg);color:var(--blue);font-family:inherit;transition:.2s}
   .btn-edit:hover{background:rgba(91,141,239,.3)}
   .edit-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:end}
   .edit-field{display:flex;flex-direction:column;gap:3px}
-  .edit-field label{font-size:11px;color:var(--muted)}
-  .edit-field input{background:var(--navy3);border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:6px 10px;color:var(--white);font-size:13px;font-family:inherit;width:140px}
+  .edit-field label{font-size:13px;color:var(--muted)}
+  .edit-field input{background:var(--navy3);border:1px solid var(--line);border-radius:6px;padding:6px 10px;color:var(--white);font-size:14px;font-family:inherit;width:140px}
   .edit-field input:focus{outline:none;border-color:var(--gold-bd)}
-  .btn-save{padding:6px 14px;border-radius:5px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid rgba(76,175,130,.3);background:var(--green-bg);color:var(--green);font-family:inherit;transition:.2s}
+  .btn-save{padding:6px 14px;border-radius:5px;font-size:13px;font-weight:500;cursor:pointer;border:1px solid rgba(76,175,130,.3);background:var(--green-bg);color:var(--green);font-family:inherit;transition:.2s}
   .btn-save:hover{background:rgba(76,175,130,.3)}
-  .btn-cancel{padding:6px 14px;border-radius:5px;font-size:12px;font-weight:500;cursor:pointer;border:1px solid rgba(138,143,168,.3);background:transparent;color:var(--muted);font-family:inherit;transition:.2s}
+  .btn-cancel{padding:6px 14px;border-radius:5px;font-size:13px;font-weight:500;cursor:pointer;border:1px solid rgba(138,143,168,.3);background:transparent;color:var(--muted);font-family:inherit;transition:.2s}
   .btn-cancel:hover{background:rgba(138,143,168,.1)}
-  .modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.7);z-index:998;display:flex;align-items:center;justify-content:center}
+  .modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(46,36,18,.5);z-index:998;display:flex;align-items:center;justify-content:center}
   .modal-box{background:var(--navy2);border:1px solid var(--gold-bd);border-radius:12px;padding:20px;max-width:500px;width:90%;max-height:70vh;overflow-y:auto}
   /* 👤 管理卡（2026-11-13）：名冊每一列的「管理」跳出來的那張 */
-  .pc-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:990;display:flex;align-items:center;justify-content:center}
-  .pc-box{width:460px;max-width:92vw;max-height:90vh;overflow-y:auto;background:var(--navy2);border:1px solid var(--gold-bd);border-radius:16px;padding:20px 22px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
-  .pc-hd{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}  .pc-name{font-size:20px;font-weight:800;color:var(--white)}  .pc-name small{font-size:12px;color:var(--muted);font-weight:400;margin-left:6px}
-  .pc-sub{font-size:13px;color:var(--gold);margin-top:3px}  .pc-x{color:var(--muted);font-size:20px;cursor:pointer;padding:0 4px}  .pc-x:hover{color:var(--white)}
-  .pc-commit{display:flex;align-items:center;gap:10px;min-height:30px;margin:6px 0 8px;font-size:13px;color:var(--muted)}
-  .pc-row{display:grid;grid-template-columns:92px 1fr;align-items:center;gap:10px;padding:9px 0;border-top:1px solid rgba(255,255,255,.07)}  .pc-row>span{color:var(--muted);font-size:13px}  .pc-row>div{font-size:14px;color:var(--white)}
-  .pc-note{font-size:12px;color:var(--muted);margin-top:4px}  .pc-a{color:var(--gold);font-size:13px;text-decoration:underline;cursor:pointer;margin-right:12px}  .pc-a.dim{color:var(--muted);font-size:12px}
-  .pc-foot{display:flex;gap:10px;margin-top:16px;align-items:center}  .pc-foot .btn-save{flex:1;padding:11px;font-size:15px}  .pc-foot .btn-edit{padding:11px 16px;font-size:14px}  .pc-foot .btn-edit.del{padding:11px 12px;font-size:12px;background:rgba(220,38,38,.12);color:#f87171}
+  .pc-overlay{position:fixed;inset:0;background:rgba(46,36,18,.45);z-index:990;display:flex;align-items:center;justify-content:center}
+  .pc-box{width:460px;max-width:92vw;max-height:90vh;overflow-y:auto;background:var(--navy2);border:1px solid var(--gold-bd);border-radius:16px;padding:20px 22px;box-shadow:0 20px 60px rgba(46,36,18,.45)}
+  .pc-hd{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}  .pc-name{font-size:20px;font-weight:800;color:var(--white)}  .pc-name small{font-size:13px;color:var(--muted);font-weight:400;margin-left:6px}
+  .pc-sub{font-size:14px;color:var(--gold);margin-top:3px}  .pc-x{color:var(--muted);font-size:20px;cursor:pointer;padding:0 4px}  .pc-x:hover{color:var(--white)}
+  .pc-commit{display:flex;align-items:center;gap:10px;min-height:30px;margin:6px 0 8px;font-size:14px;color:var(--muted)}
+  .pc-row{display:grid;grid-template-columns:92px 1fr;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}  .pc-row>span{color:var(--muted);font-size:14px}  .pc-row>div{font-size:14px;color:var(--white)}
+  .pc-note{font-size:13px;color:var(--muted);margin-top:4px}  .pc-a{color:var(--gold);font-size:14px;text-decoration:underline;cursor:pointer;margin-right:12px}  .pc-a.dim{color:var(--muted);font-size:13px}
+  .pc-foot{display:flex;gap:10px;margin-top:16px;align-items:center}  .pc-foot .btn-save{flex:1;padding:11px;font-size:15px}  .pc-foot .btn-edit{padding:11px 16px;font-size:14px}  .pc-foot .btn-edit.del{padding:11px 12px;font-size:13px;background:rgba(220,38,38,.12);color:var(--red)}
   .modal-title{font-size:15px;font-weight:600;color:var(--gold);margin-bottom:12px}
-  .modal-body{font-size:13px;color:var(--white);line-height:1.8;white-space:pre-wrap}
-  .modal-close{margin-top:14px;padding:8px 20px;border-radius:6px;font-size:13px;cursor:pointer;border:1px solid var(--gold-bd);background:var(--gold-lt);color:var(--gold);font-family:inherit;margin-right:8px}
-  .modal-edit-btn{margin-top:14px;padding:8px 20px;border-radius:6px;font-size:13px;cursor:pointer;border:1px solid rgba(91,141,239,.3);background:var(--blue-bg);color:var(--blue);font-family:inherit}
-  .modal-save-btn{margin-top:14px;padding:8px 20px;border-radius:6px;font-size:13px;cursor:pointer;border:1px solid rgba(76,175,130,.3);background:var(--green-bg);color:var(--green);font-family:inherit;margin-right:8px}
-  .modal-textarea{width:100%;background:var(--navy3);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:12px;color:var(--white);font-size:13px;font-family:inherit;line-height:1.8;resize:vertical;min-height:150px}
+  .modal-body{font-size:14px;color:var(--white);line-height:1.8;white-space:pre-wrap}
+  .modal-close{margin-top:14px;padding:8px 20px;border-radius:6px;font-size:14px;cursor:pointer;border:1px solid var(--gold-bd);background:var(--gold-lt);color:var(--gold);font-family:inherit;margin-right:8px}
+  .modal-edit-btn{margin-top:14px;padding:8px 20px;border-radius:6px;font-size:14px;cursor:pointer;border:1px solid rgba(91,141,239,.3);background:var(--blue-bg);color:var(--blue);font-family:inherit}
+  .modal-save-btn{margin-top:14px;padding:8px 20px;border-radius:6px;font-size:14px;cursor:pointer;border:1px solid rgba(76,175,130,.3);background:var(--green-bg);color:var(--green);font-family:inherit;margin-right:8px}
+  .modal-textarea{width:100%;background:var(--navy3);border:1px solid var(--line);border-radius:8px;padding:12px;color:var(--white);font-size:14px;font-family:inherit;line-height:1.8;resize:vertical;min-height:150px}
   .modal-textarea:focus{outline:none;border-color:var(--gold-bd)}
 
   .fin-table{width:100%;border-collapse:collapse}
-  .fin-table th{text-align:left;font-size:12px;color:var(--muted);font-weight:400;padding:8px 10px;border-bottom:1px solid var(--gold-bd)}
-  .fin-table td{font-size:13px;padding:10px;border-bottom:1px solid rgba(255,255,255,.04);vertical-align:middle}
+  .fin-table th{text-align:left;font-size:13px;color:var(--muted);font-weight:400;padding:8px 10px;border-bottom:1px solid var(--gold-bd)}
+  .fin-table td{font-size:14px;padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
   .fin-confirmed{color:var(--green);font-weight:600}
   .fin-pending{color:var(--yellow)}
-  .btn-confirm{padding:4px 12px;border-radius:5px;font-size:11px;font-weight:500;cursor:pointer;border:1px solid rgba(76,175,130,.3);background:var(--green-bg);color:var(--green);font-family:inherit;transition:.2s}
+  .btn-confirm{padding:4px 12px;border-radius:5px;font-size:13px;font-weight:500;cursor:pointer;border:1px solid rgba(76,175,130,.3);background:var(--green-bg);color:var(--green);font-family:inherit;transition:.2s}
   .btn-confirm:hover{background:rgba(76,175,130,.3)}
-  .btn-unconfirm{padding:4px 12px;border-radius:5px;font-size:11px;font-weight:500;cursor:pointer;border:1px solid rgba(224,92,92,.3);background:var(--red-bg);color:var(--red);font-family:inherit;transition:.2s}
+  .btn-unconfirm{padding:4px 12px;border-radius:5px;font-size:13px;font-weight:500;cursor:pointer;border:1px solid rgba(224,92,92,.3);background:var(--red-bg);color:var(--red);font-family:inherit;transition:.2s}
   .btn-unconfirm:hover{background:rgba(224,92,92,.3)}
 
-  .perm-card{background:var(--glass);border:1px solid rgba(255,255,255,.06);border-radius:10px;padding:14px 16px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;transition:.2s;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  .perm-card{background:var(--glass);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;transition:.2s;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
   .perm-card:hover{border-color:var(--gold-bd)}
   .perm-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
-  .perm-tag{font-size:11px;padding:3px 8px;border-radius:4px;background:var(--gold-lt);color:var(--gold)}
+  .perm-tag{font-size:13px;padding:3px 8px;border-radius:4px;background:var(--gold-lt);color:var(--gold)}
   .perm-tag.off{background:rgba(138,143,168,.1);color:var(--muted);text-decoration:line-through}
   .perm-add-row{display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin-bottom:16px}
-  .perm-add-row select{background:var(--navy3);border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:7px 10px;color:var(--white);font-size:13px;font-family:inherit}
-  .btn-add{padding:7px 16px;border-radius:6px;font-size:13px;font-weight:500;cursor:pointer;border:1px solid var(--gold-bd);background:var(--gold-lt);color:var(--gold);font-family:inherit;transition:.2s;align-self:end}
+  .perm-add-row select{background:var(--navy3);border:1px solid var(--line);border-radius:6px;padding:7px 10px;color:var(--white);font-size:14px;font-family:inherit}
+  .btn-add{padding:7px 16px;border-radius:6px;font-size:14px;font-weight:500;cursor:pointer;border:1px solid var(--gold-bd);background:var(--gold-lt);color:var(--gold);font-family:inherit;transition:.2s;align-self:end}
   .btn-add:hover{background:var(--gold-bd)}
 
   /* ── 追蹤分析 ── */
   /* 📅 今天（2026-11-13；11-15 只剩要處理的事）*/
-  .td-item{background:var(--glass);border:1px solid rgba(255,255,255,.06);border-left:3px solid var(--muted);border-radius:8px;padding:14px 16px;margin-bottom:10px}  .td-item.r{border-left-color:var(--red)}  .td-item.y{border-left-color:var(--yellow)}  .td-item.b{border-left-color:var(--blue)}
-  .td-t{font-size:16px;font-weight:700;color:var(--white)}  .td-t small{font-size:12.5px;font-weight:400;color:var(--muted);margin-left:10px}  .td-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-  .td-chip{font-size:13px;color:var(--white);background:var(--navy3);border:1px solid rgba(255,255,255,.08);border-radius:6px;padding:4px 10px}  .td-chip i{font-style:normal;opacity:.65;margin-left:6px}  .td-chip.more{cursor:pointer;opacity:.75}
-  .td-ok{padding:12px 16px;border-radius:12px;background:rgba(61,154,95,.12);color:#7fd39a;font-size:14px;margin-bottom:14px}
+  .td-item{background:var(--glass);border:1px solid var(--line);border-left:3px solid var(--muted);border-radius:8px;padding:14px 16px;margin-bottom:10px}  .td-item.r{border-left-color:var(--red)}  .td-item.y{border-left-color:var(--yellow)}  .td-item.b{border-left-color:var(--blue)}
+  .td-t{font-size:16px;font-weight:700;color:var(--white)}  .td-t small{font-size:14px;font-weight:400;color:var(--muted);margin-left:10px}  .td-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .td-chip{font-size:14px;color:var(--white);background:var(--navy3);border:1px solid var(--line);border-radius:6px;padding:4px 10px}  .td-chip i{font-style:normal;opacity:.65;margin-left:6px}  .td-chip.more{cursor:pointer;opacity:.75}
+  .td-ok{padding:12px 16px;border-radius:12px;background:rgba(61,154,95,.12);color:var(--green);font-size:14px;margin-bottom:14px}
   /* 🎓 教練卡（2026-11-13 各組狀況卡 → 2026-11-15 教練頁）：上緣顏色＝狀態 */
   .gc-sum{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}  .gc-pill{padding:8px 16px;border-radius:999px;font-weight:700;font-size:14px;border:1px solid}
   .gc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(430px,1fr));gap:14px;margin-bottom:26px;align-items:start}
-  .gc{border:1px solid rgba(255,255,255,.08);border-top:4px solid;border-radius:14px;padding:14px 16px}
-  .gc.r,.gc-pill.r{border-color:#f87171;background:rgba(217,83,79,.10);color:#f87171}  .gc.o,.gc-pill.o{border-color:#fb923c;background:rgba(251,146,60,.08);color:#fb923c}  .gc.y,.gc-pill.y{border-color:#facc15;background:rgba(250,204,21,.06);color:#facc15}  .gc.g,.gc-pill.g{border-color:#4ade80;background:rgba(34,160,90,.06);color:#4ade80}
-  .gc{border-left-color:rgba(255,255,255,.08);border-right-color:rgba(255,255,255,.08);border-bottom-color:rgba(255,255,255,.08)}
-  .gc-name{font-size:17px;font-weight:800;color:var(--white)}  .gc-meta{font-size:12px;color:var(--gold);margin-left:8px}  .gc-say{margin:6px 0 12px;font-size:14px;font-weight:700}
-  .gc-two{display:grid;grid-template-columns:1fr 1fr;gap:14px}  .gc-two>div:first-child{border-right:1px solid rgba(255,255,255,.07);padding-right:14px}  .gc-lab{font-size:11.5px;color:var(--muted);margin-bottom:6px}
-  .gc-ring{width:62px;height:62px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:0 0 auto}  .gc-ring b{width:46px;height:46px;border-radius:50%;background:#131a33;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800}
-  .gc-strip{display:flex;gap:3px;margin-top:8px;flex-wrap:wrap}  .gc-strip i{width:20px;height:20px;border-radius:5px;color:#fff;font-size:11px;font-weight:700;font-style:normal;display:flex;align-items:center;justify-content:center}
-  .gc-dots{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}  .gc-dot{font-size:12px;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid;color:var(--white)}  .gc-dot .who-lk{text-decoration:none}  .gc-dot i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}  .gc-dot b{margin-left:4px;font-weight:700}
-  .gc-b3{display:flex;align-items:center;gap:8px;margin:5px 0}  .gc-b3 span{flex:0 0 30px;font-size:12px;color:var(--muted)}  .gc-b3 div{flex:1;height:7px;border-radius:4px;background:rgba(255,255,255,.08)}  .gc-b3 div i{display:block;height:7px;border-radius:4px}  .gc-b3 b{flex:0 0 38px;text-align:right;font-size:13px}  .gc-b3 em{flex:0 0 86px;font-style:normal;font-size:11px;color:var(--muted);white-space:nowrap}
-  .gc-sts{display:flex;gap:6px;margin-top:10px}  .gc-st{flex:1;text-align:center;padding:6px 4px;border-radius:8px;background:rgba(255,255,255,.04)}  .gc-st b{display:block;font-size:18px;font-weight:800}  .gc-st span{font-size:11px;color:var(--muted)}
-  .gc-org{margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.08)}  .gc-none{font-size:12.5px;color:var(--muted)}
-  .gc-msg{margin-top:14px;padding:12px 14px;border-radius:10px;background:rgba(212,175,55,.08);border:1px dashed var(--gold-bd)}  .gc-msg-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:13px;font-weight:700;color:var(--gold)}  .gc-msg-hd .btn-edit{font-size:12.5px;padding:5px 12px}  .gc-msg-t{font-size:14px;line-height:1.75;color:var(--white)}
+  .gc{border:1px solid var(--line);border-top:4px solid;border-radius:14px;padding:14px 16px}
+  .gc.r,.gc-pill.r{border-color:var(--red);background:rgba(217,83,79,.10);color:var(--red)}  .gc.o,.gc-pill.o{border-color:var(--orange);background:rgba(251,146,60,.08);color:var(--orange)}  .gc.y,.gc-pill.y{border-color:var(--yellow);background:rgba(250,204,21,.06);color:var(--yellow)}  .gc.g,.gc-pill.g{border-color:var(--green);background:rgba(34,160,90,.06);color:var(--green)}
+  .gc{border-left-color:var(--line);border-right-color:var(--line);border-bottom-color:var(--line)}
+  .gc-name{font-size:17px;font-weight:800;color:var(--white)}  .gc-meta{font-size:13px;color:var(--gold);margin-left:8px}  .gc-say{margin:6px 0 12px;font-size:14px;font-weight:700}
+  .gc-two{display:grid;grid-template-columns:1fr 1fr;gap:14px}  .gc-two>div:first-child{border-right:1px solid var(--line);padding-right:14px}  .gc-lab{font-size:13px;color:var(--muted);margin-bottom:6px}
+  .gc-ring{width:62px;height:62px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:0 0 auto}  .gc-ring b{width:46px;height:46px;border-radius:50%;background:var(--navy2);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800}
+  .gc-strip{display:flex;gap:3px;margin-top:8px;flex-wrap:wrap}  .gc-strip i{width:20px;height:20px;border-radius:5px;color:#fff;font-size:13px;font-weight:700;font-style:normal;display:flex;align-items:center;justify-content:center}
+  .gc-dots{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}  .gc-dot{font-size:13px;padding:3px 8px;border-radius:999px;background:var(--na);border:1px solid;color:var(--white)}  .gc-dot .who-lk{text-decoration:none}  .gc-dot i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}  .gc-dot b{margin-left:4px;font-weight:700}
+  .gc-b3{display:flex;align-items:center;gap:8px;margin:5px 0}  .gc-b3 span{flex:0 0 30px;font-size:13px;color:var(--muted)}  .gc-b3 div{flex:1;height:7px;border-radius:4px;background:var(--na)}  .gc-b3 div i{display:block;height:7px;border-radius:4px}  .gc-b3 b{flex:0 0 38px;text-align:right;font-size:14px}  .gc-b3 em{flex:0 0 86px;font-style:normal;font-size:13px;color:var(--muted);white-space:nowrap}
+  .gc-sts{display:flex;gap:6px;margin-top:10px}  .gc-st{flex:1;text-align:center;padding:6px 4px;border-radius:8px;background:var(--na)}  .gc-st b{display:block;font-size:18px;font-weight:800}  .gc-st span{font-size:13px;color:var(--muted)}
+  .gc-org{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}  .gc-none{font-size:14px;color:var(--muted)}
+  .gc-msg{margin-top:14px;padding:12px 14px;border-radius:10px;background:rgba(212,175,55,.08);border:1px dashed var(--gold-bd)}  .gc-msg-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:14px;font-weight:700;color:var(--gold)}  .gc-msg-hd .btn-edit{font-size:14px;padding:5px 12px}  .gc-msg-t{font-size:14px;line-height:1.75;color:var(--white)}
   .gc-pick{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}  .gc-pick>span{font-size:14px;font-weight:700;color:var(--gold)}  .gc-pick select{flex:0 1 360px;min-width:220px;background:var(--navy3);border:1px solid var(--gold-bd);border-radius:10px;padding:10px 12px;color:var(--white);font-size:15px;font-family:inherit}  .gc-grid.one{grid-template-columns:1fr}
-  .gc-read{float:right;font-size:12px;color:#4ade80;margin-top:4px}  .gc-read.no{color:var(--muted)}   /* 📖 教練今天看過「我的狀況」沒（2026-11-19） */
+  .gc-read{float:right;font-size:13px;color:var(--green);margin-top:4px}  .gc-read.no{color:var(--muted)}   /* 📖 教練今天看過「我的狀況」沒（2026-11-19） */
   /* 👥 學員頁（2026-11-15）：能量條＝電池造型、一格一天 */
-  .st-sort{display:flex;gap:8px;margin:0 0 12px;align-items:center}  .st-sort>span{font-size:12.5px;color:var(--muted)}
-  .st-tbl{width:100%;border-spacing:0 3px}  .st-tbl th.l,.st-tbl td.l{text-align:left;padding-left:14px;white-space:nowrap;color:var(--white);font-size:12px}  .st-tbl td.nm{min-width:120px;max-width:none}  .st-tbl td.pts{text-align:center;font-size:13px;font-weight:700}
+  .st-sort{display:flex;gap:8px;margin:0 0 12px;align-items:center}  .st-sort>span{font-size:14px;color:var(--muted)}
+  .st-tbl{width:100%;border-spacing:0 3px}  .st-tbl th.l,.st-tbl td.l{text-align:left;padding-left:14px;white-space:nowrap;color:var(--white);font-size:13px}  .st-tbl td.nm{min-width:120px;max-width:none}  .st-tbl td.pts{text-align:center;font-size:14px;font-weight:700}
   .st-five{width:118px;margin:0 auto;padding:2px 10px}
-  .st-batt{display:inline-flex;align-items:center;vertical-align:middle}  .st-cells{display:inline-flex;gap:2px;padding:3px;border:1.5px solid rgba(255,255,255,.28);border-radius:6px}  .st-cells i{height:16px;border-radius:2px}
-  .st-tip{width:3px;height:9px;border-radius:0 2px 2px 0;background:rgba(255,255,255,.28)}  .st-batt b{font-size:12px;margin-left:7px;min-width:34px}
-  .gc details{margin-top:12px;border-top:1px solid rgba(255,255,255,.07);padding-top:8px}  .gc summary{cursor:pointer;font-size:12px;color:var(--muted);list-style:none}  .gc summary::-webkit-details-marker{display:none}
+  .st-batt{display:inline-flex;align-items:center;vertical-align:middle}  .st-cells{display:inline-flex;gap:2px;padding:3px;border:1.5px solid var(--line);border-radius:6px}  .st-cells i{height:16px;border-radius:2px}
+  .st-tip{width:3px;height:9px;border-radius:0 2px 2px 0;background:var(--na)}  .st-batt b{font-size:13px;margin-left:7px;min-width:34px}
+  .gc details{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}  .gc summary{cursor:pointer;font-size:13px;color:var(--muted);list-style:none}  .gc summary::-webkit-details-marker{display:none}
   /* 記點（2026-08-17）：全部用算的，不存欄位；退不退班人工決定 */
-  .dm-tbl{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:6px}
-  .dm-tbl th{text-align:right;padding:7px 6px;font-size:11px;color:var(--muted);font-weight:400;border-bottom:1px solid rgba(255,255,255,.08)}
+  .dm-tbl{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:6px}
+  .dm-tbl th{text-align:right;padding:7px 6px;font-size:13px;color:var(--muted);font-weight:400;border-bottom:1px solid var(--line)}
   .dm-tbl th:first-child{text-align:left}
-  .dm-tbl td{padding:9px 6px;text-align:right;border-bottom:1px solid rgba(255,255,255,.04);color:var(--white)}
+  .dm-tbl td{padding:9px 6px;text-align:right;border-bottom:1px solid var(--line);color:var(--white)}
   .dm-tbl td:first-child{text-align:left;font-weight:600}
-  .dm-tbl td .c{color:var(--muted);font-weight:400;font-size:11px;margin-left:5px}
+  .dm-tbl td .c{color:var(--muted);font-weight:400;font-size:13px;margin-left:5px}
   /* 寬限期內的點數要看得見才有嚇阻力——原本是小灰字，等於白做 */
   /* 階段列／子區塊列（2026-08-17 重整） */
   .sub-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
   .sub-tab{padding:9px 16px;border-radius:20px;border:1px solid var(--gold-bd);background:var(--glass);color:var(--muted);font-size:13.5px;font-weight:600;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
   .sub-tab.on{background:var(--gold-lt);color:var(--gold);border-color:var(--gold)}
-  .ana-sec{border:1px solid var(--gold-bd);border-radius:14px;padding:14px 16px 18px;margin-bottom:18px;background:rgba(255,255,255,.015)}
+  .ana-sec{border:1px solid var(--gold-bd);border-radius:14px;padding:14px 16px 18px;margin-bottom:18px;background:var(--na)}
   .ana-hd{font-size:16px;font-weight:700;color:var(--gold);margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--gold-bd);display:flex;justify-content:space-between;align-items:baseline}
-  .ana-hd span{font-size:11.5px;font-weight:400;color:var(--muted)}
-  .sub-anchor{padding:6px 14px;border-radius:18px;background:var(--glass);border:1px solid rgba(255,255,255,.07);color:var(--muted);font-size:12.5px;font-weight:600;cursor:pointer;text-decoration:none}
+  .ana-hd span{font-size:13px;font-weight:400;color:var(--muted)}
+  .sub-anchor{padding:6px 14px;border-radius:18px;background:var(--glass);border:1px solid var(--line);color:var(--muted);font-size:14px;font-weight:600;cursor:pointer;text-decoration:none}
   .sub-anchor:hover{color:var(--gold);border-color:var(--gold-bd)}
   /* 開班前檢查清單 */
   .ck{display:flex;align-items:flex-start;gap:12px;padding:13px 14px;border-radius:10px;background:var(--glass);border-left:3px solid var(--muted);margin-bottom:8px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
@@ -260,31 +241,31 @@
   .ck-ico{font-size:17px;line-height:1.3;flex-shrink:0}
   .ck-b{flex:1}
   .ck-t{font-size:14px;font-weight:600;color:var(--white)}
-  .ck-d{font-size:12.5px;color:var(--muted);line-height:1.7;margin-top:3px}
-  .ck-d b{color:#f87171}
-  .ck-go{flex-shrink:0;align-self:center;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;border:1px solid var(--gold-bd);background:var(--gold-lt);color:var(--gold);font-family:inherit;white-space:nowrap}
-  .ck-done{margin:8px 0 14px}  .ck-done summary{cursor:pointer;padding:12px 14px;border-radius:12px;background:rgba(61,154,95,.12);color:#7fd39a;font-weight:800;font-size:14px;list-style:none}  .ck-done summary::-webkit-details-marker{display:none}  .ck-done[open] summary{margin-bottom:8px}
+  .ck-d{font-size:14px;color:var(--muted);line-height:1.7;margin-top:3px}
+  .ck-d b{color:var(--red)}
+  .ck-go{flex-shrink:0;align-self:center;padding:6px 12px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid var(--gold-bd);background:var(--gold-lt);color:var(--gold);font-family:inherit;white-space:nowrap}
+  .ck-done{margin:8px 0 14px}  .ck-done summary{cursor:pointer;padding:12px 14px;border-radius:12px;background:rgba(61,154,95,.12);color:var(--green);font-weight:800;font-size:14px;list-style:none}  .ck-done summary::-webkit-details-marker{display:none}  .ck-done[open] summary{margin-bottom:8px}
   .ck-go:hover{background:var(--gold-bd)}
   .ck-sum{padding:14px 16px;border-radius:12px;font-size:14px;font-weight:700;margin-bottom:14px;text-align:center}
-  .ck-sum.go{background:rgba(34,160,90,.14);color:#4ade80}
-  .ck-sum.no{background:rgba(217,83,79,.14);color:#f87171}
+  .ck-sum.go{background:rgba(34,160,90,.14);color:var(--green)}
+  .ck-sum.no{background:rgba(217,83,79,.14);color:var(--red)}
   /* 作業矩陣（2026-08-14） */
   .hwm-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
-  .hwm{border-collapse:separate;border-spacing:2px;font-size:11px}
-  .hwm th{color:var(--muted);font-weight:400;padding:3px 2px;text-align:center;white-space:nowrap;font-size:10px;line-height:1.35}
-  .hwm .hwm-u{color:var(--gold);font-size:8.5px}
+  .hwm{border-collapse:separate;border-spacing:2px;font-size:13px}
+  .hwm th{color:var(--muted);font-weight:400;padding:3px 2px;text-align:center;white-space:nowrap;font-size:13px;line-height:1.35}
+  .hwm .hwm-u{color:var(--gold);font-size:13px}
   /* LINE 標記連動來的格子：綠底加白點，提醒還沒逐題檢核 */
   .hwm-c.soft{background:#1d8049;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35)}
   .hwm-c.mk{background:#8b5cf6 !important;box-shadow:none;color:#fff}    /* 紫＝教練結案後才補標 */
   .hwm-c.late{background:#3b82f6 !important;box-shadow:none;color:#fff}  /* 藍＝學員 22:00 後才填 */
-  .hwm-c.unk{background:rgba(255,255,255,.10);color:var(--muted);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.25)}  /* 灰？＝教練還沒回報，狀況不明 */
-  .hwm-c.part.half{background:#f4b6c2;color:#8b1a2b;font-size:12px}  .hwm-c.part.half.ha{background:#9fd8cf;color:#0b5c52}  /* 行動心得日只交一件：粉紅「心」缺心得、青綠「行」缺行動紀錄（2026-11-21 Randoph：填／貼跟 6/8 同色、心和行也要分開） */
-  .hwm-c.unk.ua{background:#f4b6c2;color:#8b1a2b;box-shadow:none;font-size:13px}  .hwm-c.unk.un{background:#d9534f;color:#fff;box-shadow:none;font-size:13px}  /* !＝教練沒回報；底色看學員：粉紅＝學員有填行動紀錄、紅＝學員也沒填（2026-11-21 Randoph） */
-  .hwm-lg{display:inline-flex;align-items:center;gap:5px;margin:2px 14px 4px 0;white-space:nowrap;color:var(--white);font-size:12.5px}  .hwm-lg i.hwm-c{display:inline-flex;align-items:center;justify-content:center;font-style:normal;flex:0 0 auto}   /* 說明列的小色塊：跟表格格子同一套顏色 */
-  .hwm-gh td{background:rgba(212,175,55,.12);color:var(--gold);font-size:12px;font-weight:700;padding:4px 8px;text-align:left}
+  .hwm-c.unk{background:var(--na);color:var(--muted);box-shadow:inset 0 0 0 1.5px var(--line)}  /* 灰？＝教練還沒回報，狀況不明 */
+  .hwm-c.part.half{background:#f4b6c2;color:#8b1a2b;font-size:13px}  .hwm-c.part.half.ha{background:#9fd8cf;color:#0b5c52}  /* 行動心得日只交一件：粉紅「心」缺心得、青綠「行」缺行動紀錄（2026-11-21 Randoph：填／貼跟 6/8 同色、心和行也要分開） */
+  .hwm-c.unk.ua{background:#f4b6c2;color:#8b1a2b;box-shadow:none;font-size:14px}  .hwm-c.unk.un{background:#d9534f;color:#fff;box-shadow:none;font-size:14px}  /* !＝教練沒回報；底色看學員：粉紅＝學員有填行動紀錄、紅＝學員也沒填（2026-11-21 Randoph） */
+  .hwm-lg{display:inline-flex;align-items:center;gap:5px;margin:2px 14px 4px 0;white-space:nowrap;color:var(--white);font-size:14px}  .hwm-lg i.hwm-c{display:inline-flex;align-items:center;justify-content:center;font-style:normal;flex:0 0 auto}   /* 說明列的小色塊：跟表格格子同一套顏色 */
+  .hwm-gh td{background:rgba(212,175,55,.12);color:var(--gold);font-size:13px;font-weight:700;padding:4px 8px;text-align:left}
   .hwm th.nm,.hwm td.nm{text-align:left;position:sticky;left:0;background:var(--navy);z-index:1;padding-right:8px;white-space:nowrap}
-  .hwm td.nm{color:var(--white);font-weight:600;font-size:12px}
-  .hwm td.nm .c{color:var(--muted);font-weight:400;font-size:10px;margin-left:4px}
+  .hwm td.nm{color:var(--white);font-weight:600;font-size:13px}
+  .hwm td.nm .c{color:var(--muted);font-weight:400;font-size:13px;margin-left:4px}
   /* 學員／教練／領袖三欄都凍結：橫向捲到 U17 時仍看得出這一列是誰的責任。
      left 偏移＝前面各欄寬度累加＋每欄之間的 border-spacing 2px */
   .hwm th.nm1,.hwm td.nm1{left:0;min-width:84px;max-width:84px;overflow:hidden;text-overflow:ellipsis}
@@ -292,18 +273,18 @@
   .hwm td.who:hover{color:var(--gold)}
   .who-lk{cursor:pointer;text-decoration:underline dotted var(--gold-bd);text-underline-offset:3px}  .who-lk:hover{color:var(--gold)}   /* 分析頁可點的人名 → 管理卡 */
   .hwm-c.editable{cursor:pointer} .hwm-c.editable:hover{outline:2px solid var(--gold)}
-  .cell-pop{position:absolute;z-index:70;display:none;background:var(--navy2);border:1px solid var(--gold);border-radius:9px;padding:8px;box-shadow:0 6px 20px rgba(0,0,0,.55)}
-  .cell-pop b{display:block;font-size:12px;color:var(--white);margin-bottom:6px;white-space:nowrap}
-  .cell-pop button{display:block;width:100%;margin-top:4px;background:var(--navy3);color:var(--white);border:1px solid rgba(255,255,255,.12);border-radius:6px;padding:6px 12px;font-size:13px;cursor:pointer;white-space:nowrap}
+  .cell-pop{position:absolute;z-index:70;display:none;background:var(--navy2);border:1px solid var(--gold);border-radius:9px;padding:8px;box-shadow:0 6px 20px rgba(46,36,18,.25)}
+  .cell-pop b{display:block;font-size:13px;color:var(--white);margin-bottom:6px;white-space:nowrap}
+  .cell-pop button{display:block;width:100%;margin-top:4px;background:var(--navy3);color:var(--white);border:1px solid var(--line);border-radius:6px;padding:6px 12px;font-size:14px;cursor:pointer;white-space:nowrap}
   .cell-pop button:hover{border-color:var(--gold)}
-  .who-pop{position:absolute;z-index:60;display:none;background:var(--navy2);border:1px solid var(--gold);border-radius:9px;padding:9px 13px;font-size:12.5px;color:var(--white);box-shadow:0 6px 20px rgba(0,0,0,.55);white-space:nowrap;line-height:1.7}
-  .who-pop div{color:var(--muted);font-size:11.5px}
-  .hwm-c{width:26px;height:24px;border-radius:5px;text-align:center;font-weight:700;color:#fff;font-size:10px}
-  .hwm-c.full{background:#22a05a} .hwm-c.part{background:#e0a020} .hwm-c.none{background:#d9534f} .hwm-c.na{background:rgba(255,255,255,.07)} .hwm-c.nax{background:#d9534f;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5)} .hwm-c.lock{background:transparent}
-  .hwm-sum{padding:8px 4px;font-size:12px;color:var(--white);white-space:nowrap}
-  .hwm-sum b{color:#f87171}
+  .who-pop{position:absolute;z-index:60;display:none;background:var(--navy2);border:1px solid var(--gold);border-radius:9px;padding:9px 13px;font-size:14px;color:var(--white);box-shadow:0 6px 20px rgba(46,36,18,.25);white-space:nowrap;line-height:1.7}
+  .who-pop div{color:var(--muted);font-size:13px}
+  .hwm-c{width:26px;height:24px;border-radius:5px;text-align:center;font-weight:700;color:#fff;font-size:13px}
+  .hwm-c.full{background:#22a05a} .hwm-c.part{background:#e0a020} .hwm-c.none{background:#d9534f} .hwm-c.na{background:var(--na)} .hwm-c.nax{background:#d9534f;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5)} .hwm-c.lock{background:transparent}
+  .hwm-sum{padding:8px 4px;font-size:13px;color:var(--white);white-space:nowrap}
+  .hwm-sum b{color:var(--red)}
   /* 教練回報總覽（simple 模式，2026-08-13） */
-  .cov-note{font-size:12px;color:var(--muted);line-height:1.7;background:var(--glass);border-left:3px solid var(--gold);border-radius:0 8px 8px 0;padding:10px 12px;margin-bottom:10px}
+  .cov-note{font-size:13px;color:var(--muted);line-height:1.7;background:var(--glass);border-left:3px solid var(--gold);border-radius:0 8px 8px 0;padding:10px 12px;margin-bottom:10px}
 
   /* ── Dashboard interaction matrix ── */
   .battery{position:relative;width:100%;height:40px;background:var(--navy3);border:2px solid var(--gold-bd);border-radius:8px;margin-bottom:16px;overflow:hidden}
@@ -313,8 +294,8 @@
   .dash-progress{display:flex;gap:12px;margin-bottom:16px}
   .dash-prog-card{flex:1;background:var(--glass);border:1px solid var(--gold-bd);border-radius:10px;padding:14px;text-align:center}
   .dash-prog-n{font-size:24px;font-weight:700;color:var(--gold)}
-  .dash-prog-l{font-size:12px;color:var(--muted);margin-top:4px}
-  .dash-empty{text-align:center;padding:32px 16px;color:var(--muted);font-size:13px}
+  .dash-prog-l{font-size:13px;color:var(--muted);margin-top:4px}
+  .dash-empty{text-align:center;padding:32px 16px;color:var(--muted);font-size:14px}
   .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 2px;vertical-align:middle}
   .dot-none{background:rgba(138,143,168,.25)}
   .dot-filled{background:var(--gold)}
@@ -332,58 +313,139 @@
   }
   /* 配對區的組別標籤 */
   .tk{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:5px;
-      font-size:10.5px;font-weight:700;vertical-align:middle;white-space:nowrap}
-  .tk-learn{background:#1e3a5f;color:#7cb3ff}
-  .tk-action{background:#5c3a12;color:#ffb74d}
-  .tk-elite{background:#3d2a5c;color:#c79bff}
+      font-size:13px;font-weight:700;vertical-align:middle;white-space:nowrap}
+  .tk-learn{background:var(--blue-bg);color:var(--blue)}
+  .tk-action{background:#fde6cf;color:#964707}
+  .tk-elite{background:#ece3fa;color:#5b3a9c}
   /* 29 期四組（2026-10-23） */
-  .tk-basic{background:#5c3a12;color:#ffb74d}
-  .tk-advanced{background:#14462f;color:#6ee7a8}
-  .tk-lifetime{background:#3d2a5c;color:#e7c66b}
+  .tk-basic{background:#fde6cf;color:#964707}
+  .tk-advanced{background:var(--green-bg);color:var(--green)}
+  .tk-lifetime{background:#ece3fa;color:#5b3a9c}
+
+  /* ══════ 2026-12-17 米白金改版（Randoph：「視覺好看一點，不然很醜不好閱讀」）══════
+     一個頁籤一個功能、兩排十個；字最小 13px；紅黃綠只講狀況，金色只給按鈕與目前頁籤。 */
+  .hd{background:none;border:0;box-shadow:none;border-radius:0;margin:0 auto;padding:14px 4px 58px;max-width:1000px;color:#fff6dc;backdrop-filter:none;-webkit-backdrop-filter:none;flex-direction:row;text-align:left;gap:10px;flex-wrap:wrap}
+  body::before{content:"";position:absolute;left:0;right:0;top:0;height:128px;background:#4a3512;z-index:-1}
+  .hd h1{font-size:24px;font-weight:900;line-height:1.25;background:none;color:#fff6dc}
+  .hd h1 span{display:block;margin:2px 0 0!important;opacity:.8!important}
+  .hd select,.btn-ref{min-height:44px;font-size:15px;border-radius:12px;background:#fff6dc;color:#4a3512;border:0;font-weight:700}
+  .btn-ref:hover{background:#fff}
+  .tabs{display:block;background:var(--navy2);border:0;border-radius:18px;margin:-44px 0 22px;padding:10px;box-shadow:0 6px 22px rgba(74,53,18,.14)}
+  .t-row{display:grid;gap:6px}
+  .t-row+.t-row{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+  .tab{position:relative;border:0;border-radius:12px;min-height:66px;padding:6px 2px;font-size:15px;font-weight:700;line-height:1.25;color:var(--muted);min-width:0}
+  .tab i{display:block;font-style:normal;font-size:22px;line-height:1.3}
+  .tab:hover{background:var(--navy3);color:var(--gold)}
+  .tab.on{background:var(--on);color:#fff;text-shadow:none}
+  .tab b{position:absolute;top:3px;left:calc(50% + 8px);min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#c8372b;color:#fff;font-size:13px;line-height:22px}
+  button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--on);outline-offset:2px}
+  .pg-hd{margin-bottom:16px}
+  .pg-hd h2{font-size:26px;font-weight:900;line-height:1.25;color:var(--white)}
+  .pg-hd p{margin-top:4px;font-size:16px;color:var(--muted)}
+  .card,.coach-card,.perm-card,.td-item,.ck,.roster-card,.dash-prog-card{background:var(--navy2);border:1px solid var(--line);border-radius:16px;backdrop-filter:none;-webkit-backdrop-filter:none}
+  .card-name,.ck-t{font-size:18px;font-weight:700}
+  .card-meta,.ck-d{font-size:15px;color:var(--muted)}
+  .sec-title{font-size:18px;font-weight:700;border-bottom:0;padding-bottom:0}
+  .sec-count{font-size:14px}
+  .btn,.btn-ok,.btn-no,.btn-add,.btn-edit,.btn-save,.btn-cancel,.btn-confirm,.btn-unconfirm,.ck-go,.btn-batch,.btn-pair{min-height:44px;font-size:15px;font-weight:700;border-radius:12px;padding:0 16px}
+  .btn-ok,.btn-add,.btn-confirm,.ck-go,.btn-pair,.btn-batch-ok,.btn-save{background:var(--on);color:#fff;border-color:transparent}
+  .btn-ok:hover,.btn-add:hover,.btn-confirm:hover,.ck-go:hover,.btn-pair:hover:not(:disabled),.btn-batch-ok:hover,.btn-save:hover{background:var(--gold)}
+  .btn-edit{background:var(--navy3);color:var(--gold);border-color:transparent}  .btn-edit:hover{background:var(--line)}
+  .search-box{width:100%;min-height:50px;font-size:16px;border:2px solid var(--line);border-radius:14px;background:var(--navy2);padding:0 16px}
+  .toolbar .search-box{flex:1 1 260px}
+  .sub-tab,.sub-anchor{min-height:44px;display:inline-flex;align-items:center;font-size:15px!important;padding:0 16px!important;background:var(--navy2);border-color:var(--line)}
+  .sub-tab.on{background:var(--on);color:#fff;border-color:var(--on)}
+  /* 🔔 待辦：左邊大數字，右邊講是什麼事 */
+  .td-item{display:grid;grid-template-columns:76px minmax(0,1fr);gap:14px;align-items:center;padding:16px;margin-bottom:12px}
+  .td-n{border-radius:14px;text-align:center;padding:8px 0;font-size:34px;font-weight:900;line-height:1.1}  .td-n small{display:block;font-size:13px;font-weight:500}
+  .td-item.r .td-n{background:var(--red-bg);color:var(--red)}  .td-item.y .td-n{background:var(--yellow-bg);color:var(--yellow)}  .td-item.b .td-n{background:var(--blue-bg);color:var(--blue)}
+  .td-t{font-size:18px}  .td-t small{display:block;margin:2px 0 0;font-size:15px;line-height:1.5}
+  .td-chips{grid-column:1/-1;margin:0;gap:8px}
+  .td-chip{font-size:15px;font-weight:500;border:0;border-radius:99px;padding:6px 13px}  .td-chip i{opacity:1;color:var(--muted)}  .td-chip.more{opacity:1;color:var(--gold);font-weight:700}
+  .td-ok,.ck-done summary{background:var(--green-bg);color:var(--green);font-size:17px;font-weight:700;border-radius:16px;padding:16px}
+  /* 📋 一覽表：格子放大 */
+  .hwm-wrap{background:var(--navy2);border:1px solid var(--line);border-radius:16px;padding:10px}
+  .hwm{border-spacing:4px}
+  .hwm th{font-size:14px;padding:3px 4px}  .hwm .hwm-u{font-size:13px}
+  .hwm-c{min-width:38px;height:38px;border-radius:9px;font-size:16px;font-weight:900}
+  .hwm-c.unk.ua,.hwm-c.unk.un,.hwm-c.part.half{font-size:17px}
+  .hwm-c.part{font-size:14px}
+  .hwm-c.unk{background:#cfc5ad;color:#3d3420;box-shadow:none}
+  .hwm td.nm{font-size:16px}  .hwm th.nm1,.hwm td.nm1{min-width:76px;max-width:76px}
+  .hwm-gh td{font-size:15px;padding:7px 10px;border-radius:8px;background:var(--gold-lt)}  .hwm-gh td.nm{background:#f3e7c6}
+  .hwm-sum{font-size:15px}
+  .hwm-lg{font-size:15px;margin:3px 14px 3px 0}  .hwm-lg i.hwm-c{min-width:30px;width:auto;height:28px;padding:0 4px;font-size:14px}
+  .cov-note{background:none;border:0;padding:0;font-size:15px;margin-bottom:14px}
+  details.how{margin-bottom:14px}  details.how summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:15px;font-weight:700;color:var(--gold)}
+  /* 🎓 教練卡、👥 學員卡 */
+  .gc-grid,.st-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:12px;align-items:start}
+  .st-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr))}
+  .gc,.gc.r,.gc.y,.gc.g,.gc.o{background:var(--navy2);border:1px solid var(--line);border-radius:16px;padding:16px}
+  .gc-name{font-size:19px}  .gc-meta{font-size:14px}  .gc-say{font-size:16px}  .gc-lab{font-size:14px}
+  .gc-b3 span{flex-basis:34px;font-size:15px}  .gc-b3 div,.gc-b3 div i{height:10px;border-radius:9px}  .gc-b3 b{flex-basis:44px;font-size:15px}  .gc-b3 em{flex-basis:84px;font-size:13px}
+  .gc-strip i{width:24px;height:24px;font-size:13px}
+  .gc-dot{font-size:14px;padding:5px 11px}  .gc-ring{width:72px;height:72px}  .gc-ring b{width:54px;height:54px;font-size:17px}
+  .gc-st{background:var(--navy)}  .gc-st b{font-size:20px}  .gc-st span{font-size:13px}  .gc-msg-t{font-size:15px}
+  .st-gh{grid-column:1/-1;font-size:17px;font-weight:700;color:var(--gold);margin-top:10px}
+  .st-card{background:var(--navy2);border:1px solid var(--line);border-radius:16px;padding:16px}
+  .st-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:18px;font-weight:700;margin-bottom:10px}  .st-top small{font-size:14px;font-weight:500;color:var(--muted);white-space:nowrap}  .st-top small b{font-size:20px;color:var(--gold)}
+  .st-line{display:grid;grid-template-columns:72px minmax(0,1fr);gap:8px;align-items:center;margin-top:8px;font-size:15px;color:var(--muted)}
+  .st-cells{flex-wrap:wrap;border-color:var(--line)}  .st-tip{display:none}  .st-batt b{font-size:15px;white-space:nowrap}
+  .coach-stu{padding:12px 16px;font-size:16px;gap:10px}  .coach-stu-meta{font-size:14px}  .coach-count{font-size:14px}  .coach-body{background:var(--navy)}
+  .coach-header{flex-wrap:wrap;gap:10px}
+  .pick{background:var(--navy2);border-color:var(--line);min-height:50px;border-radius:12px}  .pick-name{font-size:16px;font-weight:700}  .pick-meta{font-size:14px}  .pair-col h3{font-size:18px}
+  .perm-tag{font-size:14px;padding:8px 13px;border-radius:99px}
+  .ck{align-items:center;padding:16px;margin-bottom:12px}
+  .fin-table th{font-size:14px}  .fin-table td{font-size:15px;border-bottom-color:var(--line)}
+  .fin-wrap{background:var(--navy2);border:1px solid var(--line);border-radius:16px;padding:6px 10px}
+  @media(max-width:760px){
+    body{padding:10px}
+    .hd{padding:8px 6px 58px;align-items:center}  .hd h1{font-size:21px}  .hd-right{gap:6px}  .hd select{max-width:128px;padding:6px 8px}
+    body::before{height:116px}
+    .tab{font-size:14px}
+    .ck{flex-wrap:wrap}  .ck-go{margin-left:auto}
+    .card{align-items:stretch}  .card .acts{align-self:flex-start;flex-wrap:wrap}
+    /* 💰 繳費：手機改成一人一張卡，七欄的表塞不下 */
+    .fin-wrap{background:none;border:0;padding:0}
+    .fin-table thead{display:none}  .fin-table,.fin-table tbody{display:block}
+    .fin-table tr{display:block;background:var(--navy2);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:12px}
+    .fin-table td{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border:0;padding:3px 0;font-size:15px!important}
+    .fin-table td::before{flex:0 0 72px;color:var(--muted);font-weight:400}
+    .fin-table td:nth-child(1){font-size:18px!important;font-weight:700}
+    .fin-table td:nth-child(2)::before{content:'會員編號'}  .fin-table td:nth-child(3)::before{content:'電話'}  .fin-table td:nth-child(4)::before{content:'上線'}  .fin-table td:nth-child(5)::before{content:'CFC'}  .fin-table td:nth-child(6)::before{content:'末5碼'}
+  }
+  .td-item.r,.td-item.y,.td-item.b,.ck.ok,.ck.warn,.ck.bad{border-left:1px solid var(--line)}
+  .hwm th.nm,.hwm td.nm{background:var(--navy2)}  .hwm .hwm-gh td.nm{background:var(--gold-lt)}
+  .hwm .hwm-u{display:block;line-height:1.3}  .hwm th{vertical-align:bottom}
+  .hwm-key{margin-bottom:4px}
+  @media(max-width:760px){.toolbar .search-box{flex:none}}
+  .btn{white-space:nowrap;flex-shrink:0}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="hd">
-    <h1>實戰班主系統管理<span id="verTag" style="font-size:10px;font-weight:400;opacity:.45;margin-left:8px"></span></h1>
+    <h1>實戰班後台<span id="verTag" style="font-size:13px;font-weight:400;opacity:.45;margin-left:8px"></span></h1>
     <div class="hd-right">
       <select id="selBatch"></select>
       <button class="btn-ref" onclick="load()">重整</button>
     </div>
   </div>
 
-  <div class="tabs">
-    <button class="tab on" data-t="now">📊 分析</button>
-    <button class="tab" data-t="roster">👥 名冊</button>
-    <button class="tab" data-t="check">🩺 檢查</button>
-    <button class="tab" data-t="perm">🔐 權限</button>
-  </div>
+  <!-- 一個頁籤一個功能（2026-12-17 Randoph）：第一排每天看、第二排開班用。清單在 JS 的 TABS；教練唯讀只看得到第一排 -->
+  <nav class="tabs" id="tabs" aria-label="功能"></nav>
 
-  <!-- 📊 分析：固定四節，不再多一層階段導覽（2026-08-17 第 4 次改版）
-       開班前檢查清單 → 移入 🩺檢查（2026-09-12 起那一頁就是開班前工作台）
-       開班後結案報表 → 變成第 ⑤ 節，只在該期 end_date 已過時自動出現 -->
-  <div class="panel on" id="p-now">
-    <div id="nowArea"><div class="loading-box">載入中…</div></div>
-  </div>
-
-  <!-- 👥 名冊：開班後天天查的「這個人是誰」——學員卡、教練卡、上線組織圖。
-       審核／第一次配對／繳費在 🩺檢查（開班後就不碰了）；個別的人要改什麼，就在這頁那一列點「✏️ 管理」（2026-11-13）-->
-  <div class="panel" id="p-roster">
-    <div class="sub-bar" id="rosterBar"></div>
-    <div id="rosterArea"><div class="loading-box">載入中…</div></div>
-    <div id="orgArea"></div>
-  </div>
-
-  <!-- 🩺 檢查：開班前的工作台。清單在最上面當目錄，紅的點下去就跳到該處理的那一段 -->
-  <div class="panel" id="p-check">
-    <div class="sub-bar" id="checkBar"></div>
-    <div id="checkArea"><div class="loading-box">載入中…</div></div>
-    <div id="reviewArea"></div>
-    <div id="pairArea"></div>
-    <div id="financeArea"></div>
-  </div>
-
-  <div class="panel" id="p-perm"><div id="permArea"><div class="loading-box">載入中…</div></div></div>
+  <div class="panel" id="p-daily"><div class="pg-hd"><h2 id="h-daily">今天要處理的事</h2><p id="l-daily">紅色先處理，黃色接著看，藍色提醒就好</p></div><div id="ana-body-daily"><div class="loading-box">載入中…</div></div></div>
+  <div class="panel" id="p-resp"><div class="pg-hd"><h2 id="h-resp">誰哪一天沒交</h2><p id="l-resp">左邊找人，往右看日期</p></div><div id="ana-body-resp"><div class="loading-box">載入中…</div></div></div>
+  <div class="panel" id="p-coach"><div class="pg-hd"><h2 id="h-coach">每位教練帶得怎樣</h2><p id="l-coach">完成度低的排在最前面</p></div><div id="ana-body-coach"><div class="loading-box">載入中…</div></div></div>
+  <div class="panel" id="p-stu"><div class="pg-hd"><h2 id="h-stu">每位學員做得怎樣</h2><p id="l-stu">一格是一天，看得出斷在哪幾天</p></div><div id="ana-body-stu"><div class="loading-box">載入中…</div></div></div>
+  <div class="panel" id="p-after"><div class="pg-hd"><h2 id="h-after">結案報表</h2><p id="l-after">全期封存</p></div><div id="ana-body-after"><div class="loading-box">載入中…</div></div></div>
+  <div class="panel" id="p-roster"><div class="pg-hd"><h2 id="h-roster">他在哪一組、上線是誰</h2><p id="l-roster">輸入名字，分組和上線一起找</p></div><div class="sub-bar" id="rosterBar"></div><div id="rosterArea"><div class="loading-box">載入中…</div></div><div id="orgArea"></div></div>
+  <div class="panel" id="p-check"><div class="pg-hd"><h2 id="h-check">開班檢查</h2><p id="l-check">處理完會自己變綠</p></div><div id="checkArea"><div class="loading-box">載入中…</div></div></div>
+  <div class="panel" id="p-review"><div class="pg-hd"><h2 id="h-review">審核</h2><p id="l-review">看完資料，按批准就完成</p></div><div id="reviewArea"></div></div>
+  <div class="panel" id="p-pair"><div class="pg-hd"><h2 id="h-pair">配對</h2><p id="l-pair">先點學員，再點教練</p></div><div id="pairArea"></div></div>
+  <div class="panel" id="p-pay"><div class="pg-hd"><h2 id="h-pay">繳費</h2><p id="l-pay">對到匯款就按確認</p></div><div id="financeArea"></div></div>
+  <div class="panel" id="p-perm"><div class="pg-hd"><h2 id="h-perm">誰能進後台</h2><p id="l-perm">教練不用加，本來就看得到第一排，但不能改資料</p></div><div id="permArea"><div class="loading-box">載入中…</div></div></div>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -463,17 +525,7 @@ async function init() {
       isReadonly = true;
     }
 
-    // 隱藏無權限的 Tab
-    document.querySelectorAll('.tab').forEach(btn => {
-      const t = btn.dataset.t;
-      if (!myAllowedTabs.includes(t)) {
-        btn.style.display = 'none';
-        document.getElementById('p-' + t).style.display = 'none';
-      }
-    });
-    // 確保預設顯示第一個有權限的 Tab
-    const firstTab = document.querySelector('.tab[style=""]') || document.querySelector('.tab:not([style*="none"])');
-    if (firstTab) showTab(firstTab.dataset.t);
+    buildTabs();
   } catch (e) {
     // 🔴 2026-09-23：憑證類錯誤一律乾淨重登，且用 sessionStorage 擋成「只自動重試一次」
     //    （原本只認 revoked、又沒有擋迴圈，一旦持續失敗就會一直重整）。
@@ -502,13 +554,10 @@ async function init() {
     sel.value = bid;
   }
   sel.addEventListener('change', e => { bid = Number(e.target.value); load(); });
-  document.querySelectorAll('.tab').forEach(btn =>
-    btn.addEventListener('click', () => showTab(btn.dataset.t)));
   await load();
-  // 資訊版自動刷新：每 60 秒，僅在資訊版 Tab 顯示時才重拉
+  // 資訊版自動刷新：每 60 秒，只在第一排「每天看」的頁籤才重拉
   setInterval(() => {
-    const dp = document.getElementById('p-now');    // 舊版是 p-dashboard，改版後這顆一直沒觸發
-    if (dp && dp.classList.contains('on')) load();
+    if (tabOf(curTab).g === 'now') load();
   }, 60000);
 }
 
@@ -641,37 +690,74 @@ function matchSearch(item) {
 //    實測 👥名冊 175KB／🎓教練 29KB，而它們是**開班前密集用、開班後幾乎不碰**的靜態資料，
 //    你每天打開是要看分析，卻每次都陪著畫它們。
 //    改成切到才畫：首次載入只畫「分析」一個 Tab。
-const TAB_RENDER = {
-  now:    () => renderNow(),
-  roster: () => { renderRoster(); renderOrg(); renderRosterBar(); },
-  check:  () => { renderChecklist(); renderReview(); renderPairing();
-                  renderFinance(); renderCheckBar(); },
-  perm:   () => renderPerm(),
-};
-// 切 Tab 抽成函式：檢查清單要能跨頁跳（「上線未設」在名冊頁，清單在檢查頁）
+// 🔴 2026-12-17：一個頁籤一個功能。g＝權限群組，沿用 admin_users.allowed_tabs 的四個 key，資料庫不用動：
+//    now＝每天看的、roster＝查人、check＝開班四頁、perm＝權限。教練唯讀只有 now＋roster＝剛好第一排。
+const anaBody = k => { const el = document.getElementById('ana-body-' + k); return el; };
+const TABS = [
+  { k:'daily',  row:1, g:'now',    ico:'🔔', t:'待辦',     paint: () => renderToday(anaBody('daily')) },
+  { k:'resp',   row:1, g:'now',    ico:'📋', t:'一覽表',   paint: () => paintResp() },
+  { k:'coach',  row:1, g:'now',    ico:'🎓', t:'教練狀況', paint: () => renderCoachPage(anaBody('coach')) },
+  { k:'stu',    row:1, g:'now',    ico:'👥', t:'學員狀況', paint: () => renderStuPage(anaBody('stu')) },
+  { k:'after',  row:1, g:'now',    ico:'📦', t:'結案',     paint: () => { anaBody('after').innerHTML = phaseAfter(); }, only: () => batchEnded() },   // 結業後才出現
+  { k:'roster', row:1, g:'roster', ico:'🔍', t:'查人',     paint: () => { renderRoster(); renderOrg(); renderRosterBar(); if (rosterSearch) filterRoster(rosterSearch); } },
+  { k:'check',  row:2, g:'check',  ico:'✅', t:'開班檢查', paint: () => renderChecklist() },
+  { k:'review', row:2, g:'check',  ico:'📝', t:'審核',     paint: () => renderReview() },
+  { k:'pair',   row:2, g:'check',  ico:'🔗', t:'配對',     paint: () => renderPairing() },
+  { k:'pay',    row:2, g:'check',  ico:'💰', t:'繳費',     paint: () => renderFinance() },
+  { k:'perm',   row:2, g:'perm',   ico:'🔐', t:'權限',     paint: () => renderPerm() },
+];
+let curTab = 'daily', todoCount = 0;
+const tabOf = k => TABS.find(x => x.k === k) || TABS[0];
+const tabOk = x => myAllowedTabs.includes(x.g) && (!x.only || x.only());
+const setHd = (k, title, lead) => { const h = document.getElementById('h-' + k), l = document.getElementById('l-' + k); if (h) h.textContent = title; if (l && lead) l.textContent = lead; };
+// 頁籤上的數字＝還剩幾件；跟各頁標題同一個算法
+function tabCounts() {
+  const real = realStudentList();
+  return { daily: todoCount, review: [...coaches, ...students].filter(x => x.status === 'pending').length,
+           pair: real.filter(s => !s.coach_id).length, pay: real.filter(s => !s.payment_confirmed).length };
+}
+function buildTabs() {
+  const ok = TABS.filter(tabOk), n = tabCounts();
+  if (ok.length && !ok.some(x => x.k === curTab)) curTab = ok[0].k;
+  document.getElementById('tabs').innerHTML = [1, 2].map(r => ok.filter(x => x.row === r)).filter(a => a.length).map(a =>
+    `<div class="t-row" style="grid-template-columns:repeat(${Math.max(a.length, 5)},minmax(0,1fr))">${a.map(x =>
+      `<button class="tab${x.k === curTab ? ' on' : ''}" data-t="${x.k}"${x.k === curTab ? ' aria-current="page"' : ''} onclick="showTab('${x.k}')"><i>${x.ico}</i>${x.t}${n[x.k] ? `<b>${n[x.k]}</b>` : ''}</button>`).join('')}</div>`).join('');
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', ok.length > 0 && p.id === 'p-' + curTab));
+  setHd('review', n.review ? `${n.review} 位等你批准` : '沒有等你批准的人');
+  setHd('pair', n.pair ? `${n.pair} 位還沒有教練` : '每位學員都有教練了');
+  setHd('pay', n.pay ? `${n.pay} 位還沒確認入帳` : '學員都確認入帳了');
+}
+// 切頁抽成函式：開班檢查的「去處理」也走這裡
 function showTab(t, scrollTo) {
-  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.t === t));
-  document.querySelectorAll('.panel').forEach(p => p.classList.remove('on'));
-  const panel = document.getElementById('p-' + t);
-  if (panel) panel.classList.add('on');
+  if (!tabOk(tabOf(t))) return;
+  curTab = t;
+  buildTabs();
   paintTab(t);                                        // 切到才畫
   const el = scrollTo && document.getElementById(scrollTo);
   if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   else window.scrollTo({ top: 0, behavior: 'smooth' });
 }
-// 檢查清單那些「去處理」連結都走這裡
 function jump(tab, id) { showTab(tab, id); }
 
 const tabPainted = new Set();
 function paintTab(t) {
-  if (tabPainted.has(t) || !TAB_RENDER[t]) return;
-  TAB_RENDER[t]();
+  if (tabPainted.has(t) || !tabOk(tabOf(t))) return;
   tabPainted.add(t);
+  tabOf(t).paint();
 }
 function render() {
   tabPainted.clear();                                   // 資料重載 → 已畫的都過期了
-  const cur = document.querySelector('.tab.on');
-  paintTab(cur ? cur.dataset.t : 'now');                // 只畫當前這一個
+  buildTabs();
+  paintTab('daily');                                    // 頁籤上的待辦數字要靠它算
+  paintTab(curTab);
+}
+// 一覽表重畫時留在原本捲到的日期（改完一格不會跳回最左邊）
+function paintResp() {
+  const el = anaBody('resp'), old = el.querySelector('.hwm-wrap'), x = old ? old.scrollLeft : 0;
+  const from = actionStartDate();
+  setHd('resp', '誰哪一天沒交', `左邊找人，往右看日期 · 行動 ${from ? from.slice(5).replace('-', '/') : '—'} 起`);
+  el.innerHTML = ''; renderHwSection(el, 'resp');
+  const w = el.querySelector('.hwm-wrap'); if (w) w.scrollLeft = x;
 }
 
 // 名冊頁的三段快速跳轉（審核／分組／繳費原本是三個 Tab）
@@ -681,9 +767,7 @@ function anchorBar(barId, pairs) {
   if (bar) bar.innerHTML = pairs.map(([t, id]) =>
     `<a class="sub-anchor" onclick="document.getElementById('${id}')?.scrollIntoView({behavior:'smooth'})">${t}</a>`).join('');
 }
-function renderRosterBar() { anchorBar('rosterBar', [['🎓 分組','rosterArea'],['🚩 引路','orgArea']]); }
-function renderCheckBar()  { anchorBar('checkBar', [['清單','checkArea'],['審核','reviewArea'],
-                                                    ['配對','pairArea'],['繳費','financeArea']]); }
+function renderRosterBar() { anchorBar('rosterBar', [['🎓 看分組','rosterArea'],['🚩 看上線','orgArea']]); }
 
 // ⚙️ 設定：班期欄位一覽（唯讀顯示，改值仍走 Supabase；先讓人看得到全貌）
 // 🩺 檢查：清單（目錄）
@@ -859,12 +943,13 @@ function renderHwMatrix(realStudents, coachById, scope) {
   // 2026-11-08 回應一覽表：作業格與心得格混在同一張
   // 分頁標題已經寫過表名，內層只放統計（同一個雙標題的坑之前在「②／各組完成度」踩過一次）
   let h = `<div class="sec-title"><span>${overdueCells
-      ? `<b style="color:#d9534f">⚠️ 教練還沒回報 ${overdueCells} 格（狀況不明）</b>` : '✅ 每一格教練都回報了'}</span><span class="sec-count">${
+      ? `<b style="color:var(--red)">⚠️ 教練還沒回報 ${overdueCells} 格（狀況不明）</b>` : '✅ 每一格教練都回報了'}</span><span class="sec-count">${
     days.length} 天 · ${realStudents.length} 位學員</span></div>`;
-  h += `<div class="cov-note">
+  h += `<div class="hwm-key">${[['full','✓','交了'],['none','✕','沒交'],['unk ua','!','教練沒回報'],['full mk','補','補標']].map(x => `<span class="hwm-lg"><i class="hwm-c ${x[0]}">${x[1]}</i>${x[2]}</span>`).join('')}</div>
+    <details class="how"><summary>ⓘ 全部顏色怎麼看、怎麼改</summary><div class="cov-note">
     ${[['full','✓','準時交了'],['part','6/8','作業只交一部分'],['none','✕','沒交'],['full mk','補','教練結案後才補標'],['unk ua','!','教練沒回報・學員有填行動'],['unk un','!','教練沒回報・學員也沒填'],['unk','!','教練沒回報作業'],['na','','還沒到期／未開放']].map(x => `<span class="hwm-lg"><i class="hwm-c ${x[0]}">${x[1]}</i>${x[2]}</span>`).join('')}<br>
     ✏️ <b>點格子可改</b>（只有總教練）｜👤 ${isReadonly ? '點學員名字看教練與領袖' : '點學員或教練名字 → 管理卡（資料、換組、退班都在那）'}｜滑過格子看判定理由${
-      zeroDone ? `<br>⚠️ <b>${zeroDone} 人</b>整排都沒被處理——要找的是教練` : ''}</div>`;
+      zeroDone ? `<br>⚠️ <b>${zeroDone} 人</b>整排都沒被處理——要找的是教練` : ''}</div></details>`;
   // 教練／領袖收進學員名字（Randoph：寬度有限）——hover 有 title、點一下彈出小卡，
   // 省下約 120px 給日期欄。名字帶點狀底線提示可點。
   h += `<div class="hwm-wrap"><table class="hwm"><tr>
@@ -873,7 +958,7 @@ function renderHwMatrix(realStudents, coachById, scope) {
     const us = dayUnits[ds];
     const tag = us ? us.map(n => (UNITS.find(x => x.no === n) || {}).s || n).join('·') : '心得';   // 排課日：學習組看作業、行動三組照樣看心得
     h += `<th title="${ds}（週${wd(ds)}）· ${tag}">${
-      ds.slice(5).replace('-', '/')}<br><span class="hwm-u">${tag}</span></th>`;
+      ds.slice(5).replace('-', '/')}<span class="hwm-u">${tag.split('·').join('<br>')}</span></th>`;
   });
   h += `<th>缺</th></tr>`;
   let lastG = null;
@@ -923,7 +1008,7 @@ function batchEnded() {
   return !!(b && b.end_date && localDateStr(new Date()) > b.end_date);
 }
 
-function renderNow() { anaPainted.clear(); renderAnalysis(document.getElementById('nowArea')); }
+function renderNow() { TABS.filter(x => x.g === 'now').forEach(x => tabPainted.delete(x.k)); paintTab('daily'); paintTab(curTab); }
 
 
 // ── 分析頁共用（2026-11-15）──
@@ -974,7 +1059,7 @@ async function paintCoachPage(el) {
   const readTag = x => { if (!x.g) return ''; const r = reads.find(y => y.coach_id === x.c.id && y.read_date === rd) || last[x.c.id];   // 當天有讀就算已讀
     return r && r.read_date === rd ? `<span class="gc-read">📖 今天 ${hm(r.read_at).split(' ')[1]} 已讀</span>` : `<span class="gc-read no">📖 今天還沒看${r ? `（上次 ${hm(r.read_at)}）` : ''}</span>`; };
   const n = k => cards.filter(x => x.lvl === k).length, pill = (k, txt) => n(k) ? `<span class="gc-pill ${k}">${n(k)} 位 ${txt}</span>` : '';
-  const card = (x, i) => ccCardHtml(x, ctx, env, { nameS: whoS, nameC: whoC, copyIdx: i, read: readTag(x) });
+  const card = (x, i) => ccCardHtml(x, ctx, env, { nameS: whoS, nameC: whoC, copyIdx: i, read: readTag(x), theme: 'light' });
   coachData = { cards, card, head: `<div class="gc-sum">${pill('r', '要找他談')}${pill('y', '還有要補的')}${pill('g', '正常')}</div>` };
   drawCoachPage(el);
 }
@@ -992,8 +1077,8 @@ function drawCoachPage(el) {
   coachMsgs = shown.map(x => x.msg);
   el.innerHTML = `<div class="gc-pick"><span>🔽 選教練</span><select onchange="setCoachPick(this.value)"><option value="">全部教練（完成度低的在前）</option>${opts}</select>`
     + (coachPick ? `<button class="btn-edit" onclick="setCoachPick('')">看全部</button>` : '') + `</div>`
-    + (coachPick ? '' : head + `<div class="cov-note"><b>完成度</b>＝送出、回覆、檢核三件事各佔三分之一；不到 50% 紅、50～79% 黃、80% 以上綠，<b>完成度低的排前面</b>｜小格＝每天有沒有送出（✓ 準時、遲、✕ 沒送出、空格＝今天中午前要送）`
-      + `｜學員標籤：綠正常、橘有 ✕、紅 3 個 ✕ 以上、灰連續 2 天以上沒填行動｜名字點了開管理卡</div>`)
+    + (coachPick ? '' : head + `<details class="how"><summary>ⓘ 顏色和百分比怎麼看</summary><div class="cov-note"><b>完成度</b>＝送出、回覆、檢核三件事各佔三分之一；不到 50% 紅、50～79% 黃、80% 以上綠，<b>完成度低的排前面</b>｜小格＝每天有沒有送出（✓ 準時、遲、✕ 沒送出、空格＝今天中午前要送）`
+      + `｜學員標籤：綠正常、橘有 ✕、紅 3 個 ✕ 以上、灰連續 2 天以上沒填行動｜名字點了開管理卡</div></details>`)
     + `<div class="gc-grid${coachPick ? ' one' : ''}">${shown.map(card).join('')}</div>`;
 }
 
@@ -1017,20 +1102,20 @@ async function paintStuPage(el) {
 function setStuSort(k) { stuSort = k; const el = document.getElementById('ana-body-stu'); if (el && stuData) drawStuPage(el); }
 function drawStuPage(el) {
   const { gs, cm } = stuData, today = localDateStr(new Date()), yest = yestStr(), logDays = logDaysMap();
-  const OFF = 'rgba(255,255,255,.07)', HAND = { ok: '#22a05a', x: '#d9534f', warn: '#fb923c', na: OFF }, lv = r => r == null ? 'var(--muted)' : r >= .8 ? '#4ade80' : r >= .5 ? '#facc15' : '#f87171';
+  const OFF = 'var(--na)', HAND = { ok: '#22a05a', x: '#d9534f', warn: '#fb923c', na: OFF }, lv = r => r == null ? 'var(--muted)' : r >= .8 ? 'var(--green)' : r >= .5 ? 'var(--yellow)' : 'var(--red)';
   const taught = typeof SCHEDULE === 'undefined' ? [] : Object.entries(SCHEDULE).filter(([d]) => d <= today).sort().flatMap(([, arr]) => arr);
   const hwBy = {}; hwRows.forEach(r => { hwBy[r.student_id + '|' + r.unit_no] = r; });
   const ptsOf = l => (l.name_list||0)+(l.meet||0)+(l.invite||0)*2+(l.present||0)*5+(l.seminar||0)*5+(l.ghosted||0)+(l.rejected||0)+(l.attended||0)*2+namePts(l);
   const ptsBy = {}; allLogs.forEach(l => { ptsBy[l.student_id] = (ptsBy[l.student_id] || 0) + ptsOf(l); });
   const batt = (cells, lit) => { const w = cells.length > 16 ? 6 : 11; return cells.length
     ? `<span class="st-batt"><span class="st-cells">${cells.map(c => `<i style="width:${w}px;background:${c.col}" title="${c.t}"></i>`).join('')}</span><i class="st-tip"></i><b style="color:${lv(lit / cells.length)}">${lit}/${cells.length}</b></span>`
-    : `<span style="color:var(--muted);font-size:12px">還沒開始</span>`; };
+    : `<span style="color:var(--muted);font-size:13px">還沒開始</span>`; };
   const rows = gs.flatMap(g => g.mine.map(s => {
     const c = cm[s.id] || { x: 0, warn: 0, xDays: [], warnDays: [], days: [] };
     const hand = (c.days || []).filter(d => d.ds < today).map(d => ({ col: HAND[d.k], t: `${d.ds.slice(5).replace('-', '/')}｜${{ ok: '有交', x: '沒交', warn: '等教練確認', na: '還沒到期' }[d.k]}`, ok: d.k === 'ok' }));
     const f = stuActFrom(s); let two = [], ico = '⚡';
     if (f && f <= yest) { const has = logDays[s.id] || new Set();
-      for (let d = new Date(f + 'T00:00:00'); localDateStr(d) <= yest; d.setDate(d.getDate() + 1)) { const ds = localDateStr(d), on = has.has(ds); two.push({ col: on ? '#e9c46a' : OFF, t: `${ds.slice(5).replace('-', '/')}｜${on ? '有填行動回報' : '沒填'}`, ok: on }); } }
+      for (let d = new Date(f + 'T00:00:00'); localDateStr(d) <= yest; d.setDate(d.getDate() + 1)) { const ds = localDateStr(d), on = has.has(ds); two.push({ col: on ? '#c9921a' : OFF, t: `${ds.slice(5).replace('-', '/')}｜${on ? '有填行動回報' : '沒填'}`, ok: on }); } }
     else if (g.hasCourse) { ico = '📚'; two = taught.map(u => { const r = hwBy[s.id + '|' + u], full = r && r.total > 0 && r.done >= r.total, part = r && r.done > 0;
       return { col: full ? '#3b82f6' : part ? '#e0a020' : OFF, t: `${(UNITS.find(x => x.no === u) || {}).n || u}｜${full ? '全繳' : part ? `${r.done}/${r.total}` : '還沒檢核到'}`, ok: !!full }; }); }
     const hl = hand.filter(k => k.ok).length, tl = two.filter(k => k.ok).length, parts = [hand.length ? hl / hand.length : null, two.length ? tl / two.length : null].filter(v => v != null);
@@ -1038,19 +1123,21 @@ function drawStuPage(el) {
   }));
   if (stuSort === 'energy') rows.sort((a, z) => a.energy - z.energy || z.c.x - a.c.x);
   else if (stuSort === 'x') rows.sort((a, z) => z.c.x - a.c.x || z.c.warn - a.c.warn || a.energy - z.energy);
-  const btn = (k, t) => `<button class="sub-tab${stuSort === k ? ' on' : ''}" style="padding:5px 14px;font-size:12.5px" onclick="setStuSort('${k}')">${t}</button>`;
-  let h = `<div class="cov-note"><b>自己的承諾</b>：五格，跟學員自己看到的一樣（✕ 沒交、❗ 等教練確認）｜<b>📤 交件能量</b>：一格一天，綠＝有交、紅＝沒交、橘＝等教練確認｜<b>⚡ 行動能量</b>：一格一天，亮＝那天有填行動回報`
-    + `｜<b>📚 作業</b>（學習組上課週）：一格一個單元，藍＝全繳、橘＝交一部分｜滑過格子看是哪一天｜名字點了開管理卡</div>`
+  const btn = (k, t) => `<button class="sub-tab${stuSort === k ? ' on' : ''}" style="padding:5px 14px;font-size:14px" onclick="setStuSort('${k}')">${t}</button>`;
+  let h = `<details class="how"><summary>ⓘ 這些格子怎麼看</summary><div class="cov-note"><b>自己的承諾</b>：五格，跟學員自己看到的一樣（✕ 沒交、❗ 等教練確認）｜<b>📤 交件能量</b>：一格一天，綠＝有交、紅＝沒交、橘＝等教練確認｜<b>⚡ 行動能量</b>：一格一天，亮＝那天有填行動回報`
+    + `｜<b>📚 作業</b>（學習組上課週）：一格一個單元，藍＝全繳、橘＝交一部分｜滑過格子看是哪一天｜名字點了開管理卡</div></details>`
     + `<div class="st-sort"><span>排序</span>${btn('group', '依組別')}${btn('energy', '能量低的在前')}${btn('x', '✕ 多的在前')}</div>`
-    + `<div class="hwm-wrap"><table class="hwm st-tbl"><tr><th class="nm">學員</th><th>自己的承諾</th><th class="l">📤 交件能量</th><th class="l">⚡ 行動能量／📚 作業</th><th>行動分數</th></tr>`;
+    + `<div class="st-grid">`;
+  // 2026-12-17：五欄的表在手機要左右拉 → 一位學員一張卡
   let last = null;
   rows.forEach(r => {
-    if (stuSort === 'group' && r.g !== last) { last = r.g; h += `<tr class="hwm-gh"><td class="nm">${r.g.c.group_name || '未分組'}</td><td colspan="4">${whoC(r.g.c.id, nm(r.g.c))} 教練・${trackName(r.g.c.track || 'learn')}</td></tr>`; }
-    h += `<tr><td class="nm">${whoS(r.s.id, nm(r.s))}${stuSort === 'group' ? '' : `<span class="c">${r.g.c.group_name || ''}</span>`}</td>`
-      + `<td><div class="st-five">${commitBoxes(r.c, 19)}</div></td><td class="l">${batt(r.hand, r.hl)}</td><td class="l">${r.two.length ? r.ico + ' ' : ''}${batt(r.two, r.tl)}</td>`
-      + `<td class="pts" style="color:${r.pts ? 'var(--gold)' : 'var(--muted)'}">${r.pts || '—'}</td></tr>`;
+    if (stuSort === 'group' && r.g !== last) { last = r.g; h += `<div class="st-gh">${r.g.c.group_name || '未分組'}・${whoC(r.g.c.id, nm(r.g.c))} 教練・${trackName(r.g.c.track || 'learn')}</div>`; }
+    h += `<div class="st-card"><div class="st-top"><span>${whoS(r.s.id, nm(r.s))}</span><small>${stuSort === 'group' ? '' : (r.g.c.group_name || '') + '　'}行動 <b>${r.pts || 0}</b> 分</small></div>`
+      + `<div class="st-line"><span>承諾</span>${commitBoxes(r.c, 24)}</div>`
+      + `<div class="st-line"><span>📤 交件</span>${batt(r.hand, r.hl)}</div>`
+      + `<div class="st-line"><span>${r.ico === '📚' ? '📚 作業' : '⚡ 行動'}</span>${batt(r.two, r.tl)}</div></div>`;
   });
-  el.innerHTML = h + `</table></div>`;
+  el.innerHTML = rows.length ? h + `</div>` : `<div class="dash-empty">還沒有分好組的學員，配對完這裡就會出現</div>`;
 }
 
 
@@ -1097,20 +1184,23 @@ async function paintToday(el) {
   const chip = (inner, ex) => `<span class="td-chip">${inner}${ex ? `<i>${ex}</i>` : ''}</span>`;
   const more = (arr, f, n) => arr.length <= n ? arr.map(f).join('') : arr.slice(0, n).map(f).join('')
     + `<span class="td-chip more" onclick="this.nextElementSibling.style.display='contents';this.remove()">…還有 ${arr.length - n} 位 ▾</span><span style="display:none">${arr.slice(n).map(f).join('')}</span>`;
-  const item = (cls, ico, title, note, chips) => `<div class="td-item ${cls}"><div class="td-t">${ico} ${title}${note ? `<small>${note}</small>` : ''}</div>${chips ? `<div class="td-chips">${chips}</div>` : ''}</div>`;
+  const item = (cls, n, unit, title, note, chips) => `<div class="td-item ${cls}"><div class="td-n">${n}<small>${unit}</small></div><div class="td-t">${title}${note ? `<small>${note}</small>` : ''}</div>${chips ? `<div class="td-chips">${chips}</div>` : ''}</div>`;
 
   const items = [];
   const cchip = x => chip(whoC(x.c.id, nm(x.c)), `${x.c.group_name ? x.c.group_name + '・' : ''}${x.n} 天`);
-  if (noRep.length) items.push(item('r', '🎓', `${noRep.length} 位教練沒回報`, '開班至今累積的天數；那天格子一格都沒標、也沒送出＝教練沒上線，要直接聯絡', more(noRep, cchip, 14)));
-  if (markNoSub.length) items.push(item('r', '📤', `${markNoSub.length} 位教練標了沒送出`, '開班至今累積的天數；格子有標，但過了隔天中午沒按送出＝要教他按送出', more(markNoSub, cchip, 14)));
-  if (x3.length)    items.push(item('r', '⭐', `${x3.length} 位學員已經 3 個 ✕`, '到了退班線，要不要退由你們決定', more(x3, s => chip(whoS(s.id, nm(s)), `✕ ${cm[s.id].x}`), 12)));
-  if (pend.length)  items.push(item('y', '⏰', `今天中午 12:00 前，還有 ${pend.length} 位教練沒送出昨天（${md(yest)}）的回報`, '過了中午就算沒送出', more(pend, c => chip(whoC(c.id, nm(c)), c.group_name || ''), 14)));
-  if (warnC.length) items.push(item('y', '❗', `${warnC.length} 位教練有格子還沒確認，學員頁面顯示驚嘆號`, '沒送出，或標了已交但沒逐題檢核；補上就恢復星星', more(warnC, c => chip(whoC(c.id, nm(c)), `${warnBy[c.id]} 格`), 12)));
-  if (missY.length) items.push(item('b', '✍️', `${missY.length} 位學員昨天（${md(yest)}）沒填行動回報`, '旁邊是連續沒填的天數；請教練關心是不會用，還是沒有行動', more(missY, x => chip(whoS(x.s.id, nm(x.s)), [x.tag, coachName[x.s.coach_id]].filter(Boolean).join('・')), 10)));
-  if (pv)           items.push(item('b', '📝', `${pv} 筆報件還沒審`, '由負責上線在教練頁「🌱 組織」確認', ''));
+  if (noRep.length) items.push(item('r', noRep.length, '位教練', '教練沒有回報', '一格都沒標，直接聯絡他（天數是開班到現在累積的）', more(noRep, cchip, 14)));
+  if (markNoSub.length) items.push(item('r', markNoSub.length, '位教練', '標了，但沒按送出', '教他按送出（天數是開班到現在累積的）', more(markNoSub, cchip, 14)));
+  if (x3.length)    items.push(item('r', x3.length, '位學員', '學員累積 3 個 ✕', '到了退班線，要不要退由你們決定', more(x3, s => chip(whoS(s.id, nm(s)), `✕ ${cm[s.id].x}`), 12)));
+  if (pend.length)  items.push(item('y', pend.length, '位教練', `昨天（${md(yest)}）的回報還沒送出`, '今天中午 12:00 前都來得及，過了就算沒送出', more(pend, c => chip(whoC(c.id, nm(c)), c.group_name || ''), 14)));
+  if (warnC.length) items.push(item('y', warnC.length, '位教練', '有格子還沒確認', '沒送出，或標了已交但沒逐題檢核；學員那邊會看到驚嘆號，補上就恢復星星', more(warnC, c => chip(whoC(c.id, nm(c)), `${warnBy[c.id]} 格`), 12)));
+  if (missY.length) items.push(item('b', missY.length, '位學員', `昨天（${md(yest)}）沒填行動回報`, '請教練關心：是不會用，還是沒有行動（天數是連續沒填的）', more(missY, x => chip(whoS(x.s.id, nm(x.s)), [x.tag, coachName[x.s.coach_id]].filter(Boolean).join('・')), 10)));
+  if (pv)           items.push(item('b', pv, '筆', '報件還沒審', '由負責上線在教練頁「🌱 組織」確認', ''));
   const busy = new Set([...noSub.map(x => x.c.id), ...pend.map(c => c.id), ...warnC.map(c => c.id)]), okC = ac.filter(c => !busy.has(c.id)).length;
 
-  el.innerHTML = `<div class="sec-title"><span>🔔 要處理的事</span><span class="sec-count">${items.length ? items.length + ' 件 ・ 點名字開管理卡' : '沒有'}</span></div>`
+  if (b.id !== batchRow().id) return;                    // 整理到一半換了期別，舊的不要蓋上來
+  todoCount = items.length; buildTabs();
+  setHd('daily', items.length ? `今天要處理 ${items.length} 件事` : '今天沒有要處理的事');
+  el.innerHTML = ''
     + items.join('')
     + `<div class="td-ok">✅ ${items.length ? (okC ? `其餘 ${okC} 位教練沒有待辦` : '以上處理完就沒事了') : '今天沒有需要處理的事'}</div>`;
 }
@@ -1138,33 +1228,7 @@ async function paintToday(el) {
 //    順序照他講的：當日回報 → 一覽表（作業／行動各自獨立）→ 學員和教練狀況。
 //    作業與行動分兩頁的理由：那本來就是兩件事，而且行動週開始後作業表就固定不動了
 //    （17 單元上完，只剩追補交），每天在動的是行動表。
-const ANA = [
-  // 🔴 2026-11-15 Randoph 定的四分頁：總教練注意事項（累積的狀態，一目瞭然）｜回應一覽表（不變）｜教練｜學員。
-  //    2026-11-13 曾照「今天／教練／學員」三個問題重排、再合成各組狀況卡；他用過後決定教練、學員拆開各一頁。
-  //    k 沿用 'daily'（測試認這個 key）。
-  { k:'daily', t:'🔔 總教練注意事項', only:null,
-    d:() => '累積到現在還沒解決的事 · 點名字開管理卡',
-    render: el => renderToday(el) },
-
-  // 🔴 2026-11-08 Randoph：作業表與行動表合併——教練每天只標「有沒有在小組貼」，學習週貼作業、之後貼心得，一張就夠
-  { k:'resp', t:'📋 回應一覽表', only:null,
-    d:() => `日期 × 學員 · 學習組排課日看作業、其他日子看心得 · 行動 ${(s => s ? s.slice(5).replace('-', '/') : '—')(actionStartDate())} 起`,
-    render: el => renderHwSection(el, 'resp') },
-
-  { k:'coach', t:'🎓 教練', only:null,
-    d:() => '一位教練一張卡 · 上半＝他帶的組 · 下半＝他的組織（選他當負責上線的學員）',
-    render: el => renderCoachPage(el) },
-
-  { k:'stu', t:'👥 學員', only:null,
-    d:() => '一位學員一列 · 自己的承諾五格 ＋ 能量條（一格一天）',
-    render: el => renderStuPage(el) },
-];
-// ⑤ 只在該期已結業時併進來——沒結業就不存在，不佔位、也不用切換
-const anaSections = () => {
-  const list = ANA.filter(a => !a.only || a.only === batchKind());
-  return batchEnded() ? list.concat([{ k:'after', t:'📦 結案報表', d:'全期封存',
-                                       render: el => { el.innerHTML = phaseAfter(); } }]) : list;
-};
+// 2026-12-17 起不再有第二層分頁：待辦／一覽表／教練狀況／學員狀況／結案各是一個頁籤，清單在上面的 TABS。
 // ── 班型：所有「這一期有沒有作業／行動從哪天算」的判斷都從這裡推導 ──────────
 //    學習班 study：study_start 有值＝前段上課、後段行動（27 期）
 //    行動班 action：study_start NULL＝一開始就一直行動（26 期那種）
@@ -1215,41 +1279,6 @@ function stuActFrom(s) { return stuIsLearn(s) ? learnActFrom() : actionStartDate
 //    行動班 action_open_date 為 NULL → 自動退回 start_date，同一條規則兩種班都對。
 function actionStartDate() { const b = batchRow(); return b.action_open_date || b.start_date; }
 
-let anaTab = 'daily';          // 記住當前子分頁，重繪不跳回第一頁
-function renderAnalysis(el) {
-  const list = anaSections();
-  if (!list.some(a => a.k === anaTab)) anaTab = list[0].k;      // 換期別可能少了某頁
-  el.innerHTML = `<div class="sub-bar">` + list.map(a =>
-    `<button class="sub-tab ${a.k === anaTab ? 'on' : ''}" onclick="setAnaTab('${a.k}')">${a.t}</button>`
-  ).join('') + `</div>` + list.map(a =>
-    `<div class="ana-sec" id="ana-${a.k}" style="display:${a.k === anaTab ? '' : 'none'}">
-       <div class="ana-hd">${a.t}<span>${typeof a.d === 'function' ? a.d() : a.d}</span></div>
-       <div id="ana-body-${a.k}"></div></div>`
-  ).join('');
-  paintAnaTab(anaTab);
-}
-// lazy render：切到才畫。省掉「四節一次全渲染」——首次載入本來要多畫 3 頁。
-const anaPainted = new Set();
-function paintAnaTab(k) {
-  if (anaPainted.has(k)) return;
-  const sec = anaSections().find(a => a.k === k);
-  const body = document.getElementById('ana-body-' + k);
-  if (!sec || !body) return;
-  sec.render(body);
-  anaPainted.add(k);
-}
-function setAnaTab(k) {
-  anaTab = k;
-  anaSections().forEach(a => {
-    const sec = document.getElementById('ana-' + a.k);
-    if (sec) sec.style.display = a.k === k ? '' : 'none';
-  });
-  document.querySelectorAll('.sub-bar .sub-tab').forEach(b =>
-    b.classList.toggle('on', b.textContent === (anaSections().find(a => a.k === k) || {}).t));
-  paintAnaTab(k);
-  window.scrollTo({ top: 0, behavior: 'smooth' });        // 切頁一律回到頂端
-}
-
 // 點學員名字彈出「教練／領袖」——兩欄常駐太吃寬度，但責任歸屬又必須查得到
 function showWho(ev, td) {
   ev.stopPropagation();
@@ -1279,7 +1308,7 @@ function openCellEdit(ev, td, sid, ds, scope) {
             : e.homework === false ? '沒交' : '未回報';
   const isMk = mkSet.has(sid + '|' + ds);
   box.innerHTML = `<b>${nm(s)}　${ds.slice(5).replace('-','/')}　<span style="color:var(--muted);font-weight:400">改的是：${src}</span></b>
-    <div style="font-size:12px;color:var(--muted);margin:-2px 0 4px">目前：${now}${isMk ? '（紫「補」＝教練結案後才標的）' : ''}</div>`
+    <div style="font-size:13px;color:var(--muted);margin:-2px 0 4px">目前：${now}${isMk ? '（紫「補」＝教練結案後才標的）' : ''}</div>`
     + (isMk ? `<button onclick="clearMakeup()">🕊️ 取消補標，改回準時（變綠）</button>` : '')
     + `<button onclick="setCellHw(true, true)">✅ 已交＋💬 已回</button>
     <button onclick="setCellHw(true, false)">✅ 已交（教練還沒回）</button>
@@ -1405,7 +1434,7 @@ function phaseBefore() {
   const pend = pendC.length + pendS.length;
   add(pend ? 'warn' : 'ok', '報名審核',
     pend ? `<b>${pend} 人待審</b>：教練 ${pendC.length}、學員 ${pendS.length}`
-         : '沒有待審的人', ['check','reviewArea']);
+         : '沒有待審的人', ['review']);
 
   // ③ 教練的學員身分（27 期踩過：漏掉 → 教練六天存不了回報）
   const noIdentity = apprCoaches.filter(c => !coachAsStu.some(s => s.member_id === c.member_id));
@@ -1417,7 +1446,7 @@ function phaseBefore() {
   const noCoach = stu.filter(s => !s.coach_id);
   add(noCoach.length ? 'bad' : 'ok', '學員分組',
     noCoach.length ? `<b>${noCoach.length} 位還沒分組</b>：${few(noCoach)}<br>→ 沒有教練＝沒人標他的作業，記點會全部落在他身上`
-      : `${paired.length} 位全部分組完成`, ['check','pairArea']);
+      : `${paired.length} 位全部分組完成`, ['pair']);
 
   // ⑤ 班別相符（新增 2026-09-12）：學員 track 必須等於他那一組的 track。
   //    不符的話系統會發錯東西——行動組的人收到作業、學習組的人沒課表。
@@ -1456,7 +1485,7 @@ function phaseBefore() {
   // ⑩ 繳費（排除教練——教練不用繳，算進去只會製造雜訊）
   const unpaid = stu.filter(s => !s.payment_confirmed);
   add(unpaid.length ? 'warn' : 'ok', '繳費確認（不含教練）',
-    unpaid.length ? `<b>${unpaid.length} 位學員未確認</b>：${few(unpaid)}` : `${stu.length} 位學員全部確認`, ['check','financeArea']);
+    unpaid.length ? `<b>${unpaid.length} 位學員未確認</b>：${few(unpaid)}` : `${stu.length} 位學員全部確認`, ['pay']);
 
   // ⑪ DB 設定
   const md = s => s ? `${+s.slice(5,7)}/${+s.slice(8,10)}` : '—';
@@ -1490,13 +1519,14 @@ function phaseBefore() {
     null);
 
   const bad = ck.filter(c => c.lvl === 'bad').length, warn = ck.filter(c => c.lvl === 'warn').length;
-  let h = `<div class="ck-sum ${bad ? 'no' : 'go'}">${bad ? `🔴 有 ${bad} 項必須處理才能開班` : warn ? `🟡 可以開班，但有 ${warn} 項建議先確認` : '🟢 全部就緒，可以開班'}</div>`;
-  h += `<div class="sec-title"><span>📋 開班前檢查清單</span><span class="sec-count">${b.name || ''}　${ck.length} 項</span></div>`;
+  setHd('check', !(bad + warn) ? (started ? '已經開班，全部完成' : '全部就緒，可以開班') : started ? `已經開班，還有 ${bad + warn} 項沒處理`
+    : bad ? `${bad} 項沒處理好，還不能開班` : `可以開班，有 ${warn} 項建議先確認`);
+  let h = '';
   const ICO = { ok:'✅', warn:'🟡', bad:'🔴' };
   // 2026-11-08 Randoph：完成的折疊，只攤開有警示的
   const ckRow = c => `<div class="ck ${c.lvl}"><div class="ck-ico">${ICO[c.lvl]}</div>` +
     `<div class="ck-b"><div class="ck-t">${c.t}</div><div class="ck-d">${c.d}</div></div>` +
-    (c.go ? `<button class="ck-go" onclick="jump('${c.go[0]}','${c.go[1]}')">去處理 →</button>` : '') +
+    (c.go ? `<button class="ck-go" onclick="jump('${c.go[0]}','${c.go[1] || ''}')">去處理 →</button>` : '') +
     `</div>`;
   ck.filter(c => c.lvl !== 'ok').forEach(c => h += ckRow(c));
   const oks = ck.filter(c => c.lvl === 'ok');
@@ -1639,7 +1669,7 @@ function stuRow(s, meta) {
   return `<div class="coach-stu" data-find="${nm(s)} ${mc(s)}">
     <div><span class="coach-stu-name"${gone?' style="opacity:.55"':''}>${nm(s)}${mc(s)}</span>
       <span class="coach-stu-meta"> ｜ ${meta}${s.created_at?` ｜ 報名 ${regTime(s.created_at)}`:''}${
-        gone?` ｜ <b style="color:#f87171">退班 ${s.dropped_at}</b>`:''}</span></div>
+        gone?` ｜ <b style="color:var(--red)">退班 ${s.dropped_at}</b>`:''}</span></div>
     ${isReadonly ? '' : `<button class="btn-edit" style="flex:0 0 auto;white-space:nowrap" onclick="openStu('${s.id}')">✏️ 管理</button>`}
   </div>`;
 }
@@ -1708,7 +1738,7 @@ function renderRoster() {
        + `<span class="sec-count">${tCoach.length ? tCoach.length + ' 組 / ' : ''}${tStu.length} 位學員${
            noCoach.length ? `（未分組 ${noCoach.length}）` : ''}</span></div>`;
     h += tCoach.map(coachCard).join('');
-    if (noCoach.length) h += treeCard(`⚠️ ${k ? trackLabel(k) : ''}尚未分組`, '點「✏️ 管理」指定教練；人多時到 🩺檢查 批次配對', '',
+    if (noCoach.length) h += treeCard(`⚠️ ${k ? trackLabel(k) : ''}尚未分組`, '點「✏️ 管理」指定教練；人多時到「🔗 配對」一起配', '',
       noCoach.map(s => stuRow(s, `上線 ${sp(s)||'—'}`)).join(''), `${noCoach.length} 名`, true);
   });
   const idle = ac.filter(c => !coachTrack(c));
@@ -1798,7 +1828,7 @@ function editDetail(sid, field) {
     val = s.introduction || '';
   }
   const hint = field === 'name_list' ? '一行一個名字' : '';
-  contentEl.innerHTML = `<textarea class="modal-textarea" id="modal-edit-val-${sid}">${val.replace(/</g,'&lt;')}</textarea>${hint ? '<div style="font-size:11px;color:var(--muted);margin-top:4px;">'+hint+'</div>' : ''}`;
+  contentEl.innerHTML = `<textarea class="modal-textarea" id="modal-edit-val-${sid}">${val.replace(/</g,'&lt;')}</textarea>${hint ? '<div style="font-size:13px;color:var(--muted);margin-top:4px;">'+hint+'</div>' : ''}`;
   actionsEl.innerHTML = `<button class="modal-save-btn" onclick="saveDetail('${sid}','${field}')">儲存</button><button class="modal-close" onclick="this.closest('.modal-overlay').remove()">取消</button>`;
 }
 
@@ -1878,7 +1908,7 @@ function filterRoster(t) {
 //   現在靠 isReadonly 不畫「管理」鈕來擋，名冊對教練仍然是唯讀。
 //   🩺檢查 只留開班前的事（清單／審核／第一次批次配對／繳費對帳）。
 // ════════════════════════════════════════════
-const PC_IN = 'style="background:var(--navy3);border:1px solid rgba(255,255,255,.18);border-radius:8px;padding:8px 10px;color:var(--white);font-size:14px;font-family:inherit;width:100%;box-sizing:border-box"';
+const PC_IN = 'style="background:var(--navy3);border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--white);font-size:14px;font-family:inherit;width:100%;box-sizing:border-box"';
 const pcRow = (l, v) => `<div class="pc-row"><span>${l}</span><div>${v}</div></div>`;
 const pcOpt = (v, t, cur) => `<option value="${v}"${v === (cur || '') ? ' selected' : ''}>${t}</option>`;
 const coachBtn = c => isReadonly ? '' : `<button class="btn-edit" style="white-space:nowrap" onclick="event.stopPropagation();openCoach('${c.id}')">✏️ 管理教練</button>`;
@@ -1902,12 +1932,12 @@ function openStu(sid) {
   const tracks = Object.entries(TRACKS).map(([k, v]) => pcOpt(k, v, s.track)).join('')
     + (s.track && !TRACKS[s.track] ? pcOpt(s.track, trackName(s.track) + '（舊班別）', s.track) : '');
   const pay = s.payment_confirmed
-    ? `<span style="color:#4ade80">✓ 已確認 ${s.payment_date || ''}</span>　<a class="pc-a dim" onclick="pcDo(() => unconfirmPayment('${sid}'), ${again})">撤銷</a>`
+    ? `<span style="color:var(--green)">✓ 已確認 ${s.payment_date || ''}</span>　<a class="pc-a dim" onclick="pcDo(() => unconfirmPayment('${sid}'), ${again})">撤銷</a>`
     : `<span style="color:var(--yellow)">尚未確認</span>　<input type="date" id="pc-pay" value="${localDateStr(new Date())}" ${PC_IN.replace('width:100%', 'width:150px')}>　`
       + `<a class="pc-a" onclick="pcDo(() => confirmPayment('${sid}', document.getElementById('pc-pay').value), ${again})">確認入帳</a>`;
   pcShell(`${nm(s)}<small>${s.members_master?.member_code || ''}</small>`,
     `${trackName(s.track)} ・ ${c ? (c.group_name || '未分組') : '尚未分組'}${s.created_at ? ' ・ 報名 ' + regTime(s.created_at) : ''}`
-      + (s.dropped_at ? ` ・ <b style="color:#f87171">🚪 ${s.dropped_at} 退班</b>` : ''),
+      + (s.dropped_at ? ` ・ <b style="color:var(--red)">🚪 ${s.dropped_at} 退班</b>` : ''),
     `<div class="pc-commit" id="pc-commit"></div>`
     + pcRow('電話', `<input id="pc-phone" value="${s.phone || ''}" ${PC_IN}>`)
     + pcRow('班別', `<select id="pc-track" ${PC_IN}>${pcOpt('', '未指定', s.track)}${tracks}</select>`
@@ -1916,18 +1946,18 @@ function openStu(sid) {
     + pcRow('負責上線', `<select id="pc-sponsor" ${PC_IN}>${pcOpt('', '無', s.sponsor_id)}${ac.map(x => pcOpt(x.id, nm(x), s.sponsor_id)).join('')}</select>`)
     + pcRow('繳費', pay)
     + pcRow('資料', `<a class="pc-a" onclick="showDetail('${sid}','name_list')">看名單</a><a class="pc-a" onclick="showDetail('${sid}','introduction')">看自我定位</a>`)
-    + regInfo29(s).replace('class="card-meta"', 'class="pc-note" style="padding-top:8px;border-top:1px solid rgba(255,255,255,.07)"'),
+    + regInfo29(s).replace('class="card-meta"', 'class="pc-note" style="padding-top:8px;border-top:1px solid var(--line)"'),
     `<button class="btn-save" onclick="saveStu('${sid}')">儲存</button>`
     + (s.dropped_at
-      ? `<button class="btn-edit" style="background:rgba(34,197,94,.15);color:#4ade80" onclick="pcDo(() => undropStudent('${sid}','${n}'), ${again})">歸隊</button>`
-      : `<button class="btn-edit" style="background:rgba(249,115,22,.15);color:#fb923c" onclick="pcDo(() => dropStudent('${sid}','${n}'), ${again})">🚪 退班</button>`)
+      ? `<button class="btn-edit" style="background:rgba(34,197,94,.15);color:var(--green)" onclick="pcDo(() => undropStudent('${sid}','${n}'), ${again})">歸隊</button>`
+      : `<button class="btn-edit" style="background:rgba(249,115,22,.15);color:var(--orange)" onclick="pcDo(() => dropStudent('${sid}','${n}'), ${again})">🚪 退班</button>`)
     + `<button class="btn-edit del" onclick="pcDo(() => deleteStudent('${sid}','${n}'), ${again})">刪除</button>`);
   // ⭐ 自己的承諾：跟學員自己看到的同一排五格（commit.js）
   loadCommit(sb, bid, [sid]).then(m => {
     const el = document.getElementById('pc-commit'), r = m[sid]; if (!el || !r) return;
     const md = ds => +ds.slice(5, 7) + '/' + +ds.slice(8);
     el.innerHTML = `<div style="flex:0 0 170px">${commitBoxes(r, 28)}</div><span>`
-      + ([r.x ? `<b style="color:#f87171">缺交 ${r.x}（${r.xDays.map(md).join('、')}）</b>` : '', r.warn ? `❗ 教練未確認 ${r.warn}` : ''].filter(Boolean).join('　') || '全勤') + `</span>`;
+      + ([r.x ? `<b style="color:var(--red)">缺交 ${r.x}（${r.xDays.map(md).join('、')}）</b>` : '', r.warn ? `❗ 教練未確認 ${r.warn}` : ''].filter(Boolean).join('　') || '全勤') + `</span>`;
   }).catch(() => {});
 }
 async function saveStu(sid) {
@@ -1985,7 +2015,7 @@ function renderPairing() {
   const unpaired = realStudents.filter(s => !s.coach_id);
   selS = null; selC = null;
 
-  const selStyle = 'class="reassign-sel" style="font-size:12px;padding:3px 8px;text-align:left"';
+  const selStyle = 'class="reassign-sel" style="font-size:13px;padding:3px 8px;text-align:left"';
   const stuTrkSel = s => `<select ${selStyle} onchange="setStudentTrack('${s.id}',this.value)">`
     + `<option value="">未指定</option>`
     + Object.entries(TRACKS).map(([k,v]) => `<option value="${k}"${s.track===k?' selected':''}>${v}</option>`).join('')
@@ -1994,7 +2024,7 @@ function renderPairing() {
 
   // 🔴 2026-11-13：原本這裡還有「分組與資料調整」（每組一張卡，改組別／班別／上線／退班／編輯／刪除）。
   //    Randoph：「檢視和編輯都是兩區，不夠直覺」→ 全部搬到 👥名冊 每一列的「✏️ 管理」（管理卡），這裡只留開班前的第一次配對。
-  let h = `<div class="sec-title"><span>🔧 第一次配對</span><span class="sec-count">${ac.length} 組 / 還沒分組 ${unpaired.length} 人</span></div>`;
+  let h = '';
 
   // ── 待配對 ──
   if (!isReadonly) {
@@ -2017,7 +2047,7 @@ function renderPairing() {
           <h3>教練（${ac.length}）</h3>
           ${ac.map(c => `
             <div class="pick" data-cid="${c.id}" onclick="pickC('${c.id}')">
-              <div class="pick-name">${nm(c)}${trackTag(c.track)}${c.group_name?' <span style="color:var(--muted);font-size:11px">'+c.group_name+'</span>':''}</div>
+              <div class="pick-name">${nm(c)}${trackTag(c.track)}${c.group_name?' <span style="color:var(--muted);font-size:13px">'+c.group_name+'</span>':''}</div>
               <div class="pick-meta">${c.rank||'—'} ｜ 目前 ${pairedStudents(c.id).length} 名</div>
             </div>`).join('')}
           <button class="btn-pair" id="btnPair" disabled onclick="doPair()">請選擇學員和教練</button>
@@ -2095,18 +2125,18 @@ function renderFinance() {
     const t = finSearch.toLowerCase();
     list = list.filter(s => (nm(s)+mc(s)+(s.phone||'')+(s.transfer_code||'')).toLowerCase().includes(t));
   }
-  const confirmed = students.filter(s => s.status === 'approved' && s.payment_confirmed).length;
-  const total = students.filter(s => s.status === 'approved').length;
+  const confirmed = realStudentList().filter(s => s.payment_confirmed).length;   // 教練不用繳，不算（2026-12-17 跟頁籤數字、開班檢查同一個算法）
+  const total = realStudentList().length;
 
   let h = `<div class="toolbar">
     <input class="search-box" placeholder="搜尋姓名、電話、末5碼…" value="${finSearch}" oninput="finSearch=this.value;renderFinance()">
-    <div class="toolbar-acts"><span style="font-size:12px;color:var(--muted)">已入帳 ${confirmed} / ${total}</span></div>
+    <div class="toolbar-acts"><span style="font-size:13px;color:var(--muted)">學員已入帳 ${confirmed} / ${total}</span></div>
   </div>`;
 
   if (!list.length) {
     h += `<div class="empty"><div class="empty-icon">💰</div><div class="empty-text">無符合條件的學員</div></div>`;
   } else {
-    h += `<table class="fin-table"><thead><tr><th>姓名</th><th>會員編號</th><th>電話</th><th>上線</th><th>CFC</th><th>末5碼</th><th>入帳</th></tr></thead><tbody>`;
+    h += `<div class="fin-wrap"><table class="fin-table"><thead><tr><th>姓名</th><th>會員編號</th><th>電話</th><th>上線</th><th>CFC</th><th>末5碼</th><th>入帳</th></tr></thead><tbody>`;
     list.forEach(s => {
       const sponsorObj = s.sponsor_id ? coaches.find(c => c.id === s.sponsor_id) : null;
       const sponsorName = sponsorObj ? nm(sponsorObj) : '—';
@@ -2117,21 +2147,21 @@ function renderFinance() {
         <td>${s.members_master?.member_code||'—'}</td>
         <td>${s.phone||'—'}</td>
         <td>${sponsorName}</td>
-        <td style="font-size:11px">${sponsorCfc}</td>
+        <td style="font-size:13px">${sponsorCfc}</td>
         <td style="font-weight:600">
-          <span id="tc-show-${s.id}" onclick="editTransferCode('${s.id}')" style="cursor:pointer;border-bottom:1px dashed rgba(255,255,255,.3)">${s.transfer_code||'—'}</span>
+          <span id="tc-show-${s.id}" onclick="editTransferCode('${s.id}')" style="cursor:pointer;border-bottom:1px dashed var(--line)">${s.transfer_code||'—'}</span>
           <span id="tc-edit-${s.id}" style="display:none">
-            <input id="tc-input-${s.id}" value="${s.transfer_code||''}" style="width:70px;background:var(--navy3);border:1px solid var(--gold-bd);border-radius:4px;padding:3px 6px;color:var(--white);font-size:12px" onkeydown="if(event.key==='Enter')saveTransferCode('${s.id}');if(event.key==='Escape')cancelTransferCode('${s.id}')">
-            <button style="background:var(--gold);color:#000;border:none;border-radius:4px;padding:2px 6px;font-size:11px;cursor:pointer" onclick="saveTransferCode('${s.id}')">✓</button>
+            <input id="tc-input-${s.id}" value="${s.transfer_code||''}" style="width:70px;background:var(--navy3);border:1px solid var(--gold-bd);border-radius:4px;padding:3px 6px;color:var(--white);font-size:13px" onkeydown="if(event.key==='Enter')saveTransferCode('${s.id}');if(event.key==='Escape')cancelTransferCode('${s.id}')">
+            <button style="background:var(--gold);color:#fff;border:none;border-radius:4px;padding:2px 6px;font-size:13px;cursor:pointer" onclick="saveTransferCode('${s.id}')">✓</button>
           </span>
         </td>
         <td>${confirmed
           ? `<span class="fin-confirmed">✓ ${s.payment_date||''}</span> <button class="btn-unconfirm" onclick="unconfirmPayment('${s.id}')">撤銷</button>`
-          : `<div style="display:flex;align-items:center;gap:6px"><input type="date" id="fin-date-${s.id}" value="${localDateStr(new Date())}" style="background:var(--navy3);border:1px solid rgba(255,255,255,.1);border-radius:5px;padding:4px 8px;color:var(--white);font-size:12px;font-family:inherit"><button class="btn-confirm" onclick="confirmPayment('${s.id}')">確認</button></div>`
+          : `<div style="display:flex;align-items:center;gap:6px"><input type="date" id="fin-date-${s.id}" value="${localDateStr(new Date())}" style="background:var(--navy3);border:1px solid var(--line);border-radius:5px;padding:4px 8px;color:var(--white);font-size:13px;font-family:inherit"><button class="btn-confirm" onclick="confirmPayment('${s.id}')">確認</button></div>`
         }</td>
       </tr>`;
     });
-    h += `</tbody></table>`;
+    h += `</tbody></table></div>`;
   }
   document.getElementById('financeArea').innerHTML = h;
 }
@@ -2173,13 +2203,13 @@ async function saveTransferCode(sid) {
 // ════════════════════════════════════════════
 // Tab 7: 權限管理
 // ════════════════════════════════════════════
-// 跟上面 tab bar 的五顆按鈕一一對應。舊的八個 key（dashboard/track/review/
+// 這四個是權限群組，對應 TABS 的 g（2026-12-17 起一組可能管好幾個頁籤）。舊的八個 key（dashboard/track/review/
 // org/pairing/bonus/finance）已經沒有對應的畫面，靠 OLD2NEW 收進這五個。
 const ALL_TABS = [
-  { key:'now',    label:'📊 分析' },
-  { key:'roster', label:'👥 名冊' },
-  { key:'check',  label:'🩺 檢查' },
-  { key:'perm',   label:'🔐 權限' }
+  { key:'now',    label:'每天看的' },
+  { key:'roster', label:'查人' },
+  { key:'check',  label:'開班四頁' },
+  { key:'perm',   label:'權限' }
 ];
 
 function renderPerm() {
@@ -2187,7 +2217,7 @@ function renderPerm() {
 
   let h = `<div class="sec-title"><span>新增管理員</span></div>
   <div class="perm-add-row">
-    <div class="edit-field"><label>會員</label><select id="perm-member" style="background:var(--navy3);border:1px solid rgba(255,255,255,.1);border-radius:6px;padding:7px 10px;color:var(--white);font-size:13px;font-family:inherit">
+    <div class="edit-field"><label>會員</label><select id="perm-member" style="background:var(--navy3);border:1px solid var(--line);border-radius:6px;padding:7px 10px;color:var(--white);font-size:14px;font-family:inherit">
       <option value="">— 選擇教練 —</option>
       ${coaches.map(c => `<option value="${c.member_id || ''}">${nm(c)}${mc(c)}</option>`).join('')}
     </select></div>
