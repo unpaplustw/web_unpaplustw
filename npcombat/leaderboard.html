@@ -288,18 +288,22 @@ let allCloses = [];
 let closedContacts = [];   // 推進王用：{ student_id, contact_id, close_date }——只有 id，沒有名字
 let memberToStu = {};
 
-// ── 蓋牌：週日 00:00 → 週日 22:00 ──
+// ── 蓋牌：實戰班之夜當天 18:00 → 22:00（2026-12-17 Randoph：原本週日 00:00 就蓋，改 18:00 再蓋）──
+// 實戰班之夜預設每週日；某一場改期就加一行「原日期: 新日期」，原本那個週日不蓋、改到新的那天蓋
+const NIGHT_MOVED = { '2027-01-10': '2027-01-13' };
+function isNightDay(d) {
+  const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  if (Object.values(NIGHT_MOVED).includes(ymd)) return true;
+  return d.getDay() === 0 && !NIGHT_MOVED[ymd];
+}
 function isBlackout() {
-  const now = new Date();
-  const day = now.getDay(), h = now.getHours();
-  if (day === 0 && h < 22) return true;
-  return false;
+  const now = new Date(), h = now.getHours();
+  return isNightDay(now) && h >= 18 && h < 22;
 }
 
+// 只有蓋牌時會用到，揭曉一定是當天 22:00
 function getNextRevealTime() {
-  const now = new Date();
-  const reveal = new Date(now);
-  if (now.getDay() !== 0) reveal.setDate(reveal.getDate() + (7 - now.getDay()));
+  const reveal = new Date();
   reveal.setHours(22, 0, 0, 0);
   return reveal;
 }
@@ -325,7 +329,7 @@ function showBlackout() {
         <div class="countdown-unit"><span class="countdown-num" id="cd-m">--</span><span class="countdown-label">分</span></div>
         <div class="countdown-unit"><span class="countdown-num" id="cd-s">--</span><span class="countdown-label">秒</span></div>
       </div>
-      <div class="blackout-hint">📍 週日 21:00 Zoom 見！</div>
+      <div class="blackout-hint">📍 今晚 21:00 Zoom 見！</div>
     </div>`;
   tick();
   setInterval(tick, 1000);
