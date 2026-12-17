@@ -324,10 +324,10 @@
 
   /* ══════ 2026-12-17 米白金改版（Randoph：「視覺好看一點，不然很醜不好閱讀」）══════
      一個頁籤一個功能、兩排十個；字最小 13px；紅黃綠只講狀況，金色只給按鈕與目前頁籤。 */
-  .hd{background:none;border:0;box-shadow:none;border-radius:0;margin:0 auto;padding:14px 4px 58px;max-width:1000px;color:#fff6dc;backdrop-filter:none;-webkit-backdrop-filter:none;flex-direction:row;text-align:left;gap:10px;flex-wrap:wrap}
-  body::before{content:"";position:absolute;left:0;right:0;top:0;height:128px;background:#4a3512;z-index:-1}
+  .hd{background:none;border:0;box-shadow:none;border-radius:0;margin:0 auto;padding:8px 4px 52px;max-width:1000px;color:#fff6dc;backdrop-filter:none;-webkit-backdrop-filter:none;flex-direction:row;text-align:left;gap:10px;flex-wrap:wrap}
+  body::before{content:"";position:absolute;left:0;right:0;top:0;height:104px;background:#4a3512;z-index:-1}
   .hd h1{font-size:24px;font-weight:900;line-height:1.25;background:none;color:#fff6dc}
-  .hd h1 span{display:block;margin:2px 0 0!important;opacity:.8!important}
+  .hd h1 span{display:inline;margin:0 0 0 10px!important;opacity:.7!important}  /* 版本跟標題同一行，頂端壓矮（2026-12-18 Randoph：「不需要重整…最上端再壓縮」） */
   .hd select,.btn-ref{min-height:44px;font-size:15px;border-radius:12px;background:#fff6dc;color:#4a3512;border:0;font-weight:700}
   .btn-ref:hover{background:#fff}
   .tabs{display:block;background:var(--navy2);border:0;border-radius:18px;margin:-44px 0 22px;padding:10px;box-shadow:0 6px 22px rgba(74,53,18,.14)}
@@ -403,8 +403,8 @@
   .fin-wrap{background:var(--navy2);border:1px solid var(--line);border-radius:16px;padding:6px 10px}
   @media(max-width:760px){
     body{padding:10px}
-    .hd{padding:8px 6px 58px;align-items:center}  .hd h1{font-size:21px}  .hd-right{gap:6px}  .hd select{max-width:128px;padding:6px 8px}
-    body::before{height:116px}
+    .hd{padding:2px 6px 50px;align-items:center;min-height:0}  .hd h1{font-size:21px}  .hd-right{gap:6px}  .hd select{max-width:128px;padding:6px 8px}
+    body::before{height:84px}
     .tab{font-size:14px}  .t-row.six{grid-template-columns:repeat(3,minmax(0,1fr))}
     .ck{flex-wrap:wrap}  .ck-go{margin-left:auto}
     .card{align-items:stretch}  .card .acts{align-self:flex-start;flex-wrap:wrap}
@@ -433,7 +433,6 @@
     <h1>實戰班後台<span id="verTag" style="font-size:13px;font-weight:400;opacity:.45;margin-left:8px"></span></h1>
     <div class="hd-right">
       <select id="selBatch" style="display:none"></select>
-      <button class="btn-ref" onclick="load()">重整</button>
     </div>
   </div>
 
