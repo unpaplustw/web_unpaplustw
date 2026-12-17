@@ -26,6 +26,7 @@
   /* ── Header ── */
   .hd{background:var(--card);padding:20px 20px 16px;border-bottom:1px solid var(--border);text-align:center}
   .hd-name{font-size:20px;font-weight:700;color:var(--gold)}
+  .hd-grp{font-size:15px;font-weight:600;color:var(--text,#2d2a24);margin-top:4px}
   .hd-date{font-size:14px;color:var(--muted);margin-top:4px}
   .hd-day{display:inline-block;background:var(--gold-lt);color:var(--gold);font-size:13px;font-weight:600;padding:4px 14px;border-radius:20px;margin-top:8px}
   /* 🎓 結業成長證明書已獨立成 cert.html（首頁「我的成長歷程」按鈕連過去）；此頁不再內嵌證書樣式 */
@@ -425,6 +426,7 @@
 
 <div class="hd">
   <div class="hd-name" id="userName">載入中…</div>
+  <div class="hd-grp" id="grpText" style="display:none"></div>   <!-- 第幾組・教練是誰（2026-12-17） -->
   <div class="hd-date" id="dateText"></div>
   <div class="hd-day" id="dayCount"></div>
 </div>
@@ -1623,8 +1625,10 @@ async function init() {
     // 2026-09-13：原本不分班別，行動組／精英組 9/14 起一打開也停在學習頁籤看到作業——他們不用上課。
     myTrack = stu.track || 'learn';
     if (stu.coach_id) {
-      const { data: grp } = await sb.from('batch_coaches').select('track').eq('id', stu.coach_id).maybeSingle();
+      const { data: grp } = await sb.from('batch_coaches').select('track, group_name, members_master(name)').eq('id', stu.coach_id).maybeSingle();
       if (grp?.track) myTrack = grp.track;
+      if (grp?.group_name) { const el = document.getElementById('grpText');
+        el.textContent = `${grp.group_name}・教練 ${grp.members_master?.name || ''}`; el.style.display = ''; }
     }
     { const { data: adm } = await sb.from('admin_users').select('id').eq('member_id', memberId).maybeSingle();
       testerBypass = !!adm && !!actionOpenDate && today() < actionOpenDate;

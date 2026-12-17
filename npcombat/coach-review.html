@@ -10,7 +10,7 @@
 <script src="consts.js"></script>
 <script src="score.js?v=20261112"></script>
 <script src="commit.js?v=20261115"></script>
-<script src="coachcard.js?v=20261119b"></script>
+<script src="coachcard.js?v=20261217"></script>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap');
   :root {
@@ -573,7 +573,7 @@
           <div class="g-step-body">
             <div class="g-do">不知道怎麼產生連結？看這支 👇</div>
             <a class="g-link" href="https://youtu.be/7VARzHYF7XE" target="_blank" rel="noopener">▶️ 如何產生群組連結</a>
-            <div class="g-do" style="margin-top:14px">複製範本，填上組別、名字、連結後貼出去 👇</div>
+            <div class="g-do" style="margin-top:14px">期數、組別、名字已經幫你填好，複製貼上後<b>補上群組連結</b> 👇</div>
             <div class="g-copybox">
 <pre class="g-text" id="cpInvite">⚠️實戰班邀請⚠️
 第XX期/第X組
@@ -713,9 +713,9 @@ https://ppt.cc/fJAcix
               <button class="g-copy" onclick="copyGuide('cpAllDone',this)">📋 一鍵複製</button>
             </div>
             <div class="g-note" style="margin-top:10px">
-              <b>⚠️ 貼出去前，這 5 點先確認：</b>
+              <b>⚠️ 貼出去前，這 2 點先確認：</b>
               <ol class="g-list" style="margin-top:6px">
-                <li>開頭空白處填入自己的<b>組別與名字</b></li>
+                <li>開頭的<b>組別與名字</b>系統已經帶好，看一眼對不對</li>
                 <li>還有人沒進社群？把<b>步驟 3 那一則</b>再貼一次（裡面已含教學影片）</li>
               </ol>
             </div>
@@ -820,7 +820,7 @@ https://ppt.cc/fJAcix
 
         <div class="g-step" id="gStepHw1">
           <div class="g-step-hd"><span class="g-step-n">1</span><span class="g-step-t">貼作業內容到小組群</span></div>
-          <div class="g-step-when">📌 <b>什麼時候：</b>做完昨天的回饋、按下「送出」<b>之後</b>，貼<b>今天</b>要交的。<br>👉 <b>怎麼做：</b>按一下複製，直接貼到你的小組群。</div>
+          <div class="g-step-when">📌 <b>什麼時候：</b>做完昨天的回饋、按下「送出」<b>之後</b>，貼<b>今天</b>的作業（哪天交，文案裡有寫）。<br>👉 <b>怎麼做：</b>按一下複製，直接貼到你的小組群。</div>
           <div class="g-step-body">
             <div class="g-copybox">
 <pre class="g-text" id="cpHomework">載入中…</pre>
@@ -851,7 +851,7 @@ https://ppt.cc/fJAcix
             <div class="g-todo"><div class="g-todo-ic">2️⃣</div><div><div class="g-todo-t">看名單本：下一步做什麼</div>
               <div class="g-todo-d">點組員名字 →「📒 看名單本」：<br>📅 <b>該約</b>：提醒他約見面｜📣 <b>該邀請</b>：陪他邀請溝通本／說明會（<b>💪 未果的也在這裡，陪他再邀請一次</b>）｜⏳ <b>等締結</b>：幫他收尾。</div></div></div>
             <div class="g-todo"><div class="g-todo-ic">3️⃣</div><div><div class="g-todo-t">審締結：只有你知道真假</div>
-              <div class="g-todo-d">「<b>🌱 組織</b>」頁籤最上面是待你審核的締結：<b>報名時選你當負責上線的學員</b>（不一定是你帶的組員）報的推薦新人、🏪 分店、<b>🌱 組織締結（經 某某）</b>都要確認或退回。<br>🌱 組織締結＝組員組織裡<b>沒參加實戰班</b>的夥伴推薦的新人（推薦新人一半分數）——<b>問清楚是哪位夥伴推薦的</b>再確認。<br>👑 終身組由<b>該組教練</b>審。</div></div></div>
+              <div class="g-todo-d">「<b>🌱 組織</b>」頁籤最上面是待你審核的締結：<b>報名時選你當負責上線的學員</b>（不一定是你帶的組員）報的推薦新人、🏪 分店、<b>🌱 組織締結（經 某某）</b>都要確認或退回。<br>🌱 組織締結＝組員組織裡<b>沒參加實戰班</b>的夥伴推薦的新人（推薦新人一半分數）——<b>問清楚是哪位夥伴推薦的</b>再確認。<br>👑 高峰組由<b>該組教練</b>審。</div></div></div>
           </div>
         </div>
 
@@ -1057,7 +1057,7 @@ function renderVerifyBlock() {
       <span style="color:var(--muted)">教練自己的締結免審，不會出現在這裡。</span></div>`;
   }
   return `<div class="vf-box">
-    <div class="vf-hd">🔍 待你審核（你帶進來的學員；終身組＝你這組）<span>${pend.length} 筆</span></div>
+    <div class="vf-hd">🔍 待你審核（你帶進來的學員；高峰組＝你這組）<span>${pend.length} 筆</span></div>
     <div class="vf-note">你是他們的上線，只有你知道這筆生意的真假。
       <b>確認</b>＝沒問題；<b>退回</b>＝填錯或沒這筆（退回後不計分，學員可重填）。</div>
     ${pend.map(c => {
@@ -1104,7 +1104,7 @@ function renderOrg() {
     return { s, direct, org: cs.filter(c => c.is_org).length, goal: TRACK_GOAL[s.track] || 1 };
   }).sort((a, b) => ((orgCommit[b.s.id] || {}).x >= 3) - ((orgCommit[a.s.id] || {}).x >= 3) || (b.direct >= b.goal) - (a.direct >= a.goal) || b.direct - a.direct);   // 缺交滿三個的排最前面
   const sum = rows.reduce((a, r) => a + r.direct, 0), orgN = rows.reduce((a, r) => a + r.org, 0);
-  el.innerHTML = `<div class="org-intro">🌱 <b>我的組織</b>＝報名時選<b>你</b>當負責上線的學員（👑 終身組＝你這組的學員）。<br>`
+  el.innerHTML = `<div class="org-intro">🌱 <b>我的組織</b>＝報名時選<b>你</b>當負責上線的學員（👑 高峰組＝你這組的學員）。<br>`
     + `不管他在哪一組、誰帶他，<b>他的締結都由你審</b>，他的成績也是你組織的成績。</div>`
     + renderVerifyBlock()
     + (rows.length ? `<div class="ggoal"><div class="ggoal-t">🌱 我組織的成績<span>${rows.length} 位學員</span></div>`
@@ -2135,6 +2135,8 @@ function fillGuideMe(myName) {
   }
   // 歡迎文案的「我是第＿＿組的教練＿＿＿」：組別與姓名直接填好——
   // 教練少改兩個空格，就少一次「忘了改就貼出去」。沒組別（總教練）時留空白給他自己填。
+  const iv = document.getElementById('cpInvite');   // 小組邀請範本：期數、組別、姓名帶好，只剩連結要貼（2026-12-17）
+  if (iv && PERIOD_NO && myGroupName && myName) iv.textContent = `⚠️實戰班邀請⚠️\n第${PERIOD_NO}期/${myGroupName}\n教練：${myName}\n連結：`;
   const hi = document.getElementById('cpAllHere');
   if (hi && myGroupName && myName) {
     hi.textContent = hi.textContent.split('\n').map(ln =>
@@ -2308,8 +2310,8 @@ function inActionWeek() {
   return !!batchDates.studyEnd && getDateStr('today') >= actionViewFrom();
 }
 
-// ③ 本組目標：照 29 期四個班別的定義（29期.md「四個班別」），班別掛在組上（myTrack）
-const GOAL_TXT = { learn: '直推 1 人', basic: '直推 2 人', advanced: '直推 2 人、組織延伸 4 位', lifetime: '直推 8 件' };
+// ③ 本組目標：30 期兩組畢業都是直推 1（2026-12-06 決議）；advanced 是 29 期的舊班別
+const GOAL_TXT = { learn: '直推 1 人', basic: '直推 1 人', advanced: '直推 2 人、組織延伸 4 位', lifetime: '直推 1 人' };
 
 async function renderActGuide() {
   const box = document.getElementById('actGuide');
@@ -2317,8 +2319,10 @@ async function renderActGuide() {
   if (!box) return;
   const act = inActionWeek();
   box.style.display = act ? '' : 'none';
-  if (s1) s1.style.display = act ? 'none' : '';
-  if (s2) s2.style.display = act ? 'none' : '';
+  // 2026-12-17：30 期兩組都上課、行動也從開班就跑 → 有排單元的日子，戰報下面照樣要有兩張作業卡（原本一進行動就整個藏掉）
+  const hwOn = !act || (hasHomework() && unitsOfDay(getDateStr('today')).length > 0);
+  if (s1) s1.style.display = hwOn ? '' : 'none';
+  if (s2) s2.style.display = hwOn ? '' : 'none';
   if (!act) return;
 
   // ① 接龍：不用等查詢，先畫出來（教練最常用的是這則）
@@ -2396,8 +2400,9 @@ async function renderActGuide() {
     const coachIdByMid = {};
     (allCoaches || []).forEach(c => { coachIdByMid[c.member_id] = c.id; });
     const byGrp = {};
+    const ledBy = new Set((roster || []).map(r => r.coach_id).filter(Boolean));   // 有帶組員的教練才算一組（總教練、總培訓師不帶組，2026-12-17）
     (roster || []).forEach(r => {
-      const g = r.coach_id || coachIdByMid[r.member_id];
+      const own = coachIdByMid[r.member_id], g = r.coach_id || (ledBy.has(own) ? own : null);
       if (g) (byGrp[g] = byGrp[g] || []).push(r.id);
     });
     const invByGrp = Object.values(byGrp).map(ids => {

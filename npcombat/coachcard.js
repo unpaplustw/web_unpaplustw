@@ -85,6 +85,15 @@ function ccActGap(env, s, logDays, yest) {
   return { n, never: ![...has].some(ds => ds >= f) };
 }
 
+// 還沒有成績可看時的說法：開班前講開班日，開班後講第一次送出的期限
+function ccFreshTxt(ctx, env) {
+  const b = env.b, md = d => `${d.getMonth() + 1}/${d.getDate()}`;
+  if (b.start_date && env.today < b.start_date) return `${md(new Date(b.start_date + 'T00:00:00'))} 開班，請先到「📖 指南」把開班前的準備做完。`;
+  const from = b.submit_from || b.start_date; if (!from) return '這期剛開始，一起加油！';
+  const dl = new Date(from + 'T00:00:00'); dl.setDate(dl.getDate() + 1);
+  return `開班了！第一次送出的期限是 ${md(dl)} 中午 12:00，標完組員記得按「送出」。`;
+}
+
 // 💬 給教練的話（2026-11-19 Randoph 看過 14 位試跑定稿）。不接 AI——照資料套規則，打開就是最新的。
 //   三段：① 肯定一件真的有做到的事 ② 教練自己要補的事（最多兩件）③ 學員每位只講一次最嚴重的＋這週最拚的一位。
 //   稱呼一律「〇〇教練」（實戰班的稱呼是教練，不是老師）。
@@ -116,6 +125,12 @@ function ccMsg(ctx, env, g) {
   if (gap.length) care.push(`${join(gap)}好幾天沒填行動`);
   const w0 = ccDs(new Date(env.now.getTime() - 7 * 86400000)), wk = {};
   (ctx.allLogs || []).forEach(l => { if (ids.has(l.student_id) && l.log_date > w0) wk[l.student_id] = (wk[l.student_id] || 0) + (l.meet||0)+(l.invite||0)*2+(l.present||0)*5+(l.seminar||0)*5+(l.ghosted||0)+(l.rejected||0)+(l.attended||0)*2+namePts(l); });
+  // 還沒有任何一天過了送出期限 → 沒有成績可講，不說「每天準時」也不說「回覆 0%」（2026-12-17）
+  if (!due.length) {
+    const a = [`${call}，${ccFreshTxt(ctx, env)}`];
+    if (care.length) a.push(`${care.join('；')}，再麻煩你關心一下 🙏`);
+    return a.join('\n');
+  }
   const star = g.mine.filter(s => (wk[s.id] || 0) >= 30).sort((a, z) => wk[z.id] - wk[a.id])[0];
   const lines = [`${call}，${praise}`, ...todo];
   if (care.length) lines.push(`另外${care.join('；')}，再麻煩你關心一下 🙏`);
@@ -140,10 +155,11 @@ function ccCards(ctx, env) {
       const cells = g.mine.reduce((a, s) => a + ((cm[s.id] || {}).days || []).filter(d => d.k !== 'na').length, 0), warn = g.mine.reduce((a, s) => a + ((cm[s.id] || {}).warn || 0), 0);
       t = { miss: g.miss, late: due.filter(d => d.k === 'late').length, owe: due.filter(d => d.k === 'full' && d.owe).length, warn, due: due.length, ok, cells,
             sub: pct(ok, due.length), reply: g.reply, chk: pct(cells - warn, cells) };
-      t.score = Math.round((t.sub + t.reply + t.chk) / 3);
+      t.fresh = !due.length;   // 還沒有任何一天過期限：不打分數（排序時當作沒問題）
+      t.score = t.fresh ? 100 : Math.round((t.sub + t.reply + t.chk) / 3);
     }
     const lvl = t ? (t.score < 50 ? 'r' : t.score < 80 ? 'y' : 'g') : o.pend ? 'y' : 'g';
-    const weak = t ? [[t.sub, t.miss ? `${t.miss} 天沒送出` : `逾時送出 ${t.late} 天`], [t.reply, t.reply < 50 ? `回覆只有 ${t.reply}%` : `回覆 ${t.reply}%`], [t.chk, `${t.warn} 格還沒檢核`]].filter(x => x[0] < 80).sort((a, z) => a[0] - z[0]).map(x => x[1]) : [];
+    const weak = t && !t.fresh ? [[t.sub, t.miss ? `${t.miss} 天沒送出` : `逾時送出 ${t.late} 天`], [t.reply, t.reply < 50 ? `回覆只有 ${t.reply}%` : `回覆 ${t.reply}%`], [t.chk, `${t.warn} 格還沒檢核`]].filter(x => x[0] < 80).sort((a, z) => a[0] - z[0]).map(x => x[1]) : [];
     return { c, g, down, o, t, lvl, weak, msg: g ? ccMsg(ctx, env, g) : '' };
   }).filter(Boolean);
   return cards.sort((a, z) => (a.t ? a.t.score : 999) - (z.t ? z.t.score : 999) || ccGroupIdx(a.c) - ccGroupIdx(z.c));
@@ -168,7 +184,7 @@ function ccCardHtml(x, ctx, env, opt) {
   const bar = (lab, p, txt) => `<div class="gc-b3"><span>${lab}</span><div><i style="width:${p}%;background:${colOf(p)}"></i></div><b style="color:${colOf(p)}">${p}%</b><em>${txt}</em></div>`;
   const pendTxt = me ? '筆報件待你審' : '筆報件待他審';
   const list = [...x.weak, x.o.pend ? `${x.o.pend} ${pendTxt}` : ''].filter(Boolean).join('、');
-  const say = me ? (list ? (x.lvl === 'g' ? '這期大致都有做到，還可以補：' + list : '還要補：' + list) : (x.t ? '這期該做的都有做到，謝謝你！' : '組織目前沒有待辦'))
+  const say = x.t && x.t.fresh && !list ? '還沒開始計算，第一次送出後才有成績' : me ? (list ? (x.lvl === 'g' ? '這期大致都有做到，還可以補：' + list : '還要補：' + list) : (x.t ? '這期該做的都有做到，謝謝你！' : '組織目前沒有待辦'))
     : list ? (x.lvl === 'g' && x.t ? '大致都有做到，還可以補：' + list : list) : (x.t ? '該做的都有做到' : '不帶組，組織沒有待辦');
   const who = me ? '我' : '他', g = x.g, t = x.t;
   return `<div class="gc ${x.lvl}">
@@ -176,8 +192,8 @@ function ccCardHtml(x, ctx, env, opt) {
     <div class="gc-say">${ICO[x.lvl]} ${say}</div>`
     + (g ? `<div class="gc-lab">🎓 ${who}帶的組（${g.mine.length} 人）</div>
     <div style="display:flex;align-items:center;gap:14px">
-      <div style="text-align:center"><div class="gc-ring" style="background:conic-gradient(${colOf(t.score)} ${t.score * 3.6}deg, ${P.track} 0)"><b style="color:${colOf(t.score)}">${t.score}%</b></div><div class="gc-lab" style="margin:4px 0 0">完成度</div></div>
-      <div style="flex:1">${bar('送出', t.sub, `${t.ok}/${t.due} 天準時`)}${bar('回覆', t.reply, '學員有交的')}${bar('檢核', t.chk, t.warn ? `${t.warn} 格待確認` : '都確認了')}</div></div>
+      <div style="text-align:center"><div class="gc-ring" style="background:conic-gradient(${colOf(t.score)} ${t.fresh ? 0 : t.score * 3.6}deg, ${P.track} 0)"><b style="color:${t.fresh ? 'var(--muted)' : colOf(t.score)}">${t.fresh ? '—' : t.score + '%'}</b></div><div class="gc-lab" style="margin:4px 0 0">完成度</div></div>
+      <div style="flex:1">${t.fresh ? '<div class="gc-none">送出、回覆、檢核<br>第一次送出後開始計算</div>' : bar('送出', t.sub, `${t.ok}/${t.due} 天準時`) + bar('回覆', t.reply, '學員有交的') + bar('檢核', t.chk, t.warn ? `${t.warn} 格待確認` : '都確認了')}</div></div>
     <div class="gc-strip" title="每天有沒有送出">${g.days.map(d => `<i style="background:${STR[d.k][0]}" title="${md(d.ds)}">${STR[d.k][1]}</i>`).join('')}<span class="gc-lab" style="margin:0 0 0 6px;align-self:center">每天送出${t.owe ? `・送出時欠回 ${t.owe} 天` : ''}</span></div>
     <div class="gc-dots">${g.mine.map(s => ccDot(ctx, env, s, nameS, P)).join('')}</div>` : '')
     + `<div class="gc-org"><div class="gc-lab">🌱 ${who}的組織（選${who}當負責上線的 ${x.down.length} 人）</div>`
@@ -259,7 +275,7 @@ async function ccGate(sb, batchId, coachId, force) {
     document.getElementById('ccOk').onclick = async () => {
       const btn = document.getElementById('ccOk'); btn.disabled = true;
       if (!force) {
-        try { await sb.from('coach_status_reads').upsert({ batch_id: batchId, coach_id: coachId, read_date: rd, score: x.t ? x.t.score : null, read_at: new Date().toISOString() },
+        try { await sb.from('coach_status_reads').upsert({ batch_id: batchId, coach_id: coachId, read_date: rd, score: x.t && !x.t.fresh ? x.t.score : null, read_at: new Date().toISOString() },
                                                          { onConflict: 'batch_id,coach_id,read_date' }); } catch (e) {}
       }
       ov.remove(); document.body.style.overflow = '';
