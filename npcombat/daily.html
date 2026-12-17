@@ -1746,8 +1746,12 @@ async function init() {
       streak: streak
     };
 
-    const dayNum = allLogs.length + 1;
-    document.getElementById('dayCount').textContent = `第 ${dayNum} 天`;
+    // 📅 照日期算第幾天（2026-12-17 Randoph「改」）：開班日＝第 1 天，開班前倒數，結業後停在最後一天。
+    //    原本算的是「回報過幾次＋1」，沒回報的人整期都停在第 1 天；回報天數另在送出後的累積畫面
+    const daysFrom = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5);
+    const till = daysFrom(d, startDate);
+    const last = batch?.end_date && d > batch.end_date ? batch.end_date : d;
+    document.getElementById('dayCount').textContent = till > 0 ? `還有 ${till} 天開班` : `第 ${daysFrom(startDate, last) + 1} 天`;
 
     // ── 戰報計算 ──
     renderWarReport(allLogs, allCloses, batch, d);
