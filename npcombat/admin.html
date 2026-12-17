@@ -1121,7 +1121,7 @@ function setStuSort(k) { stuSort = k; const el = document.getElementById('ana-bo
 function drawStuPage(el) {
   const { gs, cm } = stuData, today = localDateStr(new Date()), yest = yestStr(), logDays = logDaysMap();
   const OFF = 'var(--na)', HAND = { ok: '#22a05a', x: '#d9534f', warn: '#fb923c', na: OFF }, lv = r => r == null ? 'var(--muted)' : r >= .8 ? 'var(--green)' : r >= .5 ? 'var(--yellow)' : 'var(--red)';
-  const taught = typeof SCHEDULE === 'undefined' ? [] : Object.entries(SCHEDULE).filter(([d]) => d <= today).sort().flatMap(([, arr]) => arr);
+  const taught = typeof HW_DUE === 'undefined' ? [] : Object.entries(HW_DUE).filter(([d]) => d < today).sort().flatMap(([, arr]) => arr);
   const hwBy = {}; hwRows.forEach(r => { hwBy[r.student_id + '|' + r.unit_no] = r; });
   const ptsOf = l => (l.name_list||0)+(l.meet||0)+(l.invite||0)*2+(l.present||0)*5+(l.seminar||0)*5+(l.ghosted||0)+(l.rejected||0)+(l.attended||0)*2+namePts(l);
   const ptsBy = {}; allLogs.forEach(l => { ptsBy[l.student_id] = (ptsBy[l.student_id] || 0) + ptsOf(l); });
