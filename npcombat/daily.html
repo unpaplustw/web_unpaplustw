@@ -44,6 +44,7 @@
   .lock-note{background:var(--gold-lt);border:1.5px dashed var(--gold);border-radius:14px;padding:14px 16px;margin-bottom:14px;font-size:14px;line-height:1.8;color:var(--text);text-align:center}
   .lock-note b{color:var(--gold3)}
   /* ── 今天的課程（學習組；2026-09-13 回到 27 期單頁框架：不分頁籤，最上面提醒，下面直接回報） ── */
+  #todayCard{max-width:500px;margin-left:auto;margin-right:auto}   /* 電腦上跟頁籤同寬 */
   .today-plan{background:var(--card);border:2px solid var(--gold);border-radius:16px;padding:16px 18px 14px;
              margin:14px 16px 16px;text-align:center;box-shadow:var(--shadow)}
   .tp-title{font-size:16px;font-weight:800;color:var(--gold);margin-bottom:10px}
@@ -65,12 +66,15 @@
   .tp-tag{display:inline-block;font-size:12px;font-weight:700;color:#fff;background:var(--gold);border-radius:6px;padding:0 6px;margin-left:4px;white-space:nowrap}
   .tp-none{font-size:15px;color:var(--muted);line-height:1.8}
   .tp-all{margin-top:14px;text-align:left;border-top:1px solid var(--border);padding-top:10px}
-  .tp-all > summary{font-size:14.5px;font-weight:700;color:var(--gold);cursor:pointer;padding:6px 0;list-style:none}
-  .tp-all > summary::-webkit-details-marker,.tp-u > summary::-webkit-details-marker{display:none}
+  .tp-all-t{font-size:16px;font-weight:800;color:var(--gold);padding:6px 0 0}
+  .tp-week{margin:16px 0 0;padding:4px 12px;border-radius:8px;background:var(--gold-lt);color:var(--gold);font-size:14.5px;font-weight:800}
+  .tp-day{margin-top:12px}
+  .tp-day-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:16px;color:var(--text)}
+  .tp-day-h small{font-size:13.5px;color:var(--muted);flex-shrink:0}
+  .tp-u > summary::-webkit-details-marker{display:none}
   .tp-u{border:1.5px solid var(--border);border-radius:12px;margin-top:8px;background:var(--bg)}
   .tp-u > summary{display:flex;justify-content:space-between;gap:8px;padding:10px 12px;font-size:15px;cursor:pointer;list-style:none}
   .tp-u > summary small{color:var(--muted);flex-shrink:0}
-  .tp-u.is-today{border-color:var(--gold)}
   .tp-u .tp-block{margin:0;padding:0 12px 12px}
   .tp-u .tp-uname{display:none}   /* 標題列已經有單元名，展開後不再重複 */
   .tp-copy{display:block;width:100%;margin-top:12px;padding:12px;border:none;border-radius:12px;
@@ -763,27 +767,38 @@ function renderTodayCard() {
   const d = today(), us = review ? [] : unitsOfDay(d);
   const [, m, dd] = d.split('-');
   const wd = '日一二三四五六'[new Date(d + 'T12:00:00').getDay()];
-  // 每個單元排在哪一天（補看清單標日期用）
-  const dayOf = {};
-  Object.entries(SCHEDULE || {}).forEach(([ds, nos]) => nos.forEach(no => { dayOf[no] = ds; }));
   const md = ds => { const [, mm, d2] = ds.split('-'); return `${+mm}/${+d2}`; };
-  const todayNos = us.map(u => u.no);
-  const all = UNITS.map(u => `<details class="tp-u${todayNos.includes(u.no) ? ' is-today' : ''}" data-no="${u.no}">`
-    + `<summary><span>${esc(u.n)}</span><small>${!review && dayOf[u.no] ? md(dayOf[u.no]) : ''}</small></summary></details>`).join('');
+  const row = u => `<details class="tp-u" data-no="${u.no}"><summary><span>${esc(u.n)}</span></summary></details>`;
+  const mdw = ds => `${md(ds)}（${'日一二三四五六'[new Date(ds + 'T12:00:00').getDay()]}）`;
+  // 🗓 照日期分（2026-12-17 Randoph「學員在課程的部分應該是要分類哪幾天才對」）：週 → 哪一天 → 那天的單元＋哪天交
+  //   skip＝上面已經列過的那天，不再重複一次
+  const dueOf = {};
+  Object.entries(HW_DUE).forEach(([ds, nos]) => nos.forEach(no => { dueOf[no] = ds; }));
+  const byDay = skip => {
+    let wk = -1;
+    return Object.keys(SCHEDULE).sort().filter(ds => ds !== skip).map(ds => {
+      const w = Math.floor((new Date(ds + 'T12:00:00') - new Date(PREP_DUE + 'T12:00:00')) / 6048e5);
+      const head = w !== wk ? `<div class="tp-week">第${'一二三四五六'[w]}週</div>` : '';
+      wk = w;
+      const list = unitsOfDay(ds), due = list.length ? dueOf[list[0].no] : '';
+      const note = !due || due < d ? '' : due === d ? '今天交作業' : `${mdw(due)}交作業`;
+      return head + `<div class="tp-day"><div class="tp-day-h"><b>${mdw(ds)}${ds === PREP_DUE ? '課前準備' : ''}</b><small>${note}</small></div>${list.map(row).join('')}</div>`;
+    }).join('');
+  };
   el.innerHTML = review
     ? `<div class="today-plan"><div class="tp-title">📖 課程複習・17 單元</div>`
-      + `<div class="tp-none">點單元看影片和作業題目，想複習哪一課就點哪一課 👇</div>${all}</div>`
+      + `<div class="tp-none">點單元看影片和作業題目，想複習哪一課就點哪一課 👇</div>${UNITS.map(row).join('')}</div>`
     : today() < PREP_DUE ? `<div class="today-plan">`
       + `<div class="tp-title">🔥 課前準備・要點燃，先把柴火準備好</div>`
       + `<div class="tp-none">跟你的上線領袖一起完成這 ${PREP_UNITS.length} 個單元，<b>${md(PREP_DUE)}（一）交到小組</b>，教練審。點開看影片和作業 👇</div>`
       + PREP_UNITS.map(no => UNITS.find(u => u.no === no)).filter(Boolean).map(u => `<details class="tp-u" data-no="${u.no}"><summary><span>${esc(u.n)}</span><small>課前準備</small></summary></details>`).join('')
-      + `<details class="tp-all"><summary>📚 全部 17 單元（先看看也可以）▾</summary>${all}</details>`
+      + `<div class="tp-all"><div class="tp-all-t">🗓 開班後每天上什麼</div>${byDay(PREP_DUE)}</div>`
       + `</div>`
     : `<div class="today-plan">`
     + `<div class="tp-title">📖 ${+m}/${+dd}（${wd}）今天的課程</div>`
-    + (us.length ? us.map(unitBlock).join('') + `<div class="tp-note">⏰ 作業明天跟行動心得一起交到小組群</div>`
+    + (us.length ? us.map(unitBlock).join('') + `<div class="tp-note">⏰ ${d === PREP_DUE ? '這幾個單元的作業，今天交到小組群' : '作業明天跟行動心得一起交到小組群'}</div>`
                  : `<div class="tp-none">今天沒有排新課，可以補看前面的單元 👇</div>`)
-    + `<details class="tp-all"${us.length ? '' : ' open'}><summary>📚 全部 17 單元（補看、複習）▾</summary>${all}</details>`
+    + `<div class="tp-all"><div class="tp-all-t">🗓 ${us.length ? '其他天的課程' : '每天的課程'}</div>${byDay(us.length ? d : '')}</div>`
     + `</div>`;
   // 點開才放進影片和作業（第一次打開時）
   el.querySelectorAll('.tp-u').forEach(det => det.addEventListener('toggle', () => {
