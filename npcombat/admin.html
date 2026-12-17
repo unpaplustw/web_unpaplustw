@@ -427,7 +427,7 @@
   <div class="hd">
     <h1>實戰班後台<span id="verTag" style="font-size:13px;font-weight:400;opacity:.45;margin-left:8px"></span></h1>
     <div class="hd-right">
-      <select id="selBatch"></select>
+      <select id="selBatch" style="display:none"></select>
       <button class="btn-ref" onclick="load()">重整</button>
     </div>
   </div>
@@ -546,6 +546,7 @@ async function init() {
   const batches = (allB || []).filter(b => !b.archived_at);
   const sel = document.getElementById('selBatch');
   sel.innerHTML = (batches || []).map(b => `<option value="${b.id}">${b.name}</option>`).join('');
+  sel.style.display = batches.length > 1 ? '' : 'none';   // 只有一期就不顯示（2026-12-17 Randoph：「我們沒有選擇」）；兩期並存才出現
   // 預設選當期（is_active），沒有才退回最新一期。下拉可自由切換看歷屆
   allBatches = batches || [];
   if (batches?.length) {
