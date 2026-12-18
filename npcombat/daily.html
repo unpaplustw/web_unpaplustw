@@ -381,7 +381,7 @@
   .planCard .pc-t{font-size:17px;font-weight:700;color:var(--gold)}  .planCard .pc-s{font-size:13px;color:#8c8577;margin-top:2px}
   .planCard .pc-b{display:flex;gap:10px;margin-top:10px}
   .planCard .pc-b button{flex:1;font-size:17px;font-weight:700;padding:12px 0;border-radius:12px;border:1.5px solid var(--gold);background:var(--gold-lt);color:#7a6200}
-  .planCard .pc-ex.pc-vid{background:#c45c5c;border:0;color:#fff}
+  .planCard .pc-ex.pc-vid,.planCard .pc-b button.pc-vid{background:#c45c5c;border:0;color:#fff}
   #planVid{width:min(100%,720px);aspect-ratio:16/9;max-height:72vh;border-radius:12px;overflow:hidden;background:#000;display:none}  #planVid iframe{width:100%;height:100%;border:0;display:block}
   .planCard .pc-ex{display:block;width:100%;margin-top:10px;font-size:16px;font-weight:700;padding:11px 0;border-radius:12px;border:1.5px dashed var(--gold);background:#fff;color:#7a6200}
   .plan-ov{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px}
@@ -618,7 +618,7 @@
   </div>
 </div>
 </div><!-- /pgReport -->
-<div id="pgBook"><div class="planCard"><div class="pc-t">🗓️ 月計劃表（印出來用）</div><div class="pc-s">整月版：月初排大事　每週版：排行程、記行動分數</div><div class="pc-b"><button type="button" onclick="openPlan('plan-month.jpg')">整月版</button><button type="button" onclick="openPlan('plan-week.png')">每週版</button></div><button type="button" class="pc-ex" onclick="openPlan('plan-month-example.jpg', 'ex')">👀 看範例：填好的整月版長這樣</button><button type="button" class="pc-ex pc-vid" onclick="openPlanVideo()">▶ 看教學影片（2 分多鐘）</button></div><div id="bookArea" style="display:none"></div></div>
+<div id="pgBook"><div class="planCard"><div class="pc-t">🗓️ 月計劃表（印出來用）</div><div class="pc-s">每週排行程、記行動分數，作戰會議時帶著</div><div class="pc-b"><button type="button" onclick="openPlan('plan-week.png')">🗓️ 每週版</button><button type="button" class="pc-vid" onclick="openPlanVideo()">▶ 教學影片</button></div></div><div id="bookArea" style="display:none"></div></div>
 <div class="plan-ov" id="planView" style="display:none" onclick="closePlan()"><img id="planImg" alt="月計劃表" onclick="event.stopPropagation()"><div id="planVid" onclick="event.stopPropagation()"></div><div class="pv-tip" id="planTip">長按圖片 → 存到相簿，再拿去印<br>印的時候選「A4 橫式」或「符合頁面」</div><button type="button" onclick="closePlan()">關閉</button></div>
 </div><!-- /actionPane -->
 
@@ -756,7 +756,7 @@ function setupPageTabs() {
   const tabs = [];
   // 學習組課程放第一（主任務）；行動三組放最後（複習用）——2026-11-08 Randoph
   if (takesClass(myTrack)) tabs.push(['course', '📖 課程']);
-  tabs.push(['report', '📝 行動回報'], ['book', '📒 名單本']);
+  tabs.push(['report', '📝 行動回報'], ['book', '🗺️ 作戰會議']);
   if (!takesClass(myTrack)) tabs.push(['course', '📖 課程']);
   const bar = document.getElementById('pageTabs');
   if (!bar) return;
@@ -914,7 +914,7 @@ function openPlanVideo() { const pv = document.getElementById('planVid'); docume
 
 // ══ 名單本（2026-11-08 Randoph）══════════════════════════════════════════
 //  人＝contacts（一人一筆）｜事＝action_logs.names {行動欄位:[contact id]}｜進度＝用算的，不存。
-//  可選填、不影響計分；課程結束 purge 一併清除，結案匯出不帶姓名。
+//  2026-12-18 起 contacts 是會員中心 public.book_contacts 的窗口（view），唯一一本；結業不清。結案匯出不帶姓名。
 //  為什麼不直接存名字：同一個人打成「小明／王小明」就變兩個人；改名、合併要回頭改幾十筆。一個人一個家。
 let contacts = [];   // [{id, name, created_at}]，新的在前
 let names = {};      // 今天這張表各行動選了誰 {meet:[id]}
@@ -924,7 +924,7 @@ const mdOf = ds => { const [, m, d] = String(ds).split('-'); return `${+m}/${+d}
 
 async function loadContacts() {
   if (!studentId) return;
-  const { data } = await sb.from('contacts').select('id, name, created_at, appt_date, appt_set_on')
+  const { data } = await sb.from('contacts').select('id, name, created_at, appt_date, appt_set_on, stage')
     .eq('batch_id', BATCH_ID).eq('student_id', studentId).order('created_at', { ascending: false });
   contacts = data || [];
 }
@@ -954,7 +954,7 @@ function setupNameRows() {
       + `<div class="nm-tabs"></div><div class="nm-chips"></div>${f.key === 'invite' ? '<div class="nm-appts"></div>' : ''}`
       + `<div class="nm-add"><input type="text" placeholder="${f.key === 'meet' ? '新朋友的名字・多 +1 分' : f.neg ? '記下是誰？點我選人' : '寫出是誰・多 +1 分'}" enterkeyhint="done" maxlength="20">`
       + `<button type="button">＋ 加入</button></div>`
-      + `<small>${f.key === 'meet' ? '選填・打新朋友的名字按加入' : '選填・點名字加入，再點一次取消'}。會記進你的📒名單本，課程結束後清除</small></div>`);
+      + `<small>${f.key === 'meet' ? '選填・打新朋友的名字按加入' : '選填・點名字加入，再點一次取消'}。會記進你的📒名單本（跟會員專區同一本）</small></div>`);
     const row = card.querySelector('.act-names');
     const inp = row.querySelector('input');
     inp.addEventListener('input', () => renderNameRow(f.key));
@@ -1223,8 +1223,8 @@ function bookRows() {
     const lastInv = [last.present, last.seminar].filter(Boolean).sort().pop() || null;
     const backToInvite = !!last.rejected && (!lastInv || last.rejected >= lastInv);   // 最近一次是未果
     const missedLast = !!last.missed && (!last.invite || last.missed >= last.invite) && !lastInv;   // 📅 約了沒見到 → 回到該約
-    const grp = closed ? 'done' : (lastInv && !backToInvite) ? 'invited'
-              : backToInvite ? 'invite' : (last.invite && !missedLast) ? 'invite' : 'meet';
+    const grp = ({'該約':'meet','該邀請':'invite','等締結':'invited','已締結':'done'})[c.stage] || (closed ? 'done' : (lastInv && !backToInvite) ? 'invited'
+              : backToInvite ? 'invite' : (last.invite && !missedLast) ? 'invite' : 'meet');   // 2026-12-18 名單本＝會員中心那一本：有階段就照階段（上線在會員中心改的也看得到）
     return { c, first, last, times, closed, invited, grp, backToInvite };
   });
 }
@@ -1266,7 +1266,7 @@ function renderBook() {
       })()
       + `<button type="button" class="bk-copy" onclick="copyBook()">📋 一鍵複製我的名單本</button>`;
   box.innerHTML = `<details class="book" open><summary>📒 我的名單本<span>${rows.length} 人</span></summary>`
-    + `<div class="bk-hint">從你回報的行動自動長出來：每個人走到哪一關，下一步做什麼。只有你和你的教練看得到。</div>${body}</details>`;
+    + `<div class="bk-hint">跟會員專區同一本：回報行動會自動往前走。你、你的教練和上線領袖看得到。</div>${body}</details>`;
 }
 function toggleBookEdit(id) {
   const ed = document.querySelector(`#bk-${id} .bk-edit`);

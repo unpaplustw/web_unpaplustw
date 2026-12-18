@@ -2715,7 +2715,7 @@ const myCName = id => (myContacts.find(c => c.id === id) || {}).name || '';
 async function loadMyBook() {
   if (!myStudentId) return;
   const [{ data: cts }, { data: logs }, { data: cls }] = await Promise.all([
-    sb.from('contacts').select('id, name, created_at, appt_date, appt_set_on').eq('batch_id', BATCH_ID).eq('student_id', myStudentId).order('created_at', { ascending: false }),
+    sb.from('contacts').select('id, name, created_at, appt_date, appt_set_on, stage').eq('batch_id', BATCH_ID).eq('student_id', myStudentId).order('created_at', { ascending: false }),
     sb.from('action_logs').select('id, log_date, names').eq('batch_id', BATCH_ID).eq('student_id', myStudentId),
     sb.from('closing_records').select('target_name, close_date, verified').eq('member_id', coachMemberId).eq('batch_id', BATCH_ID),
   ]);
@@ -2737,7 +2737,7 @@ function myBookRows() {
     const lastInv = [last.present, last.seminar].filter(Boolean).sort().pop() || null;
     const back = !!last.rejected && (!lastInv || last.rejected >= lastInv);
     const missedLast = !!last.missed && (!last.invite || last.missed >= last.invite) && !lastInv;   // 📅 約了沒見到 → 回到該約
-    const grp = closed ? 'done' : (lastInv && !back) ? 'invited' : back ? 'invite' : (last.invite && !missedLast) ? 'invite' : 'meet';
+    const grp = ({'該約':'meet','該邀請':'invite','等締結':'invited','已締結':'done'})[c.stage] || (closed ? 'done' : (lastInv && !back) ? 'invited' : back ? 'invite' : (last.invite && !missedLast) ? 'invite' : 'meet');   // 2026-12-18 名單本＝會員中心那一本：有階段就照階段（上線在會員中心改的也看得到）
     return { c, first, last, times, closed, grp, back, invited: [first.present, first.seminar].filter(Boolean).sort()[0] || null };
   });
 }
@@ -3289,7 +3289,7 @@ async function showStuBook(sid, btn) {
   box.innerHTML = '<div class="sb">載入中…</div>';
   const stu = studentList.find(s => s.id === sid) || myDownline.find(s => s.id === sid) || {};
   const [{ data: cts }, { data: logs }, { data: cls }] = await Promise.all([
-    sb.from('contacts').select('id, name').eq('student_id', sid),
+    sb.from('contacts').select('id, name, stage').eq('student_id', sid),
     sb.from('action_logs').select('log_date, names').eq('batch_id', BATCH_ID).eq('student_id', sid),
     sb.from('closing_records').select('target_name, close_date, verified').eq('member_id', stu.member_id).eq('batch_id', BATCH_ID)]);
   const md = ds => { const [, m, d] = ds.split('-'); return `${+m}/${+d}`; };
@@ -3305,8 +3305,8 @@ async function showStuBook(sid, btn) {
     const lastInv = [last.present, last.seminar].filter(Boolean).sort().pop() || null;
     const backToInvite = !!last.rejected && (!lastInv || last.rejected >= lastInv);   // 最近一次是未果
     const missedLast = !!last.missed && (!last.invite || last.missed >= last.invite) && !lastInv;   // 📅 約了沒見到 → 回到該約
-    const grp = closed ? 'done' : (lastInv && !backToInvite) ? 'invited'
-              : backToInvite ? 'invite' : (last.invite && !missedLast) ? 'invite' : 'meet';
+    const grp = ({'該約':'meet','該邀請':'invite','等締結':'invited','已締結':'done'})[c.stage] || (closed ? 'done' : (lastInv && !backToInvite) ? 'invited'
+              : backToInvite ? 'invite' : (last.invite && !missedLast) ? 'invite' : 'meet');   // 2026-12-18 名單本＝會員中心那一本：有階段就照階段（上線在會員中心改的也看得到）
     const p = [first.meet && `認識 ${md(first.meet)}`, first.invite && `邀約 ${md(first.invite)}`, first.present && `溝通本 ${md(first.present)}`,
                first.seminar && `說明會 ${md(first.seminar)}`, closed && `締結 ${md(closed)}`, !closed && backToInvite && `💪未果 ${md(last.rejected)}→再邀請`].filter(Boolean);
     return { name: c.name, grp, p };
