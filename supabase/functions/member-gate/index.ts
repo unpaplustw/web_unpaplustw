@@ -9,7 +9,7 @@
 //   admin    → 會員中心後台的 9 支函式（白名單，同上）；能不能做由 DB 授權表 admin_grants 判斷
 //   register → 首頁註冊表的 4 支函式（白名單，同上）；頭像由這裡用 LINE 驗過的帶入，前端傳的不算
 //   sutra    → 藏經閣的 1 支函式（白名單，同上）；內容放 DB 的 sutra_items，網頁原始碼裡沒有
-//   zone     → 會員專區（/members/，2026-11-21）的函式（白名單，同上）：月計劃表三格、本月目標、名單本、我的組織；
+//   zone     → 會員專區（/members/，2026-11-21）的函式（白名單，同上）：計劃表行動分數、本月目標、名單本、我的組織；
 //              誰能看／改由 DB 判斷（本人、族譜上線看、代填授權改），這裡只負責「你是誰」
 // 之後要加的（發通行證、加點數…）都在這裡加 action，敏感動作一律只走這支。
 import { createClient } from 'jsr:@supabase/supabase-js@2';
@@ -48,6 +48,9 @@ const ADMIN: Record<string, Spec> = {
   admin_event_save:   { id: 'p_caller_line_id', args: ['p_id', 'p_day', 'p_time', 'p_kind', 'p_title', 'p_place', 'p_link'] },
   admin_event_cancel: { id: 'p_caller_line_id', args: ['p_id', 'p_on'] },
   admin_rename:       { id: 'p_caller_line_id', args: ['p_member_id', 'p_name'] },   // 待審改中文姓名（2026-12-08）
+  admin_honor_find:   { id: 'p_caller_line_id', args: ['p_q'] },                       // 位階：找人（2026-12-11；12-18 補回，v21 漏掉）
+  admin_honor_save:   { id: 'p_caller_line_id', args: ['p_member_code', 'p_bc', 'p_honor', 'p_ym'] },
+  admin_honor_revoke: { id: 'p_caller_line_id', args: ['p_id'] },
 };
 // 首頁註冊（2026-11-12）：登入後後台查不到、或還沒申請過 → 首頁直接填表；不用先加團隊 OA
 const REGISTER: Record<string, Spec> = {
@@ -66,17 +69,18 @@ const SUTRA: Record<string, Spec> = {
 // 會員專區（/members/，2026-11-21）：p_member_id 空＝自己；看別人要是族譜下線，改別人要代填授權（DB 的 zone_can_view／zone_can_edit）
 const ZONE: Record<string, Spec> = {
   plan_get:       { id: 'p_line_user_id', args: ['p_member_id', 'p_from'] },
-  plan_save_day:  { id: 'p_line_user_id', args: ['p_member_id', 'p_day', 'p_eff', 'p_act', 'p_close'] },
+  act_save_day:   { id: 'p_line_user_id', args: ['p_member_id', 'p_day', 'p_meet', 'p_invite', 'p_present', 'p_seminar'] },  // 行動分數：認識／邀約／溝通本／說明會（2026-12-18 換掉舊的時數 plan_save_day）
   plan_save_goal: { id: 'p_line_user_id', args: ['p_member_id', 'p_goal', 'p_meeting'] },
   book_list:      { id: 'p_line_user_id', args: ['p_member_id'] },
   book_add:       { id: 'p_line_user_id', args: ['p_member_id', 'p_name'] },
   book_move:      { id: 'p_line_user_id', args: ['p_contact_id', 'p_to'] },
   book_rename:    { id: 'p_line_user_id', args: ['p_contact_id', 'p_name'] },
   book_hide:      { id: 'p_line_user_id', args: ['p_contact_id'] },     // 拿掉＝隱藏，不刪
-  zone_org:       { id: 'p_line_user_id', args: [] },                  // 我的組織：族譜下線＋本週三格＋名單本卡住數（2026-11-22）
+  zone_org:       { id: 'p_line_user_id', args: [] },                  // 我的組織：族譜下線＋本週行動分數＋名單本卡住數（2026-11-22；12-18 改分數）
   close_add:      { id: 'p_line_user_id', args: ['p_contact_id', 'p_code', 'p_sponsor_code', 'p_plan', 'p_size', 'p_product'] },  // 締結：會員編號、推薦人、方案、商品（2026-11-22）
   events_upcoming: { id: 'p_line_user_id', args: [] },                 // 近期活動：今天起 30 天（2026-11-23）
   zone_certs:     { id: 'p_line_user_id', args: ['p_member_id'] },     // 我的認證（2026-11-29；第一枚＝自我定位合格・銅）
+  zone_honors:    { id: 'p_line_user_id', args: [] },                  // 我的榮譽（2026-12-11；12-18 補回，v21 漏掉）
   sp_get:         { id: 'p_line_user_id', args: [] },                  // 我的自我定位：讀自己的（2026-12-09）
   sp_save:        { id: 'p_line_user_id', args: ['p_beats', 'p_submit'] },  // 存草稿／送出（審核中不能改）
   sp_answer:      { id: 'p_line_user_id', args: ['p_answers'] },       // 回答回問 → 回到審核中

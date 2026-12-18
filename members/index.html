@@ -130,8 +130,13 @@
              background: #fff8e1; border: 1px solid #e0c97a; border-radius: 12px; padding: 6px 12px; font-size: 16px; font-weight: 700 }
   .viewing button { flex: none; border: 1.5px solid var(--gold); background: #fff; color: var(--gold); border-radius: 10px; padding: 4px 10px; font-weight: 800; cursor: pointer }
   body.ro .step button, body.ro #goal-toggle, body.ro #bar, body.ro #add-card, body.ro .acts, body.ro .moremenu { display: none !important }
-  /* 2026-12-09 Randoph：「月計劃表填寫地方先關閉，還沒確定要怎樣呈現」→ 先藏起來不刪；定案後刪掉下面這一行就重新打開（.fill-note 一起刪） */
-  .card.fill, #bar { display: none !important }
+  /* 行動分數（2026-12-18 重新打開：計分照實戰班） */
+  .num .pt { font-weight: 800; color: var(--gold) }
+  .day-total { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; padding-top: 10px; border-top: 2px solid var(--gold); font-size: 18px; font-weight: 800 }
+  .day-total b { font-size: 28px; color: var(--gold) }
+  .combat-note { background: #fff8e1; border: 1px solid #e0c97a; border-radius: 12px; padding: 10px 12px; font-size: 16px; line-height: 1.6; margin-bottom: 6px }
+  #act-card.combat .step button { display: none }
+  body.combat-day #bar { display: none !important }
   .org-sum { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; text-align: center }
   .org-sum div { background: #faf8f3; border-radius: 12px; padding: 8px 4px }
   .org-sum b { display: block; font-size: 24px; line-height: 1.3 } .org-sum span { font-size: 14px; color: var(--muted) }
@@ -145,6 +150,7 @@
   .pp i { font-style: normal; font-size: 12px; font-weight: 700; border-radius: 6px; padding: 0 4px; background: #f1f0ec; color: var(--muted); flex: none }
   .pp i.fang { background: #e8f0fb; color: #3b6aa8 } .pp i.stuck { background: #fdeaea; color: var(--redt) }
   .pp i.jie { background: #fff1dc; color: #9a5a00 }   /* 2026-12-14 接＝中間斷層、由你接手 */
+  .pp i.pt { background: var(--gold-soft); color: var(--gold) }
   .pp .dot { flex: none; font-size: 14px; color: var(--green) } .pp .dot.off { color: #c9c2b2 }
   .pp.gray { color: #b5ae9f; font-weight: 400; cursor: default }
   .legend { font-size: 14px; color: var(--muted); margin-top: 10px; line-height: 1.8 }
@@ -219,14 +225,14 @@
 
   <!-- 📅 月計劃表 -->
   <section id="t-plan" hidden>
-    <div class="card fill-note"><h2>📝 線上填寫改版中</h2><p class="muted">行動紀錄和本月目標正在調整，先暫停線上填寫。紙本照常用，下方可以下載。</p></div>
-    <div class="card fill">
-      <h2>行動紀錄 <small>照紙本右邊「到」的時數抄，以半小時為單位</small></h2>
+    <!-- 2026-12-18 Randoph：行動分數只記這一份，計分照實戰班；實戰班學員上課期間由實戰班每天回報自動寫進來 -->
+    <div class="card fill" id="act-card">
+      <h2>行動分數 <small>做到一次，按一下＋</small></h2>
       <div class="day-pick" id="day-pick"></div>
-      <div class="num e"><label>有效<small>紅色塗滿幾小時</small></label>
-        <div class="step"><button type="button" data-k="eff" data-d="-0.5" aria-label="有效減半小時">−</button><input id="in-eff" readonly tabindex="-1" aria-label="有效幾小時"><button type="button" data-k="eff" data-d="0.5" aria-label="有效加半小時">＋</button><span class="u">h</span></div></div>
-      <div class="num a"><label>行動<small>黃色塗滿幾小時</small></label>
-        <div class="step"><button type="button" data-k="act" data-d="-0.5" aria-label="行動減半小時">−</button><input id="in-act" readonly tabindex="-1" aria-label="行動幾小時"><button type="button" data-k="act" data-d="0.5" aria-label="行動加半小時">＋</button><span class="u">h</span></div></div>
+      <div class="combat-note" id="combat-note" hidden></div>
+      <div id="act-rows"></div>
+      <div class="day-total"><span>這天合計</span><b id="day-pts">0 分</b></div>
+      <p class="muted" id="day-close"></p>
       <p class="muted" id="fill-note"></p>
     </div>
 
@@ -248,7 +254,8 @@
 
     <div class="card fill">
       <h2>這一週</h2>
-      <table class="wk"><thead><tr><th style="width:30%"></th><th>有效</th><th>行動</th><th>締結</th></tr></thead><tbody id="wk"></tbody></table>
+      <table class="wk"><thead><tr><th style="width:28%"></th><th>認識</th><th>邀約</th><th>邀請</th><th>締結</th><th style="width:18%">分數</th></tr></thead><tbody id="wk"></tbody></table>
+      <p class="muted" style="margin-top:6px;font-size:14px">邀請＝溝通本＋說明會。上線領袖在「我的組織」看得到你這週的分數。</p>
     </div>
 
     <button type="button" class="vbtn" onclick="playHowto(this)">▶ 看教學影片：計劃表怎麼用<small>2 分多鐘・點了直接在這裡播</small></button>
@@ -266,8 +273,9 @@
       <p>框起來是預排，做到了就把它塗滿。</p>
       <h3>二、每天晚上記行動分數</h3>
       <p>在下面的行動分數表，記下今天做到幾次：</p>
-      <ul><li>① 認識新友：一次 1 分</li><li>② 邀約到時間地點：2 分</li><li>③ 邀請說明會／講溝通本：5 分</li><li>④ 締結：半套 100 分、一套 200 分</li></ul>
+      <ul><li>① 認識新友：一次 1 分</li><li>② 邀約到時間地點：2 分</li><li>③ 邀請說明會／講溝通本：5 分</li><li>④ 締結：照方案算，1.5 萬半套 100 分、一套 200 分（2 萬、1 萬線上會自動算）</li></ul>
       <p>加起來就是今天的總分。七天排在一起，哪天積極、哪天停下來，一眼就看得到。</p>
+      <p><b>紙本記完，也在這一頁上面按一按、送出。</b>上線領袖在「我的組織」看得到你這週幾分，作戰會議直接對；以後統計也從這裡算。上實戰班的期間，在實戰班每天回報按就好，會自動算進來。</p>
       <h3>三、右邊寫目標、締結、新名單</h3>
       <p>本週目標、這週締結了誰、這週多了哪些新名單；最後寫一句本週感恩。</p>
       <h3>四、作戰會議：帶著它跟領袖對</h3>
@@ -289,7 +297,7 @@
   <!-- 👥 我的組織 -->
   <section id="t-org" hidden>
     <div class="card"><h2>我的組織 <small>點名字看他的計劃表和名單本</small></h2><div class="org-sum" id="org-sum"></div>
-      <p class="legend"><span style="color:var(--green)">●</span> 本週有填　○ 本週還沒填　灰色＝還沒註冊<br>自＝自己推薦延伸　放＝上線放下來　接＝中間斷層聯絡不上、由你接手<br>卡 N＝名單本有 N 個名字超過 7 天沒動</p>
+      <p class="legend"><span style="color:var(--green)">●</span> 本週有記分數　○ 本週還沒記　N 分＝本週行動分數（含締結）　灰色＝還沒註冊<br>自＝自己推薦延伸　放＝上線放下來　接＝中間斷層聯絡不上、由你接手<br>卡 N＝名單本有 N 個名字超過 7 天沒動</p>
       <div class="org-proxy" id="org-proxy" hidden></div></div>
     <div class="cols" id="org-cols"></div>
     <div id="org-other"></div>
@@ -316,7 +324,7 @@
     <div class="acts2"><button type="button" class="cancel" id="sh-cancel">取消</button><button type="button" class="save" id="sh-save">存起來</button></div>
   </div>
 </div>
-<div class="bar" id="bar" hidden><button type="button" id="save-btn">送出今天的數字</button></div>
+<div class="bar" id="bar" hidden><button type="button" id="save-btn">送出這天的分數</button></div>
 
 <script>
 (function () {
@@ -341,11 +349,11 @@
   const mon = (s) => { const d = new Date(s + 'T00:00:00Z'); return addDays(s, -((d.getUTCDay() + 6) % 7)); };
   const MOCK = {
     me: { name: '王小美', level: 2, code: '2712345', status: 'member' },
-    days: [{ day: addDays(today, -1), eff: 2, act: 3.5, close: 1, by: null }, { day: addDays(today, -2), eff: 0, act: 2, close: 0, by: '游育杰' }],
+    days: [{ day: addDays(today, -1), meet: 3, invite: 2, present: 1, seminar: 0, act_pts: 12, close_pts: 100, close_n: 1, by: null }, { day: addDays(today, -2), meet: 1, invite: 1, present: 0, seminar: 1, act_pts: 8, close_pts: 0, close_n: 0, by: '游育杰' }],
     goal: 4, meeting: '每週二 晚上 8 點', id: 1,
     sp: { status: 'ask', draft: ['以前在銀行上班，每天加班到很晚', '換過兩次工作，收入還是卡住', '朋友林姐找我去聽說明會，一開始很懷疑', '看到這裡的人很真誠', '', '如果你也卡住了，來聽聽看'],
           questions: ['加入前，你在綠佳利看到什麼才決定的？'], answers: [], published: [true, true, true, true, true, true], published_at: '2026-11-19', hero_code: 'y5c4d9' },
-    org: [{ name: '張麗玲', side: '左', gen: 1, tag: '放', member: true, member_id: 'm-li', filled: 3, stuck: 0 },
+    org: [{ name: '張麗玲', side: '左', gen: 1, tag: '放', member: true, member_id: 'm-li', filled: 3, pts: 46, stuck: 0 },
            { name: '陳阿姨', side: '左', gen: 1, tag: '接', note: '謝老師以下，中間約二三十代聯絡不上', member: true, member_id: 'm-chen', filled: 1, stuck: 0 },
           { name: '尹翔', side: '左', gen: 1, tag: '放', member: false, member_id: null, filled: 0, stuck: 0 },
           { name: '張憶文', side: '左', gen: 2, tag: '自', member: true, member_id: 'm-yi', filled: 0, stuck: 2 },
@@ -370,12 +378,12 @@
                                                          { day: addDays(today, 10), time: '14:00', kind: '大型活動', title: '年終表揚大會', place: '台北國際會議中心', link: 'https://example.com' }] };
     if (fn === 'close_add') { const c = M.contacts.find((x) => x.id === a.p_contact_id); if (!c) return { ok: false, error: 'not_found' };
       if (!PRODUCTS[a.p_plan] || !PRODUCTS[a.p_plan].includes(a.p_product)) return { ok: false, error: 'bad_product' };
-      c.stage = '已締結'; c.idle = 0; (M.closes = M.closes || []).unshift({ day: today, name: c.name, code: a.p_code, plan: a.p_plan, size: a.p_size, product: a.p_product, by: null }); return { ok: true }; }
+      c.stage = '已締結'; c.idle = 0; (M.closes = M.closes || []).unshift({ day: today, name: c.name, code: a.p_code, plan: a.p_plan, size: a.p_size, product: a.p_product, pts: ({ '20k': { full: 260, half: 130, sub: 20 }, '15k': { full: 200, half: 100, sub: 15 }, '10k': { full: 120, half: 60, sub: 10 } })[a.p_plan][a.p_size], by: null }); return { ok: true }; }
     if (fn === 'zone_org') return { ok: true, from: mon(today), today, can_proxy: true, people: M.org };
     if (fn === 'plan_get' && a.p_member_id) {
       const o = M.org.find((x) => x.member_id === a.p_member_id);
       return { ok: true, me: false, can_edit: o.member_id === 'm-yi', who: { name: o.name }, today, from: a.p_from || mon(today),
-               days: [{ day: addDays(today, -1), eff: 1, act: 2, close: 0, by: null }], month: { month: today.slice(0, 8) + '01', goal: 3, meeting: '每週四 晚上 7 點' }, month_closes: 1 };
+               days: [{ day: addDays(today, -1), meet: 2, invite: 1, present: 0, seminar: 0, act_pts: 4, close_pts: 0, close_n: 0, combat: true, by: null }], combat: o.member_id === 'm-li' ? [{ from: addDays(today, -10), to: addDays(today, 20) }] : null, month: { month: today.slice(0, 8) + '01', goal: 3, meeting: '每週四 晚上 7 點' }, month_closes: 1 };
     }
     if (fn === 'book_list' && a.p_member_id) return { ok: true, me: false, can_edit: a.p_member_id === 'm-yi', contacts: [{ id: 901, name: '吳小姐', stage: '該約', fails: 0, idle: 9, by: null }] };
     if (fn === 'plan_get') {
@@ -384,8 +392,8 @@
                month: { month: today.slice(0, 8) + '01', goal: M.goal, meeting: M.meeting },
                closes: M.closes || [], month_closes: (M.closes || []).length };
     }
-    if (fn === 'plan_save_day') { const i = M.days.findIndex((d) => d.day === a.p_day); const row = { day: a.p_day, eff: +a.p_eff, act: +a.p_act, close: +a.p_close, by: null };
-      if (i >= 0) M.days[i] = row; else M.days.push(row); return { ok: true }; }
+    if (fn === 'act_save_day') { const i = M.days.findIndex((d) => d.day === a.p_day); const old = i >= 0 ? M.days[i] : {};
+      const row = { ...old, day: a.p_day, meet: a.p_meet, invite: a.p_invite, present: a.p_present, seminar: a.p_seminar, act_pts: a.p_meet + 2 * a.p_invite + 5 * a.p_present + 5 * a.p_seminar, by: null }; if (i >= 0) M.days[i] = row; else M.days.push(row); return { ok: true }; }
     if (fn === 'plan_save_goal') { M.goal = a.p_goal; M.meeting = a.p_meeting; return { ok: true }; }
     if (fn === 'book_list') return { ok: true, me: true, can_edit: true, contacts: M.contacts.map((c) => ({ ...c })) };
     if (fn === 'book_add') { if (M.contacts.some((c) => c.name === a.p_name)) return { ok: false, error: 'exists' };
@@ -437,11 +445,21 @@
   }
   document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => setTab(b.dataset.tab)));
 
-  // ── 📅 月計劃表 ──
+  // ── 📅 計劃表：行動分數（2026-12-18 計分照實戰班 daily.html 的 COUNT_FIELDS；締結分數由 DB close_pts 算）──
+  const ACTS = [{ k: 'meet', label: '認識新友', pts: 1 }, { k: 'invite', label: '邀約見面', pts: 2, sub: '約到時間地點' },
+                { k: 'present', label: '邀請溝通本', pts: 5 }, { k: 'seminar', label: '邀請說明會', pts: 5 }];
   const fmt = (s) => { const d = new Date(s + 'T00:00:00Z'); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}（${WD[d.getUTCDay()]}）`; };
-  const n1 = (v) => (Math.round((+v || 0) * 10) / 10).toString();
-  const half = (v) => Math.min(24, Math.max(0, Math.round((parseFloat(v) || 0) * 2) / 2));   // 時數只收 0.5 的倍數（Randoph 2026-11-22）
-  // 時數只靠＋／−改，一次 0.5；存檔前再用 half() 保險一次
+  const cnt = (v) => Math.min(99, Math.max(0, Math.round(+v || 0)));
+  const draft = {};   // 這天還沒送出的次數
+  (function buildRows() {
+    const box = $('act-rows');
+    for (const a of ACTS) {
+      const row = document.createElement('div'); row.className = 'num';
+      row.innerHTML = `<label>${a.label}<small><span class="pt">${a.pts} 分</span>${a.sub ? '・' + a.sub : ''}</small></label>`
+        + `<div class="step"><button type="button" data-k="${a.k}" data-d="-1" aria-label="${a.label}減一">−</button><input id="in-${a.k}" readonly tabindex="-1" aria-label="${a.label}幾次"><button type="button" data-k="${a.k}" data-d="1" aria-label="${a.label}加一">＋</button><span class="u">次</span></div>`;
+      box.append(row);
+    }
+  })();
   async function loadPlan(from) {
     plan = await zone('plan_get', { p_member_id: target, p_from: from || null });
     if (!day) day = plan.today;
@@ -449,6 +467,14 @@
     renderPlan();
   }
   function rowFor(d) { return (plan.days || []).find((x) => x.day === d); }
+  const inCombat = (d) => (plan.combat || []).some((c) => d >= c.from && d <= c.to);
+  const dayPts = (x) => (x ? (+x.act_pts || 0) + (+x.close_pts || 0) : 0);
+  function showDayTotal() {
+    const x = rowFor(day) || {};
+    const act = ACTS.reduce((s, a) => s + cnt($('in-' + a.k).value) * a.pts, 0);
+    $('day-pts').textContent = `${act + (+x.close_pts || 0)} 分`;
+    $('day-close').textContent = x.close_n > 0 ? `含締結 ${x.close_n} 件 ${x.close_pts} 分（在📒名單本按「締結了」就會算進來）` : '締結在📒名單本按「締結了」，分數會自動算進來。';
+  }
   function renderPlan() {
     const pick = $('day-pick'); pick.replaceChildren();
     [[plan.today, '今天'], [addDays(plan.today, -1), '昨天'], [addDays(plan.today, -2), '前天']].forEach(([d, label]) => {
@@ -457,9 +483,15 @@
       b.addEventListener('click', async () => { day = d; if (d < plan.from) await loadPlan(mon(d)); else renderPlan(); });
       pick.append(b);
     });
-    const r = rowFor(day) || { eff: 0, act: 0, close: 0 };
-    $('in-eff').value = n1(r.eff); $('in-act').value = n1(r.act);
-    $('fill-note').textContent = r.by ? `這天的數字是 ${r.by} 幫忙填的` : '';
+    const r = rowFor(day) || {};
+    for (const a of ACTS) $('in-' + a.k).value = String(cnt(r[a.k]));
+    const cb = inCombat(day);
+    $('act-card').classList.toggle('combat', cb);
+    document.body.classList.toggle('combat-day', cb);
+    $('combat-note').hidden = !cb;
+    $('combat-note').textContent = cb ? `${target ? targetName : '你'}正在上實戰班：這段時間的分數請在實戰班「每天回報」按，會自動出現在這裡，不用再按一次。` : '';
+    $('fill-note').textContent = r.by ? `這天的數字是 ${r.by} 幫忙填的` : (r.combat && !cb ? '這天的數字來自實戰班每天回報' : '');
+    showDayTotal();
     const m = plan.month || {};
     $('goal-month').textContent = m.month ? `${+m.month.slice(5, 7)} 月` : '';
     $('g-goal').textContent = m.goal == null ? '—' : m.goal;
@@ -470,34 +502,35 @@
     for (const k of (plan.closes || [])) {
       const d = document.createElement('div');
       d.innerHTML = `${fmt(k.day)} <b></b><br><small></small>`;
-      d.querySelector('b').textContent = k.name;
-      d.querySelector('small').textContent = `${PLAN_NAME[k.plan]}${SIZE_NAME[k.size]}・${k.product}・編號 ${k.code}${k.by ? `・${k.by} 代填` : ''}`;
+      d.querySelector('b').textContent = k.name || '';
+      d.querySelector('small').textContent = `${PLAN_NAME[k.plan] || ''}${SIZE_NAME[k.size] || ''}${k.product ? '・' + k.product : ''}・${k.pts} 分${k.code ? '・編號 ' + k.code : ''}${k.src === 'combat' ? '・實戰班' : ''}${k.by ? `・${k.by} 代填` : ''}`;
       gc.append(d);
     }
     $('in-goal').value = m.goal == null ? '' : m.goal; $('in-meeting').value = m.meeting || '';
-    const tb = $('wk'); tb.replaceChildren(); let se = 0, sa = 0, sc = 0;
+    const tb = $('wk'); tb.replaceChildren(); const sum = { meet: 0, invite: 0, inv: 0, close: 0, pts: 0 };
     for (let i = 0; i < 7; i++) {
-      const d = addDays(plan.from, i), x = rowFor(d), tr = document.createElement('tr');
+      const d = addDays(plan.from, i), x = rowFor(d) || {}, tr = document.createElement('tr');
       if (d === plan.today) tr.className = 'today';
-      se += +(x?.eff || 0); sa += +(x?.act || 0); sc += +(x?.close || 0);
-      tr.innerHTML = `<td class="d">${fmt(d)}${x?.by ? `<span class="by">${x.by} 代填</span>` : ''}</td><td>${x ? n1(x.eff) : ''}</td><td>${x ? n1(x.act) : ''}</td><td>${x ? x.close : ''}</td>`;
+      const inv = cnt(x.present) + cnt(x.seminar), p = dayPts(x), has = p > 0;
+      sum.meet += cnt(x.meet); sum.invite += cnt(x.invite); sum.inv += inv; sum.close += +x.close_n || 0; sum.pts += p;
+      tr.innerHTML = `<td class="d">${fmt(d)}${x.by ? `<span class="by">${x.by} 代填</span>` : ''}</td>`
+        + (has ? `<td>${cnt(x.meet)}</td><td>${cnt(x.invite)}</td><td>${inv}</td><td>${x.close_n || 0}</td><td><b>${p}</b></td>` : '<td></td><td></td><td></td><td></td><td></td>');
       tb.append(tr);
     }
-    const sum = document.createElement('tr'); sum.className = 'sum';
-    sum.innerHTML = `<td class="d">合計</td><td>${n1(se)}</td><td>${n1(sa)}</td><td>${sc}</td>`; tb.append(sum);
+    const st = document.createElement('tr'); st.className = 'sum';
+    st.innerHTML = `<td class="d">合計</td><td>${sum.meet}</td><td>${sum.invite}</td><td>${sum.inv}</td><td>${sum.close}</td><td>${sum.pts}</td>`; tb.append(st);
   }
-  document.querySelectorAll('.step button').forEach((b) => b.addEventListener('click', () => {
-    const inp = $('in-' + b.dataset.k), max = b.dataset.k === 'close' ? 99 : 24;
-    const v = Math.min(max, Math.max(0, (parseFloat(inp.value) || 0) + parseFloat(b.dataset.d)));
-    inp.value = b.dataset.k === 'close' ? String(Math.round(v)) : n1(v);
+  document.querySelectorAll('#act-rows .step button').forEach((b) => b.addEventListener('click', () => {
+    const inp = $('in-' + b.dataset.k);
+    inp.value = String(cnt((+inp.value || 0) + (+b.dataset.d)));
+    showDayTotal();
   }));
   $('save-btn').addEventListener('click', async () => {
     if (busy) return;
-    const eff = half($('in-eff').value), act = half($('in-act').value), close = 0;   // 締結改從名單本填細節，這裡不再填件數
-    $('in-eff').value = n1(eff); $('in-act').value = n1(act);
-    if (eff < 0 || eff > 24 || act < 0 || act > 24) return toast('數字不對，請再看一下');
+    if (inCombat(day)) return toast('實戰班期間請在實戰班每天回報按');
+    const v = {}; for (const a of ACTS) v[a.k] = cnt($('in-' + a.k).value);
     busy = true; $('save-btn').disabled = true;
-    try { await zone('plan_save_day', { p_member_id: target, p_day: day, p_eff: eff, p_act: act, p_close: close }); await loadPlan(plan.from); toast(`${fmt(day)} 存好了`); }
+    try { await zone('act_save_day', { p_member_id: target, p_day: day, p_meet: v.meet, p_invite: v.invite, p_present: v.present, p_seminar: v.seminar }); await loadPlan(plan.from); toast(`${fmt(day)} 存好了`); }
     catch (e) { fail(e); } finally { busy = false; $('save-btn').disabled = false; }
   });
   $('goal-toggle').addEventListener('click', () => $('goal-edit').classList.toggle('on'));
@@ -644,6 +677,7 @@
     const tg = document.createElement('i'); tg.className = p.tag === '放' ? 'fang' : p.tag === '接' ? 'jie' : ''; tg.textContent = p.tag; b.append(tg);
     if (p.member) {
       if (p.stuck > 0) { const st = document.createElement('i'); st.className = 'stuck'; st.textContent = '卡 ' + p.stuck; b.append(st); }
+      if (p.pts > 0) { const pt = document.createElement('i'); pt.className = 'pt'; pt.textContent = p.pts + ' 分'; b.append(pt); }
       const dot = document.createElement('span'); dot.className = 'dot' + (p.filled > 0 ? '' : ' off'); dot.textContent = p.filled > 0 ? '●' : '○'; b.append(dot);
     }
     return b;
