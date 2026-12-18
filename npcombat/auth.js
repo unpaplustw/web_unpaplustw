@@ -4,7 +4,7 @@
 //    sb 建立時要加 COMBAT_AUTH_OPT（不存進瀏覽器：換人用同一支手機也不會帶到上一個人的身分）。
 const COMBAT_AUTH_OPT = { persistSession: false, autoRefreshToken: true, storageKey: 'npcombat-auth' };
 // 過渡期（舊權限還開著）＝false：換證失敗只記錄、頁面照舊；全部頁面驗過、收掉 anon 那天改成 true
-const COMBAT_AUTH_HARD = false;
+const COMBAT_AUTH_HARD = true;   // 2026-12-18 09:0x 收掉 anon 同時改 true
 async function combatSignIn(sb) {
   try { await combatSignIn_(sb); } catch (e) { console.warn('combat-auth', e); if (COMBAT_AUTH_HARD) throw e; }
 }
