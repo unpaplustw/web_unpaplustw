@@ -6,6 +6,7 @@
 <title>實戰班｜報名登記</title>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js?v=20261218"></script>
 <script src="consts.js"></script>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700;900&family=Noto+Sans+TC:wght@300;400;500;600&display=swap');
@@ -886,7 +887,7 @@ function renderHero(b) {
 }
 
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
-  db: { schema: 'npcombat' }
+  db: { schema: 'npcombat' }, auth: COMBAT_AUTH_OPT
 });
 
 let lineUserId  = null;
@@ -1394,6 +1395,7 @@ async function init() {
     if (!liff.isLoggedIn()) { liff.login(); return; }
 
     lineProfile = await liff.getProfile();
+    await combatSignIn(sb);   // 🔴 2026-12-18 換資料庫身分證（auth.js）
     lineUserId  = lineProfile.userId;
 
     const { data: member } = await sb

@@ -6,6 +6,7 @@
 <title>每日回報｜實戰班</title>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js?v=20261218"></script>
 <script src="units.js"></script>
 <script src="score.js?v=20261112"></script>
 <script src="commit.js?v=20261112"></script>
@@ -865,7 +866,7 @@ function applyActionLock() {
 const sb = window.supabase.createClient(
   'https://nsgqsopqlkhayuefdout.supabase.co',
   'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5zZ3Fzb3BxbGtoYXl1ZWZkb3V0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI3MzgzMjgsImV4cCI6MjA4ODMxNDMyOH0.FCMF_WaWjmtuWUKO2vqQBM4cFVGrdqt9fdmxYwUii0Y',
-  { db: { schema: 'npcombat' } }
+  { db: { schema: 'npcombat' }, auth: COMBAT_AUTH_OPT }
 );
 
 let memberId = null; // members_master.id
@@ -1637,6 +1638,7 @@ async function init() {
     //    若網址還掛著上一輪的 ?code=… 回來就會兩個授權碼疊在一起。
     if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.origin + location.pathname }); return; }
     const profile = await liff.getProfile();
+    await combatSignIn(sb);   // 🔴 2026-12-18 換資料庫身分證（auth.js）
     sessionStorage.removeItem('liffRetried');   // 登入成功，下次憑證過期還能再自動重登一次
     const { data: member } = await sb.from('members_master').select('id, name, member_code')
       .eq('line_user_id', profile.userId).single();
