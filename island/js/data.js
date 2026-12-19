@@ -111,7 +111,7 @@ export const TRAVEL = {
     { id: 'travel-now', name: '即將出發', kind: 'terminal', x: 2.4, z: 6.0,
       hook: '現在還能挑戰的、快要出發的，都在這裡。',
       trips: [
-        { id: 'busan-2027', name: '冬季戀歌 釜山五日浪漫之旅', code: 'BOARDING PASS・環貫綠佳利 · 奔馳', when: '2027 年 1 月 7～11 日', where: '韓國釜山', badge: '報名中', open: true,
+        { id: 'busan-2027', name: '冬季戀歌 釜山五日浪漫之旅', code: 'BOARDING PASS・環貫綠佳利 · 奔馳', when: '2027 年 1 月 7～11 日', where: '韓國釜山', badge: '1/7 出發', open: true,
           rows: [
             ['航空公司', '釜山航空'],
             ['台北出發（桃園機場）', ['去程 BX572：桃園 13:30 → 釜山 16:55', '回程 BX575：釜山 15:00 → 桃園 16:40']],
@@ -119,7 +119,7 @@ export const TRAVEL = {
             ['費用', { lead: '每人', big: 'NT$24,600', note: '含導遊、領隊服務費' }],
             ['報名截止', '2026/11/23'],
           ],
-          cta: { label: '看完整行程與報名', href: 'https://script.google.com/macros/s/AKfycbxXGd5Zq5g9DbSKjsRB_Qlpzo-_-mzGtha2-9qJCstfldYcZpey90pRJV2MFIJ_GzQT/exec' },
+          cta: { label: '看完整行程', href: 'https://script.google.com/macros/s/AKfycbxXGd5Zq5g9DbSKjsRB_Qlpzo-_-mzGtha2-9qJCstfldYcZpey90pRJV2MFIJ_GzQT/exec' },
           // 影片（2026-11-15 Randoph 提供的 YouTube；名稱跟宣傳文案一致。tall＝直式短片）🗑️ 活動結束一起收
           whenFull: '2027/1/7（四）～1/11（一），共五天', // 票頭「時間」用這句（含星期、天數）；清單仍用 when
           videos: [{ name: '冬季戀歌，搶先看', id: '6emV1_LtVOM' }, { name: '這一團好在哪？兩分鐘告訴你', id: 'jKp7N1Rgiz0', tall: true }],
