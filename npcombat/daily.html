@@ -663,6 +663,17 @@ async function resolveBatchId() {
 //      影片走 Vimeo 嵌入（舊站未設網域白名單，8/3 實測可嵌；流量走 Vimeo 不計 Cloudflare）。
 const vimeoSrc = (v, h) => `https://player.vimeo.com/video/${v}?${h ? `h=${h}&` : ''}title=0&byline=0&portrait=0&dnt=1&playsinline=1`;
 const esc = s => String(s).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+// ⏰ 今天的課程下面：今天 22:00 前要交哪幾類（2026-12-20 Randoph「善用當天 22:00 前交作業那個區域，讓他知道今天要繳哪些類型」）
+//   行動心得第一天（VOICE_FROM）在那一項標「今天開始」，不另外跳通知卡
+function dueNote(d, us) {
+  const nQ = us.reduce((s, u) => s + (u.hw || []).length, 0);
+  const vOn = typeof VOICE_FROM !== 'undefined' && d >= VOICE_FROM, first = vOn && d === VOICE_FROM;
+  return `<div class="tp-note"><div>⏰ 今天 22:00 前要交</div><div style="font-weight:600;color:var(--text);line-height:1.8;margin-top:4px">`
+    + `✍️ ${d === PREP_DUE ? '課前準備' : '作業'} ${nQ} 題 → 小組群`
+    + (vOn ? `<br>🎙️ 行動心得錄音（照 7 題、3 分鐘內）→ 小組群${first ? `<div style="margin:4px 0 2px 22px;color:#d9472b;font-weight:800">🔥 今天開始！之後每天都要交，平日假日到結業式<br><span style="font-weight:600;color:var(--text)">👆 上面「加看：行動心得怎麼錄」先看；超過 3 分鐘直接拒絕回覆、記缺失</span></div>` : ''}` : '')
+    + `${first ? '' : '<br>'}📝 行動紀錄 → 網頁（小組群交完再填）</div></div>`;
+}
+
 function unitBlock(u) {
   const hw = (u.hw || []).map((q, i) => {
     const text = q.replace(/^\s*\d+[\.、．]\s*/, '');
@@ -673,7 +684,6 @@ function unitBlock(u) {
   return `<div class="tp-block">`
     + `<div class="tp-uname">${esc(u.n)}<em class="tp-ok" data-ok="${u.no}"></em></div>`
     + (u.v ? `<div class="tp-video"><iframe src="${vimeoSrc(u.v)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy" title="${esc(u.n)}"></iframe></div>` : '')
-    + (u.x && u.x.start ? `<div style="margin-top:14px;background:#fff1e6;border:2px solid #ff6a1a;border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.7;color:#3a2a14">🔥 <b style="color:#d9472b">從今天開始，每天都要交行動心得錄音！</b><br>⏰ 每晚 22:00 前貼到小組群，平日假日都要，一直到結業式<br>🎙️ 照 7 題講，<b>不得超過 3 分鐘</b>（超過直接拒絕回覆、記缺失）<br>👇 先看這支影片</div>` : '')
     + (u.x ? `<div class="tp-uname" style="margin-top:14px">📅 加看：${esc(u.x.n)}</div><div class="tp-video"><iframe src="${vimeoSrc(u.x.v, u.x.h)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy" title="${esc(u.x.n)}"></iframe></div>` : '')
     + (hw ? `<div class="tp-hw-t">✍️ 作業</div><ol class="tp-hw">${hw}</ol>`
           + `<button class="tp-copy" onclick="copyHW(${u.no})">📋 一鍵複製作業，貼到小組群直接寫</button>` : '')
@@ -833,7 +843,7 @@ function renderTodayCard() {
     : `<div class="today-plan">`
     + (dueToday.length ? `<div class="tp-title">📮 今天要交的作業</div>${dueToday.map(u => row(u, '教練還沒確認')).join('')}<div class="tp-gap"></div>` : '')
     + (us.length || !dueToday.length ? `<div class="tp-title">📖 ${+m}/${+dd}（${wd}）今天的課程</div>` : '')
-    + (us.length ? us.map(unitBlock).join('') + `<div class="tp-note">⏰ ${d === PREP_DUE ? '這幾個單元的作業，今天交到小組群' : (typeof VOICE_FROM !== 'undefined' && d >= VOICE_FROM ? '作業今天 22:00 前，跟行動心得一起交到小組群' : '作業今天 22:00 前，交到小組群')}</div>`
+    + (us.length ? us.map(unitBlock).join('') + dueNote(d, us)
                  : `<div class="tp-none">今天沒有排新課${dueToday.length ? '' : '，可以補看前面的單元 👇'}</div>`)
     + (next ? `<div class="tp-all"><div class="tp-all-t">🗓 接下來的課程</div>${next}</div>` : '')
     + (past ? `<div class="tp-all"><div class="tp-all-t">📚 已經上過的課程</div>${past}</div>` : '')
