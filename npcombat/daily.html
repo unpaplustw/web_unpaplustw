@@ -663,15 +663,10 @@ async function resolveBatchId() {
 //      影片走 Vimeo 嵌入（舊站未設網域白名單，8/3 實測可嵌；流量走 Vimeo 不計 Cloudflare）。
 const vimeoSrc = (v, h) => `https://player.vimeo.com/video/${v}?${h ? `h=${h}&` : ''}title=0&byline=0&portrait=0&dnt=1&playsinline=1`;
 const esc = s => String(s).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
-// ⏰ 今天的課程下面：今天 22:00 前要交哪幾類（2026-12-20 Randoph「善用當天 22:00 前交作業那個區域，讓他知道今天要繳哪些類型」）
-//   行動心得第一天（VOICE_FROM）在那一項標「今天開始」，不另外跳通知卡
+// ⏰ 今天的課程下面一行提醒（詳細清單在頁籤上方「📮 今晚 22:00 前要交」，這裡不重複列）
 function dueNote(d, us) {
-  const nQ = us.reduce((s, u) => s + (u.hw || []).length, 0);
-  const vOn = typeof VOICE_FROM !== 'undefined' && d >= VOICE_FROM, first = vOn && d === VOICE_FROM;
-  return `<div class="tp-note"><div>⏰ 今天 22:00 前要交</div><div style="font-weight:600;color:var(--text);line-height:1.8;margin-top:4px">`
-    + `✍️ ${d === PREP_DUE ? '課前準備' : '作業'} ${nQ} 題 → 小組群`
-    + (vOn ? `<br>🎙️ 行動心得錄音（照 7 題、3 分鐘內）→ 小組群${first ? `<div style="margin:4px 0 2px 22px;color:#d9472b;font-weight:800">🔥 今天開始！之後每天都要交，平日假日到結業式<br><span style="font-weight:600;color:var(--text)">👆 上面「加看：行動心得怎麼錄」先看；超過 3 分鐘直接拒絕回覆、記缺失</span></div>` : ''}` : '')
-    + `${first ? '' : '<br>'}📝 行動紀錄 → 網頁（小組群交完再填）</div></div>`;
+  const vOn = typeof VOICE_FROM !== 'undefined' && d >= VOICE_FROM;
+  return `<div class="tp-note">⏰ ${d === PREP_DUE ? '這幾個單元的作業，今天交到小組群' : `作業今天 22:00 前${vOn ? '，跟行動心得一起' : ''}交到小組群`}</div>`;
 }
 
 function unitBlock(u) {
@@ -823,7 +818,8 @@ function renderTodayCard() {
       const head = w !== wk ? `<div class="tp-week">第${'一二三四五六'[w]}週</div>` : '';
       wk = w;
       const list = unitsOfDay(ds), due = list.length ? dueOf[list[0].no] : '';
-      const note = !due || due < d ? '' : due === d ? '今天 22:00 前交作業' : '當天 22:00 前交作業';   // 2026-12-20 改當天交
+      const vOn = typeof VOICE_FROM !== 'undefined' && ds >= VOICE_FROM;   // 2026-12-20：右邊寫出那天要交哪幾類（Randoph）
+      const note = !due || due < d ? '' : `📚 學習作業${vOn ? '＋🎙️ 行動心得' : ''}${ds === VOICE_FROM ? ' 🔥' : ''}`;   // 時間寫在上方清單，這裡只寫類型
       return head + `<div class="tp-day"><div class="tp-day-h"><b>${mdw(ds)}${ds === PREP_DUE ? '課前準備' : ''}</b><small>${note}</small></div>${list.map(u => row(u, wait)).join('')}</div>`;
     }).join('');
   };
