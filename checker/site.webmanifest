@@ -1,0 +1,14 @@
+{
+  "name": "全能查查",
+  "short_name": "全能查查",
+  "start_url": "/checker/",
+  "scope": "/checker/",
+  "display": "browser",
+  "background_color": "#0b1220",
+  "theme_color": "#0b1220",
+  "icons": [
+    { "src": "/checker/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/checker/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/checker/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
