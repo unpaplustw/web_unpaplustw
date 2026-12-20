@@ -2557,7 +2557,10 @@ function renderRollcall() {
   const _dd = new Date(base);   // 2026-12-20 Randoph 更正：學員當天交，教練隔天回
   const withVoice = typeof VOICE_FROM === 'undefined' || d >= VOICE_FROM;   // 行動心得 12/23 起才有
   const dueMd = `${_dd.getMonth()+1}/${_dd.getDate()}（${WD_TW[_dd.getDay()]}）`;
-  hwBox.textContent =
+  // 🔥 行動心得第一天：作業文案最上面先宣布（2026-12-20 Randoph「沒有寫開始要回覆行動心得，大家就不會回報」）
+  const voiceStart = typeof VOICE_FROM !== 'undefined' && d === VOICE_FROM
+    ? `🔥 從今天開始，每天都要交行動心得錄音！🔥\n⏰ 每晚 22:00 前貼到小組群，平日假日都要，一直到結業式\n🎙️ 照 7 題講，不得超過 3 分鐘（超過直接拒絕回覆、記缺失）\n📺 怎麼錄：課程頁今天的「加看：行動心得怎麼錄」\n\n` : '';
+  hwBox.textContent = voiceStart +
 `📚 ${md}作業 📚
 
 ${units.length === 1 ? '這天 1 個單元' : `這天 ${units.length} 個單元`}，共 ${nQ} 題，請在今天 ${dueMd}22:00 前${withVoice ? '，跟行動心得一起' : ''}回覆在群組裡 👇

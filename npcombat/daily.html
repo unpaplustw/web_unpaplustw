@@ -673,6 +673,7 @@ function unitBlock(u) {
   return `<div class="tp-block">`
     + `<div class="tp-uname">${esc(u.n)}<em class="tp-ok" data-ok="${u.no}"></em></div>`
     + (u.v ? `<div class="tp-video"><iframe src="${vimeoSrc(u.v)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy" title="${esc(u.n)}"></iframe></div>` : '')
+    + (u.x && u.x.start ? `<div style="margin-top:14px;background:#fff1e6;border:2px solid #ff6a1a;border-radius:14px;padding:12px 14px;font-size:15px;line-height:1.7;color:#3a2a14">🔥 <b style="color:#d9472b">從今天開始，每天都要交行動心得錄音！</b><br>⏰ 每晚 22:00 前貼到小組群，平日假日都要，一直到結業式<br>🎙️ 照 7 題講，<b>不得超過 3 分鐘</b>（超過直接拒絕回覆、記缺失）<br>👇 先看這支影片</div>` : '')
     + (u.x ? `<div class="tp-uname" style="margin-top:14px">📅 加看：${esc(u.x.n)}</div><div class="tp-video"><iframe src="${vimeoSrc(u.x.v, u.x.h)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy" title="${esc(u.x.n)}"></iframe></div>` : '')
     + (hw ? `<div class="tp-hw-t">✍️ 作業</div><ol class="tp-hw">${hw}</ol>`
           + `<button class="tp-copy" onclick="copyHW(${u.no})">📋 一鍵複製作業，貼到小組群直接寫</button>` : '')
