@@ -548,7 +548,7 @@
     只問「完成了沒」，<b>不壓日期</b>——任何時候都可以回頭補。點格子展開該單元題目逐題勾，勾幾題系統自己算。<br>
     <span class="hw-lg"><i class="hw-c hw-full"></i>全繳　<i class="hw-c hw-part"></i>部分　<i class="hw-c hw-none"></i>沒繳　<i class="hw-c mk"></i>結案後補標　<i class="hw-c hw-unk"></i>還沒回報</span>
   </div>
-  <div id="hwCommit"></div>   <!-- ⭐ 自己的承諾：整組五格（2026-11-12） -->
+  <div id="hwCommit"></div>   <!-- ⭐ 自己的承諾：整組三格（2026-11-12） -->
   <div id="hwGrid"></div>
   <div id="hwDetail" style="display:none"></div>
   <div id="hwMissing"></div>
@@ -1100,7 +1100,7 @@ function rerenderVerify() { if (currentMode === 'org') renderOrg(); else renderE
 // ══ 🌱 我的組織（2026-11-08 Randoph）══════════════════════════════
 //   帶組＝陪跑，不是上下線；學員的締結由「負責上線」（報名選的引路人）審，終身組由該組教練審。
 //   這一頁就是教練自己組織的成績：誰在我組織裡、報了什麼、直推到哪、組織締結幾筆。
-// ⭐ 自己的承諾（2026-11-12 Randoph）：學員頁、教練一覽表、負責上線看到同一排五格。規則只在 commit.js
+// ⭐ 自己的承諾（2026-11-12 Randoph）：學員頁、教練一覽表、負責上線看到同一排三格。規則只在 commit.js
 let orgCommit = {};
 async function loadOrgCommit() { try { orgCommit = await loadCommit(sb, BATCH_ID, myDownline.map(s => s.id)); } catch (e) { orgCommit = {}; } }
 async function paintHwCommit() {

@@ -1,7 +1,8 @@
 // ─────────────────────────────────────────────────────────────
-// ⭐ 自己的承諾（五格）—— daily.html（學員）與 coach-review.html（教練一覽表、🌱組織）共用
+// ⭐ 自己的承諾（三格）—— daily.html（學員）與 coach-review.html（教練一覽表、🌱組織）共用
 // 2026-11-12 Randoph：「出現五個小框，先呈現 5 個星星，如果缺交就變成 X」
 //   「教練造成變成驚嘆號，教練補上就恢復」「其實是滿三點就退班，只是有個彈性」
+// 2026-12-20 Randoph：「每個人只有三點可以扣」→ 五格改三格，三格都 ✕＝滿 3 點退班
 //
 //   ⭐ 正常
 //   ✕ 教練已送出、那天沒交（算學員自己的；三點只算 ✕）
@@ -71,26 +72,26 @@ async function loadCommit(sb, batchId, ids) {
 }
 
 const commitMd = ds => +ds.slice(5, 7) + '/' + +ds.slice(8);
-// 五格：✕ 排前面、再來 ❗、其餘 ⭐。size：格子高度（學員 46、名單列 26）
+// 三格：✕ 排前面、再來 ❗、其餘 ⭐。size：格子高度（學員 46、名單列 26）
 function commitBoxes(c, size) {
-  const h = size || 46, fs = Math.round(h * 0.52), x = Math.min(c.x, 5), w = Math.min(c.warn, 5 - x);
+  const h = size || 46, fs = Math.round(h * 0.52), x = Math.min(c.x, 3), w = Math.min(c.warn, 3 - x);
   const box = i => `<span style="flex:1;max-width:${h * 1.6}px;height:${h}px;border-radius:${Math.round(h / 4.5)}px;display:flex;align-items:center;justify-content:center;font-size:${fs}px;line-height:1;`
     + (i < x ? `background:#fee2e2;border:1.5px solid #ef4444;color:#dc2626;font-weight:800">✕`
      : i < x + w ? `background:#ffedd5;border:1.5px solid #fb923c;color:#ea580c;font-weight:800">❗`
      : `background:#fef9c3;border:1.5px solid #facc15">⭐`) + `</span>`;
-  return `<div style="display:flex;gap:${h > 30 ? 8 : 4}px">${[0, 1, 2, 3, 4].map(box).join('')}</div>`;
+  return `<div style="display:flex;gap:${h > 30 ? 8 : 4}px">${[0, 1, 2].map(box).join('')}</div>`;
 }
 // 學員頁的小卡
 function commitCard(c) {
-  const sub = c.x >= 3 ? `已缺交 ${c.x} 次・請主動跟教練聯絡` : c.x ? `已缺交 ${c.x} 次` : c.warn ? '' : '全勤，繼續保持';
+  const sub = c.x >= 3 ? '已滿 3 點・請馬上跟教練聯絡' : c.x ? `已記 ${c.x} 點，還剩 ${3 - c.x} 點` : c.warn ? '' : '全勤，繼續保持';
   const lines = [];
   if (c.x)    lines.push(`✕ 沒交：${c.xDays.map(commitMd).join('、')}`);
   if (c.warn) lines.push(`❗ ${c.warnDays.map(commitMd).join('、')} 教練還沒確認，可以提醒教練；確認後就恢復 ⭐`);
   return `<div style="margin:10px 14px;padding:12px 14px;border-radius:14px;background:#fff;border:1px solid #e5e7eb;box-shadow:0 1px 4px rgba(0,0,0,.06)">`
-    + `<div style="font-size:14px;font-weight:700;margin-bottom:8px;color:#374151">自己的承諾　<small style="font-weight:400;color:${c.x >= 3 ? '#dc2626' : '#6b7280'}">${sub}</small></div>`
+    + `<div style="font-size:14px;font-weight:700;margin-bottom:8px;color:#374151">自己的承諾（每人 3 點，扣完退班）　<small style="font-weight:400;color:${c.x >= 3 ? '#dc2626' : '#6b7280'}">${sub}</small></div>`
     + commitBoxes(c) + (lines.length ? `<div style="margin-top:8px;font-size:12.5px;line-height:1.6;color:#6b7280">${lines.join('<br>')}</div>` : '') + `</div>`;
 }
-// 教練／上線名單列用：小五格＋小字。warnLabel：教練看是「待你確認」、上線看是「教練未確認」
+// 教練／上線名單列用：小三格＋小字。warnLabel：教練看是「待你確認」、上線看是「教練未確認」
 function commitNote(c, warnLabel) { return [c.x ? `缺交 ${c.x}` : '', c.warn ? `${warnLabel} ${c.warn}` : ''].filter(Boolean).join('・'); }
 function commitRow(c, warnLabel) {
   const n = commitNote(c, warnLabel);
@@ -102,7 +103,7 @@ function commitList(rows, warnLabel) {
   rows = rows.filter(r => r.c).sort((a, b) => b.c.x - a.c.x || b.c.warn - a.c.warn);
   if (!rows.length) return '';
   return `<div style="margin:0 0 12px;padding:12px 14px;border-radius:14px;background:#fff;border:1px solid #e5e7eb">`
-    + `<div style="font-size:14px;font-weight:700;margin-bottom:4px;color:#374151">⭐ 自己的承諾　<small style="font-weight:400;color:#6b7280">學員自己的頁面也看得到這五格</small></div>`
-    + `<div style="font-size:12px;color:#6b7280;margin-bottom:8px;line-height:1.5">✕ 你已送出、那天沒交（三個就要注意）　❗ 等你回報或逐題檢核，補上就恢復 ⭐</div>`
+    + `<div style="font-size:14px;font-weight:700;margin-bottom:4px;color:#374151">⭐ 自己的承諾　<small style="font-weight:400;color:#6b7280">學員自己的頁面也看得到這三格</small></div>`
+    + `<div style="font-size:12px;color:#6b7280;margin-bottom:8px;line-height:1.5">✕ 你已送出、那天沒交（3 個＝滿 3 點退班）　❗ 等你回報或逐題檢核，補上就恢復 ⭐</div>`
     + rows.map(r => `<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid #f3f4f6"><b style="flex:0 0 5em;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.name}</b>${commitRow(r.c, warnLabel)}</div>`).join('') + `</div>`;
 }

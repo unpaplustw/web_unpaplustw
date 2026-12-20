@@ -1107,7 +1107,7 @@ function drawCoachPage(el) {
 // ════════════════════════════════════════════
 // 👥 學員頁（2026-11-15）：一位學員一列＋能量條
 //   Randoph：「學員我覺得長條可以用能量條會比較好」→ 電池造型、一格一天（看得出斷在哪幾天，百分比看不出來）。
-//   自己的承諾＝五格（commit.js）。📤 交件能量＝每天的狀態，跟五格同一套判定（綠有交／紅沒交／橘等教練／暗還沒到期）。
+//   自己的承諾＝三格（commit.js）。📤 交件能量＝每天的狀態，跟三格同一套判定（綠有交／紅沒交／橘等教練／暗還沒到期）。
 //   ⚡ 行動能量＝行動開始後每天有沒有填行動回報；行動還沒開始的學習組改看 📚 作業（一格一個已上的單元：藍全繳／橘部分）。
 //   退班的人不列。排序：依組別／能量低的在前／✕ 多的在前。
 // ════════════════════════════════════════════
@@ -1146,7 +1146,7 @@ function drawStuPage(el) {
   if (stuSort === 'energy') rows.sort((a, z) => a.energy - z.energy || z.c.x - a.c.x);
   else if (stuSort === 'x') rows.sort((a, z) => z.c.x - a.c.x || z.c.warn - a.c.warn || a.energy - z.energy);
   const btn = (k, t) => `<button class="sub-tab${stuSort === k ? ' on' : ''}" style="padding:5px 14px;font-size:14px" onclick="setStuSort('${k}')">${t}</button>`;
-  let h = `<details class="how"><summary>ⓘ 這些格子怎麼看</summary><div class="cov-note"><b>自己的承諾</b>：五格，跟學員自己看到的一樣（✕ 沒交、❗ 等教練確認）｜<b>📤 交件能量</b>：一格一天，綠＝有交、紅＝沒交、橘＝等教練確認｜<b>⚡ 行動能量</b>：一格一天，亮＝那天有填行動回報`
+  let h = `<details class="how"><summary>ⓘ 這些格子怎麼看</summary><div class="cov-note"><b>自己的承諾</b>：三格（每人 3 點），跟學員自己看到的一樣（✕ 沒交、❗ 等教練確認）｜<b>📤 交件能量</b>：一格一天，綠＝有交、紅＝沒交、橘＝等教練確認｜<b>⚡ 行動能量</b>：一格一天，亮＝那天有填行動回報`
     + `｜<b>📚 作業</b>（學習組上課週）：一格一個單元，藍＝全繳、橘＝交一部分｜滑過格子看是哪一天｜名字點了開管理卡</div></details>`
     + `<div class="st-sort"><span>排序</span>${btn('group', '依組別')}${btn('energy', '能量低的在前')}${btn('x', '✕ 多的在前')}</div>`
     + `<div class="st-grid">`;
@@ -1995,7 +1995,7 @@ function openStu(sid) {
       ? `<button class="btn-edit" style="background:rgba(34,197,94,.15);color:var(--green)" onclick="pcDo(() => undropStudent('${sid}','${n}'), ${again})">歸隊</button>`
       : `<button class="btn-edit" style="background:rgba(249,115,22,.15);color:var(--orange)" onclick="pcDo(() => dropStudent('${sid}','${n}'), ${again})">🚪 退班</button>`)
     + `<button class="btn-edit del" onclick="pcDo(() => deleteStudent('${sid}','${n}'), ${again})">刪除</button>`);
-  // ⭐ 自己的承諾：跟學員自己看到的同一排五格（commit.js）
+  // ⭐ 自己的承諾：跟學員自己看到的同一排三格（commit.js）
   loadCommit(sb, bid, [sid]).then(m => {
     const el = document.getElementById('pc-commit'), r = m[sid]; if (!el || !r) return;
     const md = ds => +ds.slice(5, 7) + '/' + +ds.slice(8);
