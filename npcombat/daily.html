@@ -44,6 +44,12 @@
   .act-lock{flex-shrink:0;background:var(--gold-lt);color:var(--gold);font-size:12px;font-weight:700;padding:6px 12px;border-radius:20px;white-space:nowrap}
   .lock-note{background:var(--gold-lt);border:1.5px dashed var(--gold);border-radius:14px;padding:14px 16px;margin-bottom:14px;font-size:14px;line-height:1.8;color:var(--text);text-align:center}
   .lock-note b{color:var(--gold3)}
+  .vc{background:#fff;border:2px solid var(--gold);border-radius:16px;margin-bottom:14px;overflow:hidden}
+  .vc summary{list-style:none;cursor:pointer;padding:14px 16px;font-weight:800;font-size:16px;color:var(--gold3);display:flex;justify-content:space-between;align-items:center}
+  .vc summary::-webkit-details-marker{display:none}
+  .vc-b{padding:0 14px 14px;font-size:14px;line-height:1.8;color:var(--text)}
+  .vc-b img{width:100%;border-radius:10px;display:block;margin-bottom:10px}
+  .vc-b b{color:#d9472b}
   /* ── 今天的課程（學習組；2026-09-13 回到 27 期單頁框架：不分頁籤，最上面提醒，下面直接回報） ── */
   #todayCard{max-width:500px;margin-left:auto;margin-right:auto}   /* 電腦上跟頁籤同寬 */
   .today-plan{background:var(--card);border:2px solid var(--gold);border-radius:16px;padding:16px 18px 14px;
@@ -481,6 +487,7 @@
 </div>
 
 <div id="formArea">
+  <div id="voiceCard"></div>   <!-- 🎙️ 行動心得 7 題（VOICE_FROM 起，2026-12-20） -->
   <div id="apptArea"></div>   <!-- 📅 約好的見面：見到了嗎？（2026-11-10） -->
 
   <!-- ── 開拓區（2026-11-08 拿掉「狂列名單」：只鼓勵真正的行動；28 期名單佔總分 43%）── -->
@@ -819,7 +826,7 @@ function renderTodayCard() {
     : `<div class="today-plan">`
     + (dueToday.length ? `<div class="tp-title">📮 今天要交的作業</div>${dueToday.map(u => row(u, '教練還沒確認')).join('')}<div class="tp-gap"></div>` : '')
     + (us.length || !dueToday.length ? `<div class="tp-title">📖 ${+m}/${+dd}（${wd}）今天的課程</div>` : '')
-    + (us.length ? us.map(unitBlock).join('') + `<div class="tp-note">⏰ ${d === PREP_DUE ? '這幾個單元的作業，今天交到小組群' : '作業今天 22:00 前，跟行動心得一起交到小組群'}</div>`
+    + (us.length ? us.map(unitBlock).join('') + `<div class="tp-note">⏰ ${d === PREP_DUE ? '這幾個單元的作業，今天交到小組群' : (typeof VOICE_FROM !== 'undefined' && d >= VOICE_FROM ? '作業今天 22:00 前，跟行動心得一起交到小組群' : '作業今天 22:00 前，交到小組群')}</div>`
                  : `<div class="tp-none">今天沒有排新課${dueToday.length ? '' : '，可以補看前面的單元 👇'}</div>`)
     + (next ? `<div class="tp-all"><div class="tp-all-t">🗓 接下來的課程</div>${next}</div>` : '')
     + (past ? `<div class="tp-all"><div class="tp-all-t">📚 已經上過的課程</div>${past}</div>` : '')
@@ -844,6 +851,19 @@ const openLabel = ymd => { const [, m, d] = ymd.split('-'); return `${+m}/${+d} 
 //    只有後台管理員（admin_users）不受行動開放日限制，其他學員照常；管理員測的資料自己清
 let testerBypass = false;
 const actionsLocked = () => !testerBypass && !!actionOpenDate && today() < actionOpenDate;
+// 🎙️ 行動心得 7 題卡：VOICE_FROM 起放在行動回報頁最上面，點開看圖卡＋教學影片（2026-12-20）
+//   行動心得天天要交，放課程頁會被推到「已經上過的課程」；學員每天晚上本來就會進行動回報
+function renderVoiceCard() {
+  const el = document.getElementById('voiceCard');
+  if (!el || typeof VOICE_FROM === 'undefined' || today() < VOICE_FROM) return;
+  const vid = (typeof VOICE_VIDEO !== 'undefined' && VOICE_VIDEO)
+    ? `<div class="tp-video" style="margin-top:10px"><iframe src="${vimeoSrc(VOICE_VIDEO.v, VOICE_VIDEO.h)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy" title="行動心得怎麼錄"></iframe></div>` : '';
+  el.innerHTML = `<details class="vc"><summary>🎙️ 今天的行動心得：照 7 題錄 3 分鐘<span>▾</span></summary><div class="vc-b">`
+    + `<img src="assets/voice7.webp" alt="行動心得錄音三分鐘 7 題" loading="lazy">`
+    + `⏰ 每天 22:00 前，平日假日都要交<br>① 先把錄音貼到小組群 → ② 再到下面填行動紀錄<br>`
+    + `<b>⚠️ 錄音不得超過 3 分鐘</b>，超過的教練會直接拒絕回覆，當作缺失記點，請講重點。${vid}</div></details>`;
+}
+
 function applyActionLock() {
   if (!actionsLocked()) return;
   const label = openLabel(actionOpenDate);
@@ -1677,6 +1697,7 @@ async function init() {
       if (testerBypass) setTimeout(() => toast('🧪 管理員測試：行動提前開放（只有你，其他學員照常）'), 800); }
     await loadContacts(); setupNameRows();   // 名單本＋選人列（要在帶回今天已填之前建好）
     applyActionLock();   // 確認是本期學員後才套用鎖定（被擋的人不該看到班內資訊）
+    renderVoiceCard();
     renderTodayCard();   // 學習組有排課的日子才畫；行動／精英組目前不出卡
     setupPageTabs();     // 整頁頁籤（要在 myTrack 確定之後）
     memberName = member.name;

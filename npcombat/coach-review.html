@@ -770,7 +770,7 @@ https://ppt.cc/fJAcix
             <div class="g-todo-ic">2️⃣</div>
             <div>
               <div class="g-todo-t">告知作業與心得的繳交規則</div>
-              <div class="g-todo-d">行動心得請在<b>當天 22:00 前</b>回覆到小組群組；學習作業<b>影片隔天</b>跟行動心得一起交。<br>📮 <b>再提醒一次：課前準備 4 個單元，<span data-bd="prepP">12/21（一）</span>22:00 前交</b>，當場問一遍誰還沒完成。<br>⚠️ <b>教練隔天 05:00 起才能標記、回覆</b>（系統當天鎖住）。</div>
+              <div class="g-todo-d">學習作業<b>當天 22:00 前</b>交到小組群；<b>12/23（三）起</b>每天加交行動心得錄音（7 題、<b>不得超過 3 分鐘</b>，超過直接拒絕回覆、記缺失），平日假日都要。<br>📮 <b>再提醒一次：課前準備 4 個單元，<span data-bd="prepP">12/21（一）</span>22:00 前交</b>，當場問一遍誰還沒完成。<br>⚠️ <b>教練隔天 05:00 起才能標記、回覆</b>（系統當天鎖住）。</div>
             </div>
           </div>
           <div class="g-todo">
@@ -819,7 +819,7 @@ https://ppt.cc/fJAcix
             </div>
           </div>
 
-          <div class="g-step g-act">
+          <div class="g-step g-act" id="gStepRoll">
             <div class="g-step-hd"><span class="g-step-n">✅</span><span class="g-step-t">學員完成項目接龍</span></div>
             <div class="g-step-when">📌 <b>什麼時候：</b>接在戰報後面。學員錄完 3 分鐘心得就來打勾。</div>
             <div class="g-step-body">
@@ -2342,6 +2342,9 @@ async function renderActGuide() {
   if (!act) return;
 
   // ① 接龍：不用等查詢，先畫出來（教練最常用的是這則）
+  //   🎙️ 行動心得從 VOICE_FROM（12/23）才開始交，之前不出現這張卡（2026-12-20 Randoph）
+  const voiceOn = typeof VOICE_FROM === 'undefined' || getDateStr('today') >= VOICE_FROM;
+  { const rs = document.getElementById('gStepRoll'); if (rs) rs.style.display = voiceOn ? '' : 'none'; }
   const t = new Date();
   const md = `${t.getMonth()+1}/${t.getDate()}`;
   const roll = document.getElementById('cpActRoll');
@@ -2452,9 +2455,7 @@ async function renderActGuide() {
 　🏛️ 邀請 ${W.present + W.seminar}　🎯 締結 ${W.close}
 　🔥 ${movedG}／${invByGrp.length} 組已出發
 
-${quoteBlock(qt)}
-
-🎙️ 今天 22:00 前，記得錄 3 分鐘行動心得！`;
+${quoteBlock(qt)}${voiceOn ? '\n\n🎙️ 今天 22:00 前，記得錄 3 分鐘行動心得！' : ''}`;
 
     if (out === 0 && G.name_list === 0) {
       // 🔴 掛零的組不列六個 0——下面緊接全班 188 邀約，落差會讓人直接放棄。
@@ -2554,11 +2555,12 @@ function renderRollcall() {
 
   // 2026-12-13 作業 v5：影片今天看、作業明天跟行動心得一起交（課前準備當天交）
   const _dd = new Date(base);   // 2026-12-20 Randoph 更正：學員當天交，教練隔天回
+  const withVoice = typeof VOICE_FROM === 'undefined' || d >= VOICE_FROM;   // 行動心得 12/23 起才有
   const dueMd = `${_dd.getMonth()+1}/${_dd.getDate()}（${WD_TW[_dd.getDay()]}）`;
   hwBox.textContent =
 `📚 ${md}作業 📚
 
-${units.length === 1 ? '這天 1 個單元' : `這天 ${units.length} 個單元`}，共 ${nQ} 題，請在今天 ${dueMd}22:00 前，跟行動心得一起回覆在群組裡 👇
+${units.length === 1 ? '這天 1 個單元' : `這天 ${units.length} 個單元`}，共 ${nQ} 題，請在今天 ${dueMd}22:00 前${withVoice ? '，跟行動心得一起' : ''}回覆在群組裡 👇
 
 ${blocks}
 
@@ -2566,7 +2568,7 @@ ${blocks}
 🎦 答案影片裡都有講，認真看完就寫得出來
 ${tip}
 
-⏰ 今天 22:00 前交齊（跟行動心得一起）
+⏰ 今天 22:00 前交齊${withVoice ? '（跟行動心得一起）' : ''}
 💪 一天一步，我們一起完成`;
 
   // ② 作業接龍
