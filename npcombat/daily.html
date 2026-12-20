@@ -73,6 +73,9 @@
   .tp-all-t{font-size:16px;font-weight:800;color:var(--gold);padding:6px 0 0}
   .tp-week{margin:16px 0 0;padding:4px 12px;border-radius:8px;background:var(--gold-lt);color:var(--gold);font-size:14.5px;font-weight:800}
   .tp-gap{height:18px}
+  .tp-card2{margin-top:14px;border-width:1.5px;border-color:var(--border)}  .tp-card2 .tp-all-t{padding:0}
+  .tp-kinds{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:10px 12px;border-radius:12px;background:var(--gold-lt);font-size:15.5px;font-weight:800;color:var(--gold3)}
+  .tp-kinds small{font-size:13px;color:var(--muted);font-weight:700}
   .tp-ok{font-style:normal}  .tp-ok.on{color:#2e7d32!important;font-weight:800}  .tp-uname .tp-ok{margin-left:8px;font-size:13.5px;white-space:nowrap}
   .tp-day{margin-top:12px}
   .tp-day-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:16px;color:var(--text)}
@@ -652,12 +655,6 @@ async function resolveBatchId() {
 //      影片走 Vimeo 嵌入（舊站未設網域白名單，8/3 實測可嵌；流量走 Vimeo 不計 Cloudflare）。
 const vimeoSrc = (v, h) => `https://player.vimeo.com/video/${v}?${h ? `h=${h}&` : ''}title=0&byline=0&portrait=0&dnt=1&playsinline=1`;
 const esc = s => String(s).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
-// ⏰ 今天的課程下面一行提醒（詳細清單在頁籤上方「📮 今晚 22:00 前要交」，這裡不重複列）
-function dueNote(d, us) {
-  const vOn = typeof VOICE_FROM !== 'undefined' && d >= VOICE_FROM;
-  return `<div class="tp-note">⏰ ${d === PREP_DUE ? '這幾個單元的作業，今天交到小組群' : `作業今天 22:00 前${vOn ? '，跟行動心得一起' : ''}交到小組群`}</div>`;
-}
-
 function unitBlock(u) {
   const hw = (u.hw || []).map((q, i) => {
     const text = q.replace(/^\s*\d+[\.、．]\s*/, '');
@@ -816,23 +813,29 @@ function renderTodayCard() {
   const dueToday = d === PREP_DUE ? [] : (HW_DUE[d] || []).filter(no => !(SCHEDULE[d] || []).includes(no)).map(no => UNITS.find(u => u.no === no)).filter(Boolean);   // 當天交後，今天的課就是今天要交的，不重複列
   const dayDue = ds => dueOf[(SCHEDULE[ds] || [])[0]] || ds;
   const next = byDay(ds => ds > d, ''), past = byDay(ds => ds < d && dayDue(ds) < d, '教練還沒確認');
+  // 🗂 2026-12-20 Randoph：課程頁籤分成獨立字卡——①「今日作業任務」（每天都有）②「明天以後・搶先看」③「已經上過的課程」。
+  const voiceOn = typeof VOICE_FROM !== 'undefined' && d >= VOICE_FROM;
+  const voiceItem = !voiceOn ? '' : `<details class="tp-u tp-voice"><summary><span>🎙️ 行動心得 7 題・3 分鐘內</span><small>點開看</small></summary>`
+    + `<div class="tp-block"><img src="assets/voice7.webp" alt="行動心得錄音三分鐘 7 題" loading="lazy" style="width:100%;border-radius:10px;display:block;margin-bottom:10px">`
+    + `<div class="tp-none" style="color:var(--text)">平日假日都要交，一直到結業式。<br><b style="color:#d9472b">⚠️ 錄音不得超過 3 分鐘</b>，超過的教練會直接拒絕回覆，當作缺失記點，請講重點。</div>`
+    + (typeof VOICE_VIDEO !== 'undefined' && VOICE_VIDEO ? `<div class="tp-video" style="margin-top:10px"><iframe src="${vimeoSrc(VOICE_VIDEO.v, VOICE_VIDEO.h)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy" title="行動心得怎麼錄"></iframe></div>` : '')
+    + `</div></details>`;
+  const kinds = hasHW => `<div class="tp-kinds">${[hasHW && '📚 學習作業', voiceOn && '🎙️ 行動心得'].filter(Boolean).join('＋')}<small>今天 22:00 前交到小組群</small></div>`;
+  const prep = today() < PREP_DUE;
+  const taskBody = prep
+    ? `<div class="tp-none">跟你的上線領袖一起完成這 ${PREP_UNITS.length} 個單元，<b>${md(PREP_DUE)}（一）交到小組</b>，教練審。點開看影片和作業 👇</div>`
+      + PREP_UNITS.map(no => UNITS.find(u => u.no === no)).filter(Boolean).map(u => row(u, '課前準備')).join('')
+    : (us.length || dueToday.length || voiceOn ? kinds(us.length || dueToday.length) : '')
+      + dueToday.map(u => row(u, '教練還沒確認')).join('')
+      + (us.length ? us.map(unitBlock).join('') : `<div class="tp-none">今天沒有排新課${dueToday.length || voiceOn ? '' : '，可以補看前面的單元 👇'}</div>`)
+      + voiceItem;
+  const later = prep ? byDay(ds => ds !== PREP_DUE) : next;
   el.innerHTML = review
     ? `<div class="today-plan"><div class="tp-title">📖 課程複習・17 單元</div>`
       + `<div class="tp-none">點單元看影片和作業題目，想複習哪一課就點哪一課 👇</div>${UNITS.map(u => row(u)).join('')}</div>`
-    : today() < PREP_DUE ? `<div class="today-plan">`
-      + `<div class="tp-title">🔥 課前準備・要點燃，先把柴火準備好</div>`
-      + `<div class="tp-none">跟你的上線領袖一起完成這 ${PREP_UNITS.length} 個單元，<b>${md(PREP_DUE)}（一）交到小組</b>，教練審。點開看影片和作業 👇</div>`
-      + PREP_UNITS.map(no => UNITS.find(u => u.no === no)).filter(Boolean).map(u => row(u, '課前準備')).join('')
-      + `<div class="tp-all"><div class="tp-all-t">🗓 開班後每天上什麼</div>${byDay(ds => ds !== PREP_DUE)}</div>`
-      + `</div>`
-    : `<div class="today-plan">`
-    + (dueToday.length ? `<div class="tp-title">📮 今天要交的作業</div>${dueToday.map(u => row(u, '教練還沒確認')).join('')}<div class="tp-gap"></div>` : '')
-    + (us.length || !dueToday.length ? `<div class="tp-title">📖 ${+m}/${+dd}（${wd}）今天的課程</div>` : '')
-    + (us.length ? us.map(unitBlock).join('') + dueNote(d, us)
-                 : `<div class="tp-none">今天沒有排新課${dueToday.length ? '' : '，可以補看前面的單元 👇'}</div>`)
-    + (next ? `<div class="tp-all"><div class="tp-all-t">🗓 接下來的課程</div>${next}</div>` : '')
-    + (past ? `<div class="tp-all"><div class="tp-all-t">📚 已經上過的課程</div>${past}</div>` : '')
-    + `</div>`;
+    : `<div class="today-plan"><div class="tp-title">📮 今日作業任務・${+m}/${+dd}（${wd}）${prep || d === PREP_DUE ? '課前準備' : ''}</div>${taskBody}</div>`
+      + (later ? `<div class="today-plan tp-card2"><div class="tp-all-t">🗓 明天以後・搶先看</div>${later}</div>` : '')
+      + (past ? `<div class="today-plan tp-card2"><div class="tp-all-t">📚 已經上過的課程</div>${past}</div>` : '');
   markDone();
   // 點開才放進影片和作業（第一次打開時）
   el.querySelectorAll('.tp-u').forEach(det => det.addEventListener('toggle', () => {
