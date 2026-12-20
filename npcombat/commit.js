@@ -75,7 +75,7 @@ const commitMd = ds => +ds.slice(5, 7) + '/' + +ds.slice(8);
 // 三格：✕ 排前面、再來 ❗、其餘 ⭐。size：格子高度（學員 46、名單列 26）
 function commitBoxes(c, size) {
   const h = size || 46, fs = Math.round(h * 0.52), x = Math.min(c.x, 3), w = Math.min(c.warn, 3 - x);
-  const box = i => `<span style="flex:1;max-width:${h * 1.6}px;height:${h}px;border-radius:${Math.round(h / 4.5)}px;display:flex;align-items:center;justify-content:center;font-size:${fs}px;line-height:1;`
+  const box = i => `<span style="flex:1;height:${h}px;border-radius:${Math.round(h / 4.5)}px;display:flex;align-items:center;justify-content:center;font-size:${fs}px;line-height:1;`
     + (i < x ? `background:#fee2e2;border:1.5px solid #ef4444;color:#dc2626;font-weight:800">✕`
      : i < x + w ? `background:#ffedd5;border:1.5px solid #fb923c;color:#ea580c;font-weight:800">❗`
      : `background:#fef9c3;border:1.5px solid #facc15">⭐`) + `</span>`;
