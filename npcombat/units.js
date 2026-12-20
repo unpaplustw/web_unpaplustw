@@ -113,12 +113,12 @@ const SCHEDULE = {
 const PREP_UNITS = [1, 2, 11, 8];
 const PREP_DUE = '2026-12-21';
 
-// 📮 作業交件日（30 期起，作業 v5）：影片當天看，作業隔天跟行動心得一起交；課前準備在 PREP_DUE 當天交。
+// 📮 作業交件日（30 期起）：影片當天看、作業當天 22:00 前跟行動心得一起交；教練隔天回覆。
+//   🔴 2026-12-20 Randoph 更正：原本 v5 寫成「作業隔天交」是把教練隔天回覆混成學員隔天交。
 //   HW_DUE＝交件日 → 單元。教練回應一覽表、管理頁格子、缺繳記點、學員學習進度都讀這份；
 //   學員頁「今天的課程」與教練貼作業文案仍讀 SCHEDULE（看影片那天）。
 const HW_DUE = (() => { const o = {};
   Object.entries(SCHEDULE).forEach(([d, nos]) => { let due = d;
-    if (d !== PREP_DUE) { const t = new Date(d + 'T12:00:00'); t.setDate(t.getDate() + 1); due = t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); }
     (o[due] = o[due] || []).push(...nos); });
   return o; })();
 

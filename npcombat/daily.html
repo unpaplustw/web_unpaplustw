@@ -799,12 +799,12 @@ function renderTodayCard() {
       const head = w !== wk ? `<div class="tp-week">第${'一二三四五六'[w]}週</div>` : '';
       wk = w;
       const list = unitsOfDay(ds), due = list.length ? dueOf[list[0].no] : '';
-      const note = !due || due < d ? '' : due === d ? '今天交作業' : `${mdw(due)}交作業`;
+      const note = !due || due < d ? '' : due === d ? '今天 22:00 前交作業' : '當天 22:00 前交作業';   // 2026-12-20 改當天交
       return head + `<div class="tp-day"><div class="tp-day-h"><b>${mdw(ds)}${ds === PREP_DUE ? '課前準備' : ''}</b><small>${note}</small></div>${list.map(u => row(u, wait)).join('')}</div>`;
     }).join('');
   };
   // 12/21 的課前準備當天交，就是「今天的課程」那一塊，不另外列
-  const dueToday = d === PREP_DUE ? [] : (HW_DUE[d] || []).map(no => UNITS.find(u => u.no === no)).filter(Boolean);
+  const dueToday = d === PREP_DUE ? [] : (HW_DUE[d] || []).filter(no => !(SCHEDULE[d] || []).includes(no)).map(no => UNITS.find(u => u.no === no)).filter(Boolean);   // 當天交後，今天的課就是今天要交的，不重複列
   const dayDue = ds => dueOf[(SCHEDULE[ds] || [])[0]] || ds;
   const next = byDay(ds => ds > d, ''), past = byDay(ds => ds < d && dayDue(ds) < d, '教練還沒確認');
   el.innerHTML = review
@@ -819,7 +819,7 @@ function renderTodayCard() {
     : `<div class="today-plan">`
     + (dueToday.length ? `<div class="tp-title">📮 今天要交的作業</div>${dueToday.map(u => row(u, '教練還沒確認')).join('')}<div class="tp-gap"></div>` : '')
     + (us.length || !dueToday.length ? `<div class="tp-title">📖 ${+m}/${+dd}（${wd}）今天的課程</div>` : '')
-    + (us.length ? us.map(unitBlock).join('') + `<div class="tp-note">⏰ ${d === PREP_DUE ? '這幾個單元的作業，今天交到小組群' : '作業明天跟行動心得一起交到小組群'}</div>`
+    + (us.length ? us.map(unitBlock).join('') + `<div class="tp-note">⏰ ${d === PREP_DUE ? '這幾個單元的作業，今天交到小組群' : '作業今天 22:00 前，跟行動心得一起交到小組群'}</div>`
                  : `<div class="tp-none">今天沒有排新課${dueToday.length ? '' : '，可以補看前面的單元 👇'}</div>`)
     + (next ? `<div class="tp-all"><div class="tp-all-t">🗓 接下來的課程</div>${next}</div>` : '')
     + (past ? `<div class="tp-all"><div class="tp-all-t">📚 已經上過的課程</div>${past}</div>` : '')
