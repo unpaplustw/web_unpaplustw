@@ -44,6 +44,13 @@
   .act-lock{flex-shrink:0;background:var(--gold-lt);color:var(--gold);font-size:12px;font-weight:700;padding:6px 12px;border-radius:20px;white-space:nowrap}
   .lock-note{background:var(--gold-lt);border:1.5px dashed var(--gold);border-radius:14px;padding:14px 16px;margin-bottom:14px;font-size:14px;line-height:1.8;color:var(--text);text-align:center}
   .lock-note b{color:var(--gold3)}
+  .deadline-bar.due{text-align:left;padding:12px 14px;font-size:14px;color:var(--text);font-weight:600}
+  .due-t{font-size:15.5px;font-weight:900;color:var(--gold3);margin-bottom:6px}
+  .due-r{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px dashed var(--border);line-height:1.45}
+  .due-r:first-of-type{border-top:none}
+  .due-r span{flex:1}.due-r small{color:var(--muted);font-weight:600}
+  .due-r button{flex:none;border:1.5px solid var(--gold);background:#fff;color:var(--gold3);border-radius:20px;padding:5px 12px;font-size:13px;font-weight:800;font-family:inherit}
+  .due-x{display:none;margin:4px 0 6px}.due-x.on{display:block}
   .vc{background:#fff;border:2px solid var(--gold);border-radius:16px;margin-bottom:14px;overflow:hidden}
   .vc summary{list-style:none;cursor:pointer;padding:14px 16px;font-weight:800;font-size:16px;color:var(--gold3);display:flex;justify-content:space-between;align-items:center}
   .vc summary::-webkit-details-marker{display:none}
@@ -446,7 +453,7 @@
   <div class="hd-date" id="dateText"></div>
   <div class="hd-day" id="dayCount"></div>
 </div>
-<div class="deadline-bar">⏰ 每日最晚 22:00 填寫回報</div>
+<div class="deadline-bar" id="dueBar">⏰ 每日最晚 22:00 填寫回報</div>   <!-- 📮 今晚要交清單（renderDueList，2026-12-20） -->
 <div id="commitArea"></div>   <!-- ⭐ 自己的承諾：三格（12/20 由五格改）（2026-11-12，規則在 commit.js） -->
 <div class="goal-panel" id="goalPanel" style="display:none"></div>   <!-- 目標完成率（2026-11-08） -->
 <div class="ptabs" id="pageTabs" style="display:none"></div>   <!-- 整頁頁籤（2026-11-08） -->
@@ -487,7 +494,6 @@
 </div>
 
 <div id="formArea">
-  <div id="voiceCard"></div>   <!-- 🎙️ 行動心得 7 題（VOICE_FROM 起，2026-12-20） -->
   <div id="apptArea"></div>   <!-- 📅 約好的見面：見到了嗎？（2026-11-10） -->
 
   <!-- ── 開拓區（2026-11-08 拿掉「狂列名單」：只鼓勵真正的行動；28 期名單佔總分 43%）── -->
@@ -851,17 +857,29 @@ const openLabel = ymd => { const [, m, d] = ymd.split('-'); return `${+m}/${+d} 
 //    只有後台管理員（admin_users）不受行動開放日限制，其他學員照常；管理員測的資料自己清
 let testerBypass = false;
 const actionsLocked = () => !testerBypass && !!actionOpenDate && today() < actionOpenDate;
-// 🎙️ 行動心得 7 題卡：VOICE_FROM 起放在行動回報頁最上面，點開看圖卡＋教學影片（2026-12-20）
-//   行動心得天天要交，放課程頁會被推到「已經上過的課程」；學員每天晚上本來就會進行動回報
-function renderVoiceCard() {
-  const el = document.getElementById('voiceCard');
-  if (!el || typeof VOICE_FROM === 'undefined' || today() < VOICE_FROM) return;
-  const vid = (typeof VOICE_VIDEO !== 'undefined' && VOICE_VIDEO)
-    ? `<div class="tp-video" style="margin-top:10px"><iframe src="${vimeoSrc(VOICE_VIDEO.v, VOICE_VIDEO.h)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy" title="行動心得怎麼錄"></iframe></div>` : '';
-  el.innerHTML = `<details class="vc"><summary>🎙️ 今天的行動心得：照 7 題錄 3 分鐘<span>▾</span></summary><div class="vc-b">`
-    + `<img src="assets/voice7.webp" alt="行動心得錄音三分鐘 7 題" loading="lazy">`
-    + `⏰ 每天 22:00 前，平日假日都要交<br>① 先把錄音貼到小組群 → ② 再到下面填行動紀錄<br>`
-    + `<b>⚠️ 錄音不得超過 3 分鐘</b>，超過的教練會直接拒絕回覆，當作缺失記點，請講重點。${vid}</div></details>`;
+// 📮 今晚 22:00 前要交（2026-12-20 Randoph「學習和行動心得都在同一個地方提醒」）
+//   放在頁籤上面，點哪個頁籤都看得到；順序照交件順序：先 LINE 群（作業、行動心得），再網頁（行動紀錄）。
+//   只提醒要交什麼、不打勾——交到 LINE 群網站不知道，打勾是教練在組員頁標。
+function renderDueList() {
+  const el = document.getElementById('dueBar');
+  if (!el) return;
+  const d = today(), rows = [];
+  const voiceOn = typeof VOICE_FROM !== 'undefined' && d >= VOICE_FROM;
+  if (takesClass(myTrack) && d >= PREP_DUE) {
+    const us = unitsOfDay(d);
+    if (us.length) rows.push(`<div class="due-r"><span>📚 ${d === PREP_DUE ? '課前準備 ' + us.length + ' 單元' : '今天的作業'}<small>（${us.map(u => esc(u.n)).join('、')}）</small> → LINE 群</span><button type="button" onclick="setPageTab('course')">看題目</button></div>`);
+  }
+  if (voiceOn) {
+    const vid = (typeof VOICE_VIDEO !== 'undefined' && VOICE_VIDEO)
+      ? `<div class="tp-video" style="margin-top:10px"><iframe src="${vimeoSrc(VOICE_VIDEO.v, VOICE_VIDEO.h)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy" title="行動心得怎麼錄"></iframe></div>` : '';
+    rows.push(`<div class="due-r"><span>🎙️ 行動心得錄音 <small>（7 題、3 分鐘內）</small> → LINE 群</span><button type="button" onclick="document.getElementById('dueVoice').classList.toggle('on')">看 7 題</button></div>`
+      + `<div class="due-x vc-b" id="dueVoice"><img src="assets/voice7.webp" alt="行動心得錄音三分鐘 7 題" loading="lazy">`
+      + `平日假日都要交，一直到結業式。<br><b>⚠️ 錄音不得超過 3 分鐘</b>，超過的教練會直接拒絕回覆，當作缺失記點，請講重點。${vid}</div>`);
+  }
+  if (!actionsLocked()) rows.push(`<div class="due-r"><span>📝 行動紀錄 → 網頁<small>（LINE 群交完再填）</small></span><button type="button" onclick="setPageTab('report')">去填寫</button></div>`);
+  if (!rows.length) return;   // 開班前沒有要交的，維持原本那一行
+  el.classList.add('due');
+  el.innerHTML = `<div class="due-t">📮 今晚 22:00 前要交</div>${rows.join('')}`;
 }
 
 function applyActionLock() {
@@ -1697,9 +1715,9 @@ async function init() {
       if (testerBypass) setTimeout(() => toast('🧪 管理員測試：行動提前開放（只有你，其他學員照常）'), 800); }
     await loadContacts(); setupNameRows();   // 名單本＋選人列（要在帶回今天已填之前建好）
     applyActionLock();   // 確認是本期學員後才套用鎖定（被擋的人不該看到班內資訊）
-    renderVoiceCard();
     renderTodayCard();   // 學習組有排課的日子才畫；行動／精英組目前不出卡
     setupPageTabs();     // 整頁頁籤（要在 myTrack 確定之後）
+    renderDueList();     // 📮 今晚 22:00 前要交（頁籤上面，2026-12-20）
     memberName = member.name;
     myCode = (member.member_code || '').replace(/\D/g,'').slice(0,7) || null;
     loadGoals();         // 目標完成率（背景載入；要在 myCode 之後，組織延伸要用）
