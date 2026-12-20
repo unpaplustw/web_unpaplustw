@@ -1493,7 +1493,7 @@ function verdictOf(e) {
   if (e.kind === 'branch') {
     return (e.tname || '').trim()
       ? { k:'branch', t:`🏪 你的分店（編號 ${myCode || '—'}）· 計入獎勵活動，不算推薦人數` }
-      : { k:'pending', t:'請填分店名稱' };
+      : { k:'pending', t:'請填分號，例如 002' };
   }
   const code = (e.tcode || '').replace(/\D/g, '');
   if (code.length < 7 || !(e.tname || '').trim()) return { k:'pending', t:'請填對方會員編號 7 碼＋姓名' };
@@ -1572,7 +1572,8 @@ function renderCloseEntries() {
         <input class="w-name" placeholder="新人姓名" value="${e.tname||''}" oninput="setWho(${i},'tname',this.value)">
       </div><div class="org-lbl">② 推薦這位新人的夥伴（你組織裡的人）</div><div class="close-who"><input class="w-name" placeholder="是哪位夥伴推薦的（姓名）" value="${e.via||''}" oninput="setWho(${i},'via',this.value)"></div>` : ''}
       ${e.kind === 'branch' ? `<div class="close-who">
-        <input class="w-name" placeholder="分店名稱" value="${e.tname||''}" oninput="setWho(${i},'tname',this.value)">
+      <!-- 2026-12-20 Randoph：開分店＝自己編號＋分號（002、003…），主編號系統自動帶；這格填分號，不填店名 -->
+        <input class="w-name" inputmode="numeric" maxlength="3" placeholder="分號，例如 002" value="${e.tname||''}" oninput="setWho(${i},'tname',this.value)">
       </div>` : ''}
       <div class="close-verdict ${v.k}" id="verdict-${i}">${v.t}</div>
       ${e.kind ? `<div class="close-entry-row">
@@ -1987,7 +1988,7 @@ async function submit() {
         const incomplete = closeEntries.filter(e => e.plan && e.size && verdictOf(e).k === 'pending');
         if (incomplete.length) {
           btn.disabled = false; btn.textContent = '送出今日回報';
-          toast('締結還有 ' + incomplete.length + ' 筆沒填完（推薦新人要編號＋姓名；分店要店名）'); return;
+          toast('締結還有 ' + incomplete.length + ' 筆沒填完（推薦新人要編號＋姓名；分店要分號）'); return;
         }
         // 🔴 種類由學員直接選，不再從編號反推（2026-08-27 Randoph）
         //   推薦新人 → 對方編號＋分號＋姓名。2026-09-18 起分號可填 002、003…（同一人開多個單位各報一筆）
