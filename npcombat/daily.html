@@ -78,6 +78,7 @@
   .tp-kinds small{font-size:13px;color:var(--muted);font-weight:700}
   .tp-ok{font-style:normal}  .tp-ok.on{color:#2e7d32!important;font-weight:800}  .tp-uname .tp-ok{margin-left:8px;font-size:13.5px;white-space:nowrap}
   .tp-day{margin-top:12px}
+  .tp-rest{margin-top:8px;padding:10px 12px;border:1.5px dashed var(--border);border-radius:12px;font-size:15px;color:var(--muted)}   /* 沒課的日子（2026-12-22） */
   .tp-day-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:16px;color:var(--text)}
   .tp-day-h small{font-size:13.5px;color:var(--muted);flex-shrink:0}
   .tp-u > summary::-webkit-details-marker{display:none}
@@ -798,22 +799,26 @@ function renderTodayCard() {
   //   由上到下：今天要交 → 今天的課 → 接下來 → 已經上過的（2026-12-18）。每個單元只出現一次。
   const dueOf = {};
   Object.entries(HW_DUE).forEach(([ds, nos]) => nos.forEach(no => { dueOf[no] = ds; }));
-  const byDay = (keep, wait) => {
+  const byDay = (keep, wait, fill) => {
     let wk = -1;
-    return Object.keys(SCHEDULE).sort().filter(keep).map(ds => {
+    // 📅 2026-12-22 Randoph「每一天都補齊，沒有作業也要寫出來，因為要寫行動心得」：fill＝把今天之後到結業日的每一天都排進來
+    const days = new Set(Object.keys(SCHEDULE));
+    if (fill && typeof CLASS_END !== 'undefined') for (let t = new Date(d + 'T12:00:00'); ; ) { t.setDate(t.getDate() + 1); const s = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; if (s > CLASS_END) break; days.add(s); }
+    return [...days].sort().filter(keep).map(ds => {
       const w = Math.floor((new Date(ds + 'T12:00:00') - new Date(PREP_DUE + 'T12:00:00')) / 6048e5);
       const head = w !== wk ? `<div class="tp-week">第${'一二三四五六'[w]}週</div>` : '';
       wk = w;
       const list = unitsOfDay(ds), due = list.length ? dueOf[list[0].no] : '';
       const vOn = typeof VOICE_FROM !== 'undefined' && ds >= VOICE_FROM;   // 2026-12-20：右邊寫出那天要交哪幾類（Randoph）
       const note = !due || due < d ? '' : `📚 學習作業${vOn ? '＋🎙️ 行動心得' : ''}${ds === VOICE_FROM ? ' 🔥' : ''}`;   // 時間寫在上方清單，這裡只寫類型
+      if (!list.length) return vOn ? head + `<div class="tp-day"><div class="tp-day-h"><b>${mdw(ds)}</b><small>🎙️ 行動心得</small></div><div class="tp-rest">沒有新課・照常交行動心得</div></div>` : '';
       return head + `<div class="tp-day"><div class="tp-day-h"><b>${mdw(ds)}${ds === PREP_DUE ? '課前準備' : ''}</b><small>${note}</small></div>${list.map(u => row(u, wait)).join('')}</div>`;
     }).join('');
   };
   // 12/21 的課前準備當天交，就是「今天的課程」那一塊，不另外列
   const dueToday = d === PREP_DUE ? [] : (HW_DUE[d] || []).filter(no => !(SCHEDULE[d] || []).includes(no)).map(no => UNITS.find(u => u.no === no)).filter(Boolean);   // 當天交後，今天的課就是今天要交的，不重複列
   const dayDue = ds => dueOf[(SCHEDULE[ds] || [])[0]] || ds;
-  const next = byDay(ds => ds > d, ''), past = byDay(ds => ds < d && dayDue(ds) < d, '教練還沒確認');
+  const next = byDay(ds => ds > d, '', true), past = byDay(ds => ds < d && dayDue(ds) < d, '教練還沒確認');
   // 🗂 2026-12-20 Randoph：課程頁籤分成獨立字卡——①「今日作業任務」（每天都有）②「明天以後・搶先看」③「已經上過的課程」。
   const voiceOn = typeof VOICE_FROM !== 'undefined' && d >= VOICE_FROM;
   const voiceItem = !voiceOn ? '' : `<details class="tp-u tp-voice"><summary><span>🎙️ 行動心得 7 題・3 分鐘內</span><small>點開看</small></summary>`
@@ -830,7 +835,7 @@ function renderTodayCard() {
       + dueToday.map(u => row(u, '教練還沒確認')).join('')
       + (us.length ? us.map(unitBlock).join('') : `<div class="tp-none">今天沒有排新課${dueToday.length || voiceOn ? '' : '，可以補看前面的單元 👇'}</div>`)
       + voiceItem;
-  const later = prep ? byDay(ds => ds !== PREP_DUE) : next;
+  const later = prep ? byDay(ds => ds !== PREP_DUE, '', true) : next;
   // 📘 操作指南（2026-12-21 Randoph）：課程頁籤最下面，點開哪支才載入哪支
   const guide = typeof OPS_GUIDE === 'undefined' ? '' : `<div class="today-plan tp-card2"><div class="tp-all-t">📘 操作指南・忘記怎麼用就點開看</div>`
     + OPS_GUIDE.map(g => `<details class="tp-u tp-g" data-v="${g.v}" data-h="${g.h}"><summary><span>▶ ${esc(g.n)}</span></summary></details>`).join('') + `</div>`;
