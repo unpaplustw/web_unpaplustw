@@ -78,7 +78,7 @@
   .tp-kinds small{font-size:13px;color:var(--muted);font-weight:700}
   .tp-ok{font-style:normal}  .tp-ok.on{color:#2e7d32!important;font-weight:800}  .tp-uname .tp-ok{margin-left:8px;font-size:13.5px;white-space:nowrap}
   .tp-day{margin-top:12px}
-  .tp-rest{margin-top:8px;padding:10px 12px;border:1.5px dashed var(--border);border-radius:12px;font-size:15px;color:var(--muted)}   /* 沒課的日子（2026-12-22） */
+  .tp-rest{margin-top:8px;padding:10px 12px;border:1.5px solid var(--border);border-radius:12px;background:var(--bg);font-size:15px;line-height:1.7;color:var(--text);text-align:left}   /* 沒課的日子寫那天要做什麼（2026-12-22） */
   .tp-day-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:16px;color:var(--text)}
   .tp-day-h small{font-size:13.5px;color:var(--muted);flex-shrink:0}
   .tp-u > summary::-webkit-details-marker{display:none}
@@ -811,7 +811,8 @@ function renderTodayCard() {
       const list = unitsOfDay(ds), due = list.length ? dueOf[list[0].no] : '';
       const vOn = typeof VOICE_FROM !== 'undefined' && ds >= VOICE_FROM;   // 2026-12-20：右邊寫出那天要交哪幾類（Randoph）
       const note = !due || due < d ? '' : `📚 學習作業${vOn ? '＋🎙️ 行動心得' : ''}${ds === VOICE_FROM ? ' 🔥' : ''}`;   // 時間寫在上方清單，這裡只寫類型
-      if (!list.length) return vOn ? head + `<div class="tp-day"><div class="tp-day-h"><b>${mdw(ds)}</b><small>🎙️ 行動心得</small></div><div class="tp-rest">沒有新課・照常交行動心得</div></div>` : '';
+      const pl = typeof PLAN_DUE !== 'undefined' && PLAN_DUE.includes(ds), dn = (typeof DAY_NOTES !== 'undefined' && DAY_NOTES[ds]) || [];
+      if (!list.length) return vOn ? head + `<div class="tp-day"><div class="tp-day-h"><b>${mdw(ds)}</b><small>🎙️ 行動心得${pl ? '＋🗓️ 計劃表' : ''}</small></div><div class="tp-rest">${[pl && '🗓️ 下週計劃表拍照交到小組群（沒交記點）', ...dn].filter(Boolean).map(esc).join('<br>') || '🔥 行動＋LINE 回報'}</div></div>` : '';
       return head + `<div class="tp-day"><div class="tp-day-h"><b>${mdw(ds)}${ds === PREP_DUE ? '課前準備' : ''}</b><small>${note}</small></div>${list.map(u => row(u, wait)).join('')}</div>`;
     }).join('');
   };
@@ -826,14 +827,15 @@ function renderTodayCard() {
     + `<div class="tp-none" style="color:var(--text)">平日假日都要交，一直到結業式。<br><b style="color:#d9472b">⚠️ 錄音不得超過 3 分鐘</b>，超過的教練會直接拒絕回覆，當作缺失記點，請講重點。</div>`
     + (typeof VOICE_VIDEO !== 'undefined' && VOICE_VIDEO ? `<div class="tp-video" style="margin-top:10px"><iframe src="${vimeoSrc(VOICE_VIDEO.v, VOICE_VIDEO.h)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy" title="行動心得怎麼錄"></iframe></div>` : '')
     + `</div></details>`;
-  const kinds = hasHW => `<div class="tp-kinds">${[hasHW && '📚 學習作業', voiceOn && '🎙️ 行動心得'].filter(Boolean).join('＋')}<small>今天 22:00 前交到小組群</small></div>`;
+  const planToday = typeof PLAN_DUE !== 'undefined' && PLAN_DUE.includes(d), notesToday = [planToday && '🗓️ 下週計劃表拍照交到小組群（沒交記點）', ...((typeof DAY_NOTES !== 'undefined' && DAY_NOTES[d]) || [])].filter(Boolean);
+  const kinds = hasHW => `<div class="tp-kinds">${[hasHW && '📚 學習作業', voiceOn && '🎙️ 行動心得', planToday && '🗓️ 計劃表'].filter(Boolean).join('＋')}<small>今天 22:00 前交到小組群</small></div>`;
   const prep = today() < PREP_DUE;
   const taskBody = prep
     ? `<div class="tp-none">跟你的上線領袖一起完成這 ${PREP_UNITS.length} 個單元，<b>${md(PREP_DUE)}（一）交到小組</b>，教練審。點開看影片和作業 👇</div>`
       + PREP_UNITS.map(no => UNITS.find(u => u.no === no)).filter(Boolean).map(u => row(u, '課前準備')).join('')
     : (us.length || dueToday.length || voiceOn ? kinds(us.length || dueToday.length) : '')
       + dueToday.map(u => row(u, '教練還沒確認')).join('')
-      + (us.length ? us.map(unitBlock).join('') : `<div class="tp-none">今天沒有排新課${dueToday.length || voiceOn ? '' : '，可以補看前面的單元 👇'}</div>`)
+      + (us.length ? us.map(unitBlock).join('') : notesToday.length ? `<div class="tp-rest" style="color:var(--text)">${notesToday.map(esc).join('<br>')}</div>` : `<div class="tp-none">今天沒有排新課${dueToday.length || voiceOn ? '' : '，可以補看前面的單元 👇'}</div>`)
       + voiceItem;
   const later = prep ? byDay(ds => ds !== PREP_DUE, '', true) : next;
   // 📘 操作指南（2026-12-21 Randoph）：課程頁籤最下面，點開哪支才載入哪支
