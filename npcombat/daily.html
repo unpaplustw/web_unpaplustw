@@ -830,15 +830,23 @@ function renderTodayCard() {
       + (us.length ? us.map(unitBlock).join('') : `<div class="tp-none">今天沒有排新課${dueToday.length || voiceOn ? '' : '，可以補看前面的單元 👇'}</div>`)
       + voiceItem;
   const later = prep ? byDay(ds => ds !== PREP_DUE) : next;
+  // 📘 操作指南（2026-12-21 Randoph）：課程頁籤最下面，點開哪支才載入哪支
+  const guide = typeof OPS_GUIDE === 'undefined' ? '' : `<div class="today-plan tp-card2"><div class="tp-all-t">📘 操作指南・忘記怎麼用就點開看</div>`
+    + OPS_GUIDE.map(g => `<details class="tp-u tp-g" data-v="${g.v}" data-h="${g.h}"><summary><span>▶ ${esc(g.n)}</span></summary></details>`).join('') + `</div>`;
   el.innerHTML = review
     ? `<div class="today-plan"><div class="tp-title">📖 課程複習・17 單元</div>`
-      + `<div class="tp-none">點單元看影片和作業題目，想複習哪一課就點哪一課 👇</div>${UNITS.map(u => row(u)).join('')}</div>`
+      + `<div class="tp-none">點單元看影片和作業題目，想複習哪一課就點哪一課 👇</div>${UNITS.map(u => row(u)).join('')}</div>` + guide
     : `<div class="today-plan"><div class="tp-title">📮 今日作業任務・${+m}/${+dd}（${wd}）${prep || d === PREP_DUE ? '課前準備' : ''}</div>${taskBody}</div>`
       + (later ? `<div class="today-plan tp-card2"><div class="tp-all-t">🗓 明天以後・搶先看</div>${later}</div>` : '')
-      + (past ? `<div class="today-plan tp-card2"><div class="tp-all-t">📚 已經上過的課程</div>${past}</div>` : '');
+      + (past ? `<div class="today-plan tp-card2"><div class="tp-all-t">📚 已經上過的課程</div>${past}</div>` : '')
+      + guide;
   markDone();
   // 點開才放進影片和作業（第一次打開時）
   el.querySelectorAll('.tp-u').forEach(det => det.addEventListener('toggle', () => {
+    if (det.open && det.dataset.v && !det.querySelector('.tp-video')) {
+      det.insertAdjacentHTML('beforeend', `<div class="tp-block"><div class="tp-video"><iframe src="${vimeoSrc(det.dataset.v, det.dataset.h)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="操作指南"></iframe></div></div>`);
+      return;
+    }
     if (det.open && !det.querySelector('.tp-block')) {
       const u = UNITS.find(x => x.no === +det.dataset.no);
       if (u) det.insertAdjacentHTML('beforeend', unitBlock(u));
