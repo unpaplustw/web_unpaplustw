@@ -140,6 +140,7 @@
   .nm-add button{flex-shrink:0;border:none;border-radius:10px;background:var(--gold-lt);color:var(--gold);font-weight:800;font-size:14px;padding:0 12px;font-family:inherit}
   .act-names small{display:block;margin-top:5px;font-size:11.5px;color:var(--muted)}
   #bookArea{padding:0 16px;max-width:500px;margin:18px auto 28px}
+  #pgHelp{max-width:500px;margin:0 auto}#pgHelp .planCard{margin:14px 16px 0}   /* 🧰 支援頁：卡片跟操作指南同寬（2026-12-22） */
   .book{background:var(--card);border:2px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:0 14px}
   .book>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;padding:14px 2px;font-size:17px;font-weight:800;color:var(--text);cursor:pointer}
   .book>summary::-webkit-details-marker{display:none}
@@ -389,6 +390,7 @@
   .planCard .pc-t{font-size:17px;font-weight:700;color:var(--gold)}  .planCard .pc-s{font-size:13px;color:#8c8577;margin-top:2px}
   .planCard .pc-b{display:flex;gap:10px;margin-top:10px}
   .planCard .pc-b button{flex:1;font-size:17px;font-weight:700;padding:12px 0;border-radius:12px;border:1.5px solid var(--gold);background:var(--gold-lt);color:#7a6200}
+  .bgPair{display:flex;gap:10px;margin-top:10px;align-items:flex-start}.bgPair figure{margin:0;flex:1;text-align:center}.bgPair figure:first-child{flex:0 0 34%}.bgPair img{width:100%;border-radius:10px;border:1px solid var(--border);display:block}.bgPair figcaption{font-size:14px;color:var(--muted);margin-top:4px}
   .tp-plan{display:block;width:100%;margin-top:10px;font-size:17px;font-weight:700;padding:12px 0;border-radius:12px;border:1.5px solid var(--gold);background:var(--gold-lt);color:#7a6200}  /* 2026-12-22 Randoph：課程加看「計劃表怎麼用」下面直接打開週計劃表（同作戰會議頁的放大視窗） */
   .planCard .pc-ex.pc-vid,.planCard .pc-b button.pc-vid{background:#c45c5c;border:0;color:#fff}
   #planVid{width:min(100%,720px);aspect-ratio:16/9;max-height:72vh;border-radius:12px;overflow:hidden;background:#000;display:none}  #planVid iframe{width:100%;height:100%;border:0;display:block}
@@ -629,7 +631,9 @@
   </div>
 </div>
 </div><!-- /pgReport -->
-<div id="pgBook"><div class="planCard"><div class="pc-t">🗓️ 月計劃表（印出來用）</div><div class="pc-s">每週排行程、記行動分數，作戰會議時帶著</div><div class="pc-b"><button type="button" onclick="openPlan('plan-week.png')">🗓️ 每週版</button><button type="button" class="pc-vid" onclick="openPlanVideo()">▶ 教學影片</button></div></div><div id="bookArea" style="display:none"></div></div>
+<div id="pgBook"><div id="bookArea" style="display:none"></div></div>
+<!-- 🧰 支援（2026-12-22 Randoph）：不用等教練貼，學員自己拿——計劃表、Zoom 背景、操作指南。每樣只放這裡 -->
+<div id="pgHelp" style="display:none"><div class="planCard"><div class="pc-t">🗓️ 月計劃表（印出來用）</div><div class="pc-s">每週排行程、記行動分數，作戰會議時帶著</div><div class="pc-b"><button type="button" onclick="openPlan('plan-week.png')">🗓️ 每週版</button><button type="button" class="pc-vid" onclick="openPlanVideo()">▶ 教學影片</button></div></div><div class="planCard"><div class="pc-t">🖼️ Zoom 背景（學員用）</div><div class="pc-s">長按圖片 →「儲存影像」，換背景時從相簿選它</div><div class="bgPair"><figure><img src="assets/student-bg-mobile.jpg" alt="學員版 手機 Zoom 背景" loading="lazy"><figcaption>📱 手機</figcaption></figure><figure><img src="assets/student-bg-desktop.jpg" alt="學員版 電腦 Zoom 背景" loading="lazy"><figcaption>💻 電腦／平板</figcaption></figure></div></div><div id="helpGuide"></div></div>
 <div class="plan-ov" id="planView" style="display:none" onclick="closePlan()"><img id="planImg" alt="月計劃表" onclick="event.stopPropagation()"><div id="planVid" onclick="event.stopPropagation()"></div><div class="pv-tip" id="planTip">長按圖片 → 存到相簿，再拿去印<br>印的時候選「A4 橫式」或「符合頁面」</div><button type="button" onclick="closePlan()">關閉</button></div>
 </div><!-- /actionPane -->
 
@@ -767,8 +771,9 @@ function setupPageTabs() {
   const tabs = [];
   // 學習組課程放第一（主任務）；行動三組放最後（複習用）——2026-11-08 Randoph
   if (takesClass(myTrack)) tabs.push(['course', '📖 課程']);
-  tabs.push(['report', '📝 行動回報'], ['book', '🗺️ 作戰會議']);
+  tabs.push(['report', '📝 回報'], ['book', '🗺️ 作戰']);   // 2026-12-22 Randoph：頁籤名稱都改兩個字，加「支援」
   if (!takesClass(myTrack)) tabs.push(['course', '📖 課程']);
+  tabs.push(['help', '🧰 支援']);
   const bar = document.getElementById('pageTabs');
   if (!bar) return;
   bar.innerHTML = tabs.map(([k, t]) => `<button type="button" class="ptab" data-k="${k}" onclick="setPageTab('${k}')">${t}<span class="ptab-n" id="ptn-${k}"></span></button>`).join('');
@@ -778,9 +783,10 @@ function setupPageTabs() {
 }
 function setPageTab(k, quiet) {
   pageTab = k;
-  [['pgCourse', 'course'], ['pgReport', 'report'], ['pgBook', 'book']].forEach(([id, t]) => {
+  [['pgCourse', 'course'], ['pgReport', 'report'], ['pgBook', 'book'], ['pgHelp', 'help']].forEach(([id, t]) => {
     const el = document.getElementById(id); if (el) el.style.display = (k === t) ? '' : 'none'; });
   document.querySelectorAll('#pageTabs .ptab').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+  if (k === 'help') renderHelp();
   if (k === 'book') renderBook();
   if (!quiet) window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -838,16 +844,12 @@ function renderTodayCard() {
       + (us.length ? us.map(unitBlock).join('') : notesToday.length ? `<div class="tp-rest" style="color:var(--text)">${notesToday.map(esc).join('<br>')}</div>` : `<div class="tp-none">今天沒有排新課${dueToday.length || voiceOn ? '' : '，可以補看前面的單元 👇'}</div>`)
       + voiceItem;
   const later = prep ? byDay(ds => ds !== PREP_DUE, '', true) : next;
-  // 📘 操作指南（2026-12-21 Randoph）：課程頁籤最下面，點開哪支才載入哪支
-  const guide = typeof OPS_GUIDE === 'undefined' ? '' : `<div class="today-plan tp-card2"><div class="tp-all-t">📘 操作指南・忘記怎麼用就點開看</div>`
-    + OPS_GUIDE.map(g => `<details class="tp-u tp-g" data-v="${g.v}" data-h="${g.h}"><summary><span>▶ ${esc(g.n)}</span></summary></details>`).join('') + `</div>`;
   el.innerHTML = review
     ? `<div class="today-plan"><div class="tp-title">📖 課程複習・17 單元</div>`
-      + `<div class="tp-none">點單元看影片和作業題目，想複習哪一課就點哪一課 👇</div>${UNITS.map(u => row(u)).join('')}</div>` + guide
+      + `<div class="tp-none">點單元看影片和作業題目，想複習哪一課就點哪一課 👇</div>${UNITS.map(u => row(u)).join('')}</div>`
     : `<div class="today-plan"><div class="tp-title">📮 今日作業任務・${+m}/${+dd}（${wd}）${prep || d === PREP_DUE ? '課前準備' : ''}</div>${taskBody}</div>`
       + (later ? `<div class="today-plan tp-card2"><div class="tp-all-t">🗓 明天以後・搶先看</div>${later}</div>` : '')
-      + (past ? `<div class="today-plan tp-card2"><div class="tp-all-t">📚 已經上過的課程</div>${past}</div>` : '')
-      + guide;
+      + (past ? `<div class="today-plan tp-card2"><div class="tp-all-t">📚 已經上過的課程</div>${past}</div>` : '');
   markDone();
   // 點開才放進影片和作業（第一次打開時）
   el.querySelectorAll('.tp-u').forEach(det => det.addEventListener('toggle', () => {
@@ -859,6 +861,19 @@ function renderTodayCard() {
       const u = UNITS.find(x => x.no === +det.dataset.no);
       if (u) det.insertAdjacentHTML('beforeend', unitBlock(u));
     }
+  }));
+}
+
+// 🧰 支援頁的📘 操作指南（2026-12-22 從課程頁最下面搬來）：點開哪支才載入哪支
+function renderHelp() {
+  const box = document.getElementById('helpGuide');
+  if (!box || box.dataset.done || typeof OPS_GUIDE === 'undefined') return;
+  box.dataset.done = '1';
+  box.innerHTML = typeof OPS_GUIDE === 'undefined' ? '' : `<div class="today-plan tp-card2"><div class="tp-all-t">📘 操作指南・忘記怎麼用就點開看</div>`
+    + OPS_GUIDE.map(g => `<details class="tp-u tp-g" data-v="${g.v}" data-h="${g.h}"><summary><span>▶ ${esc(g.n)}</span></summary></details>`).join('') + `</div>`;
+  box.querySelectorAll('.tp-g').forEach(det => det.addEventListener('toggle', () => {
+    if (det.open && !det.querySelector('.tp-video'))
+      det.insertAdjacentHTML('beforeend', `<div class="tp-block"><div class="tp-video"><iframe src="${vimeoSrc(det.dataset.v, det.dataset.h)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen title="操作指南"></iframe></div></div>`);
   }));
 }
 
