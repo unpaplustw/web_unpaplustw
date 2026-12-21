@@ -7,7 +7,7 @@
 //   academy  → 環球致富學院的 9 支函式（白名單），身分欄一律換成驗證過的 userId，前端傳的不算
 //              （2026-11-10 起學院不單獨上鎖：VIP1 以上直接進，沒有申請、審核、特批、停權）
 //   admin    → 會員中心後台的 9 支函式（白名單，同上）；能不能做由 DB 授權表 admin_grants 判斷
-//   register → 首頁註冊表的 4 支函式（白名單，同上）；頭像由這裡用 LINE 驗過的帶入，前端傳的不算
+//   register → 首頁註冊表的 3 支函式（白名單，同上）；頭像由這裡用 LINE 驗過的帶入，前端傳的不算（2026-12-22 舊 register_member 退場）
 //   sutra    → 藏經閣的 1 支函式（白名單，同上）；內容放 DB 的 sutra_items，網頁原始碼裡沒有
 //   zone     → 會員專區（/members/，2026-11-21）的函式（白名單，同上）：計劃表行動分數、本月目標、名單本、我的組織；
 //              誰能看／改由 DB 判斷（本人、族譜上線看、代填授權改），這裡只負責「你是誰」
@@ -56,8 +56,6 @@ const ADMIN: Record<string, Spec> = {
 const REGISTER: Record<string, Spec> = {
   reg_options:     { id: 'p_line_user_id', args: [] },                 // CFC 各組＋各組領袖下拉（2026-12-13 起）
   reg_sponsor:     { id: 'p_line_user_id', args: ['p_code'] },         // 推薦人編號 → 族譜姓名
-  register_member: { id: 'p_line_user_id', pic: 'p_picture_url',
-                     args: ['p_code', 'p_name', 'p_birthday', 'p_gender', 'p_peak', 'p_sponsor_code', 'p_sponsor_name', 'p_coop', 'p_oa'] },
   // 2026-12-13 新註冊表：選 CFC＋最近的高峰或成就（p_peak）＋推薦人姓名，不問推薦人編號；後台交叉比對接族譜
   register_member2: { id: 'p_line_user_id', pic: 'p_picture_url',
                      args: ['p_code', 'p_name', 'p_birthday', 'p_gender', 'p_cfc', 'p_peak', 'p_sponsor_name', 'p_coop', 'p_oa'] },
