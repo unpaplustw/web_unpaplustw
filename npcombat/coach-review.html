@@ -2356,7 +2356,7 @@ async function renderActGuide() {
         + `🎙️ 錄 3 分鐘，照這 7 題講 👇\n\n`
         + `① 今天＿月＿日\n　 我是＿組＿＿＿。\n\n`
         + `② 我＿＿＿\n　 是所有的起源。\n\n`
-        + `③ 我這期的目標是完成\n　 ${GOAL_TXT[myTrack] || GOAL_TXT.learn}。\n\n`
+        + `③ 我這期的目標是完成＿＿＿。\n　 （喊自己的目標；還沒訂就說：${GOAL_TXT[myTrack] || GOAL_TXT.learn}）\n\n`
         + `④ 我今天＿＿＿\n　 重點簡述行動內容：\n　 與＿＿見面\n　 成功邀請＿人、締結＿人\n　 成功邀約＿人、拓展社交＿人\n\n`
         + `⑤ 我明天已邀約與＿＿＿見面。\n\n`
         + `⑥ 我明天目標：\n　 成功邀請＿人、締結＿人\n　 成功邀約＿人、拓展社交＿人\n\n`
@@ -2543,7 +2543,7 @@ function renderRollcall() {
                        : '👉 一次回覆完整，方便教練確認';
 
   const blocks = units.map((u, i) => {
-    const head = units.length > 1 ? `${'①②③'[i] || (i+1)}【${u.n}】`
+    const head = units.length > 1 ? `${'①②③④⑤⑥'[i] || (i+1)}【${u.n}】`
                                   : `【${u.n}】`;
     const qs = u.hw.map((x, k) => {
       const tag = (x.match(/【(.+?)】/) || [])[1];
