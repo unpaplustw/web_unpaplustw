@@ -10,8 +10,8 @@
 <script src="units.js?v=20261218b"></script>
 <script src="consts.js"></script>
 <script src="score.js?v=20261112"></script>
-<script src="commit.js?v=20261115"></script>
-<script src="coachcard.js?v=20261217"></script>
+<script src="commit.js?v=20261222"></script>
+<script src="coachcard.js?v=20261222"></script>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&display=swap');
   :root {
@@ -1214,7 +1214,7 @@ async function paintToday(el) {
   if (markNoSub.length) items.push(item('r', markNoSub.length, '位教練', '標了，但沒按送出', '教他按送出（天數是開班到現在累積的）', more(markNoSub, cchip, 14)));
   if (x3.length)    items.push(item('r', x3.length, '位學員', '學員累積 3 個 ✕', '到了退班線，要不要退由你們決定', more(x3, s => chip(whoS(s.id, nm(s)), `✕ ${cm[s.id].x}`), 12)));
   if (pend.length)  items.push(item('y', pend.length, '位教練', `昨天（${md(yest)}）的回報還沒送出`, '今天中午 12:00 前都來得及，過了就算沒送出', more(pend, c => chip(whoC(c.id, nm(c)), c.group_name || ''), 14)));
-  if (warnC.length) items.push(item('y', warnC.length, '位教練', '有格子還沒確認', '沒送出，或標了已交但沒逐題檢核；學員那邊會看到驚嘆號，補上就恢復星星', more(warnC, c => chip(whoC(c.id, nm(c)), `${warnBy[c.id]} 格`), 12)));
+  if (warnC.length) items.push(item('y', warnC.length, '位教練', '有格子還沒確認', '過了隔天 12:00 還沒送出、也沒標學員；學員那邊會看到驚嘆號，標「已交」就恢復星星', more(warnC, c => chip(whoC(c.id, nm(c)), `${warnBy[c.id]} 格`), 12)));
   if (missY.length) items.push(item('b', missY.length, '位學員', `昨天（${md(yest)}）沒填行動回報`, '請教練關心：是不會用，還是沒有行動（天數是連續沒填的）', more(missY, x => chip(whoS(x.s.id, nm(x.s)), [x.tag, coachName[x.s.coach_id]].filter(Boolean).join('・')), 10)));
   if (pv)           items.push(item('b', pv, '筆', '報件還沒審', '由負責上線在教練頁「🌱 組織」確認', ''));
   const busy = new Set([...noSub.map(x => x.c.id), ...pend.map(c => c.id), ...warnC.map(c => c.id)]), okC = ac.filter(c => !busy.has(c.id)).length;

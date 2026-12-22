@@ -104,7 +104,6 @@ function ccMsg(ctx, env, g) {
   const due = g.days.filter(d => d.k !== 'na'), miss = due.filter(d => d.k === 'none'), ok = due.filter(d => d.k === 'full').length;
   const markedNoSub = miss.filter(d => marked.has(d.ds)).length, lastMark = [...marked].sort().pop() || null;
   const sinceMark = lastMark ? due.filter(d => d.ds > lastMark).length : due.length;   // 最後一次標記之後，又過了幾個「該標的日子」
-  const warn = g.mine.reduce((a, s) => a + ((cm[s.id] || {}).warn || 0), 0);
   const HOW = '標完組員後，滑到「👥 組員」頁最下面，按金色的「送出＋日期」那顆，系統才會算你完成。';
   const praise = !miss.length && ok === due.length ? '這期每天都準時送出，謝謝你！'
     : markedNoSub >= 2 ? `這期你有 ${marked.size} 天都進去幫組員標記，辛苦了！`
@@ -114,7 +113,6 @@ function ccMsg(ctx, env, g) {
   else if (miss.length) todo.push(`有 ${miss.length} 天沒有送出。${HOW}`);
   if (sinceMark >= 2) todo.push(`最近 ${sinceMark} 天還沒看到組員的標記，是不是比較忙？有空時幫忙補標一下。`);
   if (!todo.length && g.reply < 60) todo.push(`組員交了之後，記得回一句，現在回覆大約 ${g.reply}%，你的一句話對組員很重要。`);
-  if (!todo.length && learn && warn) todo.push(`有 ${warn} 格標了已交、還沒逐題檢核，有空時幫忙點一下。`);
   const x3 = [], never = [], xs = [], gap = [];
   g.mine.forEach(s => { const x = (cm[s.id] || {}).x || 0, a = ccActGap(env, s), n = ccNm(s);
     if (x >= 3) x3.push(n); else if (a && a.never) never.push(n); else if (x) xs.push(n); else if (a && a.n >= 3) gap.push(`${n}（${a.n} 天）`); });

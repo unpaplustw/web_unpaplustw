@@ -6,7 +6,7 @@
 //
 //   ⭐ 正常
 //   ✕ 教練已送出、那天沒交（算學員自己的；三點只算 ✕）
-//   ❗ 教練造成的：過了隔天 12:00 還沒送出，或標了已交但沒逐題檢核 → 教練補上就恢復，不算點
+//   ❗ 教練造成的：過了隔天 12:00 還沒送出、也沒標這位學員 → 教練補上就恢復，不算點（標已交就算確認，逐題勾是選用）
 //
 //   一格一天，規則與教練頁一覽表 dayState()、後台一覽表 cellOf() 同一套：
 //   逐題紀錄 > 教練標記 > 教練已送出沒標＝沒交 > 逾期沒送出＝教練未回報。
@@ -24,7 +24,7 @@ function commitCell(units, hwOf, eng, submitted, over) {
       const done = recs.reduce((a, r) => a + (r.done || 0), 0);
       return done > 0 ? 'ok' : 'x';                  // 交了一部分不算缺交
     }
-    if (hw === true)  return over ? 'warn' : 'na';   // 標已交、還沒逐題檢核
+    if (hw === true)  return 'ok';                   // 標已交＝教練確認了（2026-12-22 Randoph；原本還要逐題檢核，跟學習進度的算法打架）
     if (hw === false) return 'x';
     if (recs.some(r => (r.done || 0) > 0)) return 'ok';
     return submitted ? 'x' : over ? 'warn' : 'na';
@@ -104,6 +104,6 @@ function commitList(rows, warnLabel) {
   if (!rows.length) return '';
   return `<div style="margin:0 0 12px;padding:12px 14px;border-radius:14px;background:#fff;border:1px solid #e5e7eb">`
     + `<div style="font-size:14px;font-weight:700;margin-bottom:4px;color:#374151">⭐ 自己的承諾　<small style="font-weight:400;color:#6b7280">學員自己的頁面也看得到這三格</small></div>`
-    + `<div style="font-size:12px;color:#6b7280;margin-bottom:8px;line-height:1.5">✕ 你已送出、那天沒交（3 個＝滿 3 點退班）　❗ 等你回報或逐題檢核，補上就恢復 ⭐</div>`
+    + `<div style="font-size:12px;color:#6b7280;margin-bottom:8px;line-height:1.5">✕ 你已送出、那天沒交（3 個＝滿 3 點退班）　❗ 等你回報，標「已交」就恢復 ⭐</div>`
     + rows.map(r => `<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid #f3f4f6"><b style="flex:0 0 5em;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${r.name}</b>${commitRow(r.c, warnLabel)}</div>`).join('') + `</div>`;
 }
