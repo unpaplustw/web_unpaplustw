@@ -11,7 +11,8 @@
 // 卡片文案：hook＝第一句勾子（粗體），line＝說明，cta＝按鈕字（沒寫就是「前往」）。2026-11-06 Randoph 定稿
 export const TILES = [
   { id: 'aplus',   name: 'APLUS城', status: 'full', spot: 'castle',
-    hook: 'A Plus 從 2004 年走到今天的地方。', line: '系統怎麼來、誰在帶路、守什麼規矩、做過哪些事，都在這裡。' },
+    hook: 'A Plus 從 2004 年走到今天的地方。', line: '系統怎麼來、誰在帶路、守什麼規矩、做過哪些事，都在這裡。',
+    cta: '看完整故事', link: '/aplus/' },
   { id: 'academy', name: '環球致富學院', status: 'empty', spot: 'left',
     hook: '這一行沒有底薪，靠的是可以學會的能力。',
     line: '信念、商品、制度、表達、拓展，經營需要的能力一樣一樣學；學了就去做，卡住再回來補。沒有開課日、沒有排行榜，綠佳利會員用 LINE 登入就能看。',

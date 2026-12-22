@@ -43,7 +43,7 @@ function splitLeaders(lines) {
 function splitTimeline(lines) {
   const years = [];
   for (const line of lines) {
-    if (/^\d{4}年$/.test(line)) years.push({ year: line, events: [] });
+    if (/^\d{4}(–\d{4})?年?$/.test(line)) years.push({ year: line, events: [] });
     else years[years.length - 1].events.push(line);
   }
   return years;

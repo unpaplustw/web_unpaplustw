@@ -284,6 +284,12 @@ function homeCard() {
   const intro = TILES.find((t) => t.status === 'full');
   if (intro?.hook) wrap.append(el('p', 'card-hook', intro.hook));
   if (intro?.line) wrap.append(el('p', 'simple-line', intro.line));
+  if (intro?.link) { // 2026-12-22：全文在 /aplus/，卡片只留摘要
+    const row = el('div', 'card-buttons');
+    const more = el('a', 'button', intro.cta);
+    more.href = intro.link; more.target = '_blank'; more.rel = 'noopener';
+    row.append(more); wrap.append(row);
+  }
   const tabs = [
     ['起源', originPanel(aplus)],
     ['領袖', leadersPanel(aplus)],
