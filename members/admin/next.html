@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8"><meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>會員中心後台 — A Plus</title>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<!--
+  會員中心後台（2026-11-08，致富學院對話定）
+  - 給「中央、OA 管理員、以後的幹部」用；一般會員的會員卡／註冊在 A Plus 系統首頁
+  - 每個按鈕都經會員閘道 member-gate（action: 'admin'），伺服器驗 LINE 身分
+  - 能不能做由資料庫授權表 admin_grants 判斷（admin_can），這頁只負責顯示；網頁說了不算
+  - 2026-12-23 改版：八個分頁收成待審／找會員／活動；位階認定先收起（舊版程式在 git 歷史，DB 函式還在）
+  - 預覽：/members/admin/#preview（假資料，免 LINE 登入，不寫任何東西）
+-->
+<style>
+:root{
+  --bg:#0f172a;--bg2:#1e293b;--border:rgba(255,255,255,.08);--border-hl:rgba(255,255,255,.16);
+  --primary:#8a2be2;--accent:#00d2ff;--text:#fff;--muted:#94a3b8;
+  --green:#34d399;--green-bg:rgba(52,211,153,.12);--red:#f87171;--red-bg:rgba(248,113,113,.12);
+  --yellow:#fbbf24;--yellow-bg:rgba(251,191,36,.12);--glass:rgba(255,255,255,.05);--glass-bd:rgba(255,255,255,.1);
+}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Noto Sans TC',sans-serif}
+body{background:var(--bg);color:var(--text);min-height:100vh}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(at 0% 0%,rgba(138,43,226,.15) 0,transparent 50%),radial-gradient(at 100% 100%,rgba(0,210,255,.12) 0,transparent 50%);pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:18px 16px 80px}
+.hd{text-align:center;padding:14px 0 12px}
+.hd-title{font-size:22px;font-weight:800}
+.hd-sub{font-size:14px;color:var(--muted);margin-top:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
+.chip{font-size:12px;padding:3px 10px;border-radius:12px;font-weight:700;background:rgba(0,210,255,.12);color:var(--accent);border:1px solid rgba(0,210,255,.25)}
+.chip.central{background:rgba(138,43,226,.2);color:#c084fc;border-color:rgba(138,43,226,.35)}
+.center{display:none;flex-direction:column;align-items:center;justify-content:center;min-height:70vh;text-align:center;gap:10px;padding:30px}
+.center.active{display:flex}
+.center .ic{font-size:52px}
+.center p{color:var(--muted);line-height:1.8;max-width:320px;font-size:15px}
+.spinner{width:34px;height:34px;border:3px solid rgba(255,255,255,.15);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#main{display:none}#main.active{display:block}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px}
+.tab{flex-shrink:0;padding:9px 14px;border-radius:12px;border:1px solid var(--glass-bd);background:var(--glass);color:var(--muted);font-size:15px;font-weight:700;cursor:pointer}
+.tab.on{background:linear-gradient(135deg,rgba(138,43,226,.35),rgba(0,210,255,.25));color:#fff;border-color:var(--border-hl)}
+.tab .n{font-size:12px;opacity:.8;margin-left:4px}
+.search{width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--glass-bd);background:var(--glass);color:#fff;font-size:16px;margin-bottom:12px}
+.card{background:var(--glass);border:1px solid var(--glass-bd);border-radius:14px;padding:14px;margin-bottom:10px}
+.empty{color:var(--muted);text-align:center;padding:30px 0;font-size:15px}
+.m-row{display:flex;gap:12px;align-items:center}
+.av{width:42px;height:42px;border-radius:50%;background:var(--bg2);flex-shrink:0;object-fit:cover;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--muted)}
+.m-main{flex:1;min-width:0}
+.m-name{font-size:16px;font-weight:800;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.m-meta{font-size:13px;color:var(--muted);margin-top:3px;line-height:1.5}
+.lv{font-size:11px;padding:2px 8px;border-radius:8px;font-weight:800}
+.lv0{background:rgba(148,163,184,.15);color:var(--muted)}
+.lv1{background:var(--green-bg);color:var(--green)}
+.lv2{background:var(--yellow-bg);color:var(--yellow)}
+.lvx{background:rgba(138,43,226,.2);color:#c084fc}
+.lvc{background:rgba(251,191,36,.16);color:#fbbf24}
+.acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center}
+.btn{padding:9px 16px;border-radius:10px;border:1px solid transparent;font-size:14px;font-weight:800;cursor:pointer;color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.ok{background:linear-gradient(135deg,#059669,#10b981)}
+.no{background:var(--red-bg);color:var(--red);border-color:rgba(248,113,113,.3)}
+.sec{background:var(--glass);border-color:var(--glass-bd)}
+select{padding:8px 10px;border-radius:10px;border:1px solid var(--glass-bd);background:var(--bg2);color:#fff;font-size:14px}
+.g-person{font-size:16px;font-weight:800;margin-bottom:8px}
+.g-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--border);font-size:14px}
+.g-row:first-of-type{border-top:none}
+.form{display:grid;gap:10px}
+.form label{font-size:13px;color:var(--muted);font-weight:700;display:block;margin-bottom:4px}
+.form select{width:100%}
+.form input{width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid var(--border);border-radius:10px;font-size:15px}
+.ev-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ev-row{flex-direction:column;align-items:stretch}
+.ev-acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.ev-b{background:#f5ecd5;color:#2d2a24}
+.ev-off{opacity:.5}
+.g-row span:first-child{min-width:0}
+.hint{font-size:13px;color:var(--muted);line-height:1.6}
+.note{background:var(--yellow-bg);border:1px solid rgba(251,191,36,.25);color:#fde68a;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.6;margin-bottom:12px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111827;border:1px solid var(--border-hl);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;z-index:9;pointer-events:none}
+.toast.on{opacity:1}
+.hn-grp{font-size:13px;color:var(--muted);font-weight:800;margin:12px 0 4px}
+.hn-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--border);font-size:15px}
+.hn-bc{font-size:12px;font-weight:800;padding:2px 7px;border-radius:7px;background:rgba(255,255,255,.12)}
+.hn-bc.me{background:rgba(251,191,36,.2);color:#fbbf24}
+.hn-ym{color:var(--muted);font-size:13px;margin-left:auto}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg .tab{padding:8px 14px}
+.tabs.main{overflow:visible}.tabs.main .tab{flex:1;text-align:center;font-size:17px;padding:12px 6px}
+.fold{margin-top:10px}.fold summary{cursor:pointer;color:var(--muted);font-size:14px;font-weight:700;list-style:none;padding:4px 0}.fold summary::-webkit-details-marker{display:none}.fold summary::before{content:'＋ '}.fold[open] summary::before{content:'－ '}
+.big{font-size:17px;padding:12px 22px}
+.p-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;color:#fff;cursor:pointer;font:inherit}
+.p-row .go{margin-left:auto;color:var(--muted);font-size:20px}
+.sect{font-size:15px;font-weight:800;margin-bottom:8px}
+.back{background:none;border:0;color:var(--accent);font-size:16px;font-weight:700;padding:6px 0 12px;cursor:pointer}
+.kv{display:flex;gap:10px;font-size:15px;padding:6px 0;border-top:1px solid var(--border)}.kv:first-of-type{border-top:0}.kv span:first-child{color:var(--muted);flex:0 0 84px}
+input[type=date]{background:var(--bg2);color:#fff;border:1px solid var(--glass-bd);border-radius:10px;padding:10px;font-size:17px;color-scheme:dark}
+.evm{font-size:15px;font-weight:800;color:var(--muted);margin:18px 0 4px}
+.ev{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--border)}
+.ev .d{flex:0 0 84px;white-space:nowrap;font-size:14px;font-weight:800;line-height:1.35}.ev .d small{display:block;font-size:13px;color:var(--muted);font-weight:600}
+.ev .t{flex:1;min-width:0;font-size:16px;line-height:1.4}.ev .t small{display:block;color:var(--muted);font-size:13px}
+.ev.off .t,.ev.off .d{opacity:.55}
+.st{flex:none;border-radius:999px;border:1px solid var(--glass-bd);background:var(--glass);color:var(--muted);font-size:14px;font-weight:800;padding:8px 12px;cursor:pointer}
+.st.on{background:var(--green-bg);color:var(--green);border-color:rgba(52,211,153,.35)}
+</style>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+</head>
+<body>
+<div class="wrap">
+  <div id="s-loading" class="center active"><div class="spinner"></div><p>載入中…</p></div>
+  <div id="s-msg" class="center"><div class="ic" id="msg-ic">🔒</div><h2 id="msg-h">沒有後台權限</h2><p id="msg-p"></p></div>
+
+  <div id="main">
+    <div class="hd">
+      <div class="hd-title">🛡️ 會員中心後台</div>
+      <div class="hd-sub" id="me-name"></div>
+      <div class="chips" id="me-chips"></div>
+    </div>
+    <div class="tabs main" id="tabs"></div>
+    <div id="pane"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const LIFF_ID = '2009692859-K26oPBlC';   // 「會員中心後台」LIFF（Endpoint＝/members/admin/，2026-11-08 建）
+const GATE = 'https://nsgqsopqlkhayuefdout.supabase.co/functions/v1/member-gate';
+
+const ACTION_NAME = {view:'調閱名單', confirm:'第一段確認', approve:'最終通過', set_level:'調整等級', manage_peaks:'維護族譜與高峰表', grant:'授權別人', proxy:'代填（作戰會議幫夥伴填）'};   // proxy 2026-11-22：會員專區幫組織裡的夥伴填月計劃表／名單本，只有中央能給
+const CORES = {'1':'顏妘臻','2':'顏麗玉、游天貴','5':'林甘霖、楊牧潔','6':'蔡依儒、尤竣億','7':'林姍嬅、凌翊迅','8':'楊敬豪、林珊合'};   // 1 號＝顏妘臻（2026-12-14 Randoph 定為核心）
+const LV_NAME = {0:'訪客（尚未入會）', 1:'VIP 綠佳利會員（其他團隊）', 2:'VVIP 自己團隊（A Plus）'}; // 2026-11-17 改名：數字照舊，VIP1→VIP、VIP2→VVIP
+const TABS = [   // 2026-12-23 八個分頁收成三個（Randoph：「有些根本沒有用到啊」）
+  {k:'pending', nm:'待審'},
+  {k:'people',  nm:'找會員'},
+  {k:'events',  nm:'活動', needCentral:true},
+];
+
+let me = null, cur = 'pending', rows = [], q = '';
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = iso => { if(!iso) return '-'; const d = new Date(iso); return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`; };
+function toast(t){ const el = document.getElementById('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(()=>el.classList.remove('on'), 2200); }
+function show(id){ ['s-loading','s-msg','main'].forEach(x => document.getElementById(x).classList.toggle('active', x === id)); }
+function msg(ic, h, p){ document.getElementById('msg-ic').textContent = ic; document.getElementById('msg-h').textContent = h; document.getElementById('msg-p').innerHTML = p; show('s-msg'); }
+
+async function gate(fn, args){
+  try{
+    const r = await fetch(GATE, {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({access_token: liff.getAccessToken(), action:'admin', fn, args: args || {}})});
+    const d = await r.json();
+    return d.ok ? d.data : {ok:false, error: d.error || 'gate'};
+  }catch(e){ return {ok:false, error:'network'}; }
+}
+const canGrant = () => me && (me.is_central || me.grants.some(g => g.action === 'grant'));
+const canPeaks = () => me && (me.is_central || me.grants.some(g => g.action === 'manage_peaks'));
+
+// ========== 啟動 ==========
+async function init(){
+  if(!LIFF_ID){ msg('⏳', '後台還沒接上 LINE', '「會員中心後台」的 LIFF 尚未建立。'); return; }
+  try{
+    await liff.init({liffId: LIFF_ID});
+    if(!liff.isLoggedIn()){ liff.login(); return; }
+  }catch(e){ msg('⚠️', '開啟失敗', '請從 LINE 開啟這個頁面。'); return; }
+  const d = await gate('admin_whoami');
+  if(!d.ok){
+    if(d.error === 'no_grant') msg('🔒', '沒有後台權限', `${esc(d.name || '')}，你目前沒有被授權。<br>需要的話請聯繫中央。`);
+    else if(d.error === 'no_member') msg('🔒', '找不到你的會員資料', '請先從 A Plus 系統首頁登入註冊。');
+    else msg('⚠️', '連線失敗', '請稍後再試。');
+    return;
+  }
+  me = d; renderShell(); go('pending');
+}
+
+function renderShell(){
+  document.getElementById('me-name').textContent = me.me.name || '';
+  const chips = me.is_central ? ['<span class="chip central">中央：全部權限</span>']
+    : me.grants.map(g => `<span class="chip">${ACTION_NAME[g.action] || g.action}｜${esc(scopeLabel(g))}</span>`);
+  document.getElementById('me-chips').innerHTML = chips.join('');
+  document.getElementById('tabs').innerHTML = TABS.filter(t => (!t.needGrant || canGrant()) && (!t.needPeaks || canPeaks()) && (!t.needCentral || me.is_central))
+    .map(t => `<div class="tab" id="tab-${t.k}" onclick="go('${t.k}')">${t.nm}<span class="n" id="n-${t.k}"></span></div>`).join('');
+  show('main');
+}
+function scopeLabel(g){
+  if(g.action === 'proxy') return '自己的組織以下';
+  if(g.scope_type === 'all') return '全部';
+  if(g.scope_type === 'tenant') return g.scope_name || 'OA';
+  if(g.scope_type === 'core') return (g.scope_id ? g.scope_id + ' 號核心' : '核心') + (CORES[g.scope_id] ? `（${CORES[g.scope_id]}）` : '');
+  return g.scope_type;
+}
+
+async function go(k){
+  cur = k;
+  document.querySelectorAll('#tabs .tab').forEach(t => t.classList.toggle('on', t.id === 'tab-' + k));
+  const pane = document.getElementById('pane');
+  pane.innerHTML = '<div class="empty">載入中…</div>';
+  if(k === 'people') return loadPeople();
+  if(k === 'events') return loadEvents();
+  const d = await gate('admin_list_members', {p_status: k});
+  if(!d.ok){ pane.innerHTML = '<div class="empty">載入失敗</div>'; return; }
+  rows = d.members || [];
+  const n = document.getElementById('n-' + k); if(n) n.textContent = rows.length;
+  renderMembers();
+}
+
+// ========== 名單 ==========
+function renderMembers(){
+  document.getElementById('pane').innerHTML = rows.length ? rows.map(card).join('') + `<details class="fold"><summary>VIP、VVIP 是怎麼判的？</summary>
+    <div class="hint">系統用他填的推薦人和最近的高峰往上找：找得到 A Plus 核心就是 VVIP，途中是合作團隊或找不到就是 VIP。判錯了，通過後到「找會員」改。<br>寫「待確認」的人，請先看一下是不是真的自己團隊，再按通過。</div></details>`
+    : '<div class="empty">🎉 都審完了，沒有人在等</div>';
+}
+function lvTag(l){ return `<span class="lv ${l===0?'lv0':l===1?'lv1':l===2?'lv2':'lvx'}">${l===0?'訪客':l===1?'VIP':l===2?'VVIP':'等級'+l}</span>`; }
+const LV_SHORT = (l) => (l === 2 ? 'VVIP' : 'VIP'); // 2026-11-19：通過後等級由負責高峰領袖決定（DB peak_level_of）
+// 註冊表填的資料（2026-11-12）：負責高峰領袖、推薦人；待審的再多列生日性別，並跟族譜裡同編號的那一筆比對
+// 交叉比對結果（2026-12-13，DB reg_match）：自動接上／待確認／接不到
+function matchLine(x){
+  if(x.status === 'auto') return `<span style="color:var(--green);font-weight:800">✓ 自動接上</span>　推薦人＝${esc(x.sponsor_found)}（${esc(x.sponsor_code)}）`;
+  if(x.status === 'confirm') return `<span style="color:#b26a00;font-weight:800">待確認</span>　推薦人對不到，通過後先掛在 ${esc(x.near_name)}（${esc(x.near_code)}）底下${x.near_found ? '' : '（最近那位找不到，先用 CFC）'}`;
+  return `<span style="color:var(--red);font-weight:800">接不到</span>　CFC 與最近的高峰都不在族譜，通過後族譜只記推薦人姓名`;
+}
+function regLines(m){
+  const out = [];
+  const sp = [m.sponsor_name, m.sponsor_code].filter(Boolean).map(esc).join(' ');
+  if(m.cfc) out.push(`CFC：${esc(m.cfc)} · 最近的高峰或成就：${esc(m.peak_leader || '-')} · 推薦人：${sp || '未填'}`);
+  else if(m.peak_leader || sp) out.push(`負責高峰：${m.peak_leader ? esc(m.peak_leader) : '<span style="color:var(--red)">未填</span>'} · 推薦人：${sp || '未填'}`);
+  const pending = m.level === 0 && m.code && !m.rejected_at;
+  if(pending && (m.birthday || m.gender)) out.push(`生日 ${esc(m.birthday || '-')} · ${m.gender === 'male' ? '男' : m.gender === 'female' ? '女' : '-'}`);
+  const L = m.lin, diff = [];
+  if(pending && L){
+    if(L.name && m.name && L.name !== m.name) diff.push(`姓名 ${esc(L.name)}`);
+    if(L.sponsor_code && m.sponsor_code && L.sponsor_code !== m.sponsor_code) diff.push(`推薦人編號 ${esc(L.sponsor_code)}`);
+    if(L.sponsor_name && m.sponsor_name && L.sponsor_name !== m.sponsor_name) diff.push(`推薦人 ${esc(L.sponsor_name)}`);
+  }
+  if(diff.length) out.push(`<span style="color:var(--red);font-weight:800">與族譜不一致</span>　族譜登記的是：${diff.join('、')}`);
+  if(pending && m.match) out.push(matchLine(m.match));
+  return out.map(t => `<div class="m-meta">${t}</div>`).join('');
+}
+const avatar = (m) => m.picture_url ? `<img class="av" src="${esc(m.picture_url)}" alt="">` : `<div class="av">${esc((m.name||'?').slice(0,1))}</div>`;
+function card(m){
+  const acts = [];
+  if(m.can_approve) acts.push(`<button class="btn ok big" onclick="approve('${m.id}', this)">通過 → ${LV_SHORT(m.approve_level)}</button>`);
+  if(m.can_reject)  acts.push(`<button class="btn no big" onclick="reject('${m.id}', this)">退回</button>`);
+  const bad = m.name && !isZh(m.name);
+  return `<div class="card"><div class="m-row">${avatar(m)}<div class="m-main">
+      <div class="m-name">${esc(m.name || '未填寫')}${m.coop_pending ? ' <span class="lv lvc">共同經營・待確認</span>' : ''}${bad ? ' <span class="lv lvc">不是中文名・請改</span>' : ''}</div>
+      <div class="m-meta">${esc(m.code || '未填編號')} · ${fmt(m.applied_at || m.joined_at)} 送出</div>${regLines(m)}
+    </div></div>${acts.length ? `<div class="acts">${acts.join('')}</div>` : ''}
+    ${acts.length ? `<details class="fold" ${bad ? 'open' : ''}><summary>其他</summary><div class="acts" style="margin-top:6px"><button class="btn ev-b" onclick="renameM('${m.id}', this)">✏️ 改名</button></div></details>` : ''}</div>`;
+}
+async function approve(id, btn){
+  const m = rows.find(x => x.id === id);
+  const where = m?.match ? (m.match.status === 'auto' ? `接在推薦人 ${m.match.sponsor_found} 底下` : m.match.status === 'confirm' ? `先掛在 ${m.match.near_name} 底下（待確認）` : '族譜接不到') : `負責高峰：${m?.peak_leader || '（沒填）'}`;
+  if(!confirm(`確認通過「${m?.name || ''}」？\n${where}\n通過後成為 ${LV_SHORT(m?.approve_level)}${m?.approve_level === 2 ? '（自己團隊）' : '（綠佳利會員）'}，並加 50 點。`)) return;
+  btn.disabled = true;
+  const d = await gate('admin_approve', {p_member_id: id});
+  if(!d.ok){ toast(d.error === 'forbidden' ? '你沒有通過的權限' : '通過失敗'); btn.disabled = false; return; }
+  toast(d.level === 2 ? '已通過，成為 VVIP' : '已通過，成為 VIP'); go(cur);
+}
+// 姓名一律中文（2026-12-08 Randoph：沒有海外服務）：至少一個中文字、不能有英文字母或數字；DB name_is_zh() 同一條規則
+const isZh = (t) => /[\u4e00-\u9fff\u3400-\u4dbf]/.test(t) && !/[A-Za-z0-9Ａ-Ｚａ-ｚ０-９]/.test(t);
+async function renameM(id, btn){
+  const m = rows.find(x => x.id === id);
+  const nm = (prompt(`把「${m?.name || ''}」改成中文姓名：`, isZh(m?.name || '') ? m.name : '') || '').trim();
+  if(!nm) return;
+  if(!isZh(nm)) { toast('請填中文姓名（不能有英文字母或數字）'); return; }
+  btn.disabled = true;
+  const d = await gate('admin_rename', {p_member_id: id, p_name: nm});
+  btn.disabled = false;
+  if(!d.ok){ toast(d.error === 'forbidden' ? '你沒有改名的權限' : d.error === 'name_not_zh' ? '請填中文姓名' : '改名失敗'); return; }
+  toast('已改成「' + d.name + '」'); go(cur);
+}
+async function reject(id, btn){
+  const m = rows.find(x => x.id === id);
+  if(!confirm(`確認退回「${m?.name || ''}」？\n退回後對方可以重新提交。`)) return;
+  btn.disabled = true;
+  const d = await gate('admin_reject', {p_member_id: id});
+  if(!d.ok){ toast(d.error === 'forbidden' ? '你沒有退回的權限' : '退回失敗'); btn.disabled = false; return; }
+  toast('已退回'); go(cur);
+}
+async function setLevel(id, sel){
+  const m = ppl.find(x => x.id === id), to = Number(sel.value);
+  if(!confirm(`把「${m?.name || ''}」改成 ${LV_NAME[to]}？`)){ sel.value = m.level; return; }
+  const d = await gate('admin_set_level', {p_member_id: id, p_level: to});
+  if(!d.ok){ toast('修改失敗'); sel.value = m.level; return; }
+  toast('已修改'); reloadPeople();
+}
+
+// ========== 找會員：一個搜尋框，點開一個人，等級／推薦人／授權都在同一頁 ==========
+let ppl = [], lin = [], grants = [], pq = '', pf = '', who = null, linOpen = false;
+const CODE_RE = /^[0-9]{7}[A-Z]?$/;   // 共同經營帶英文字尾（例 2828004B）
+async function fetchPeople(){
+  const [a, l, g] = await Promise.all([gate('admin_list_members', {p_status:'all'}),
+    canPeaks() ? gate('admin_list_lineage', {p_filter:'all'}) : {ok:true, rows:[]}, canGrant() ? gate('admin_list_grants') : {ok:true, grants:[]}]);
+  if(!a.ok) return false;
+  lin = l.rows || []; grants = g.grants || [];
+  const byCode = Object.fromEntries(lin.map(r => [r.code, r])), seen = new Set();
+  ppl = (a.members || []).map(m => { if(m.code) seen.add(m.code); return {...m, key: m.id, L: byCode[m.code] || null}; });
+  for(const r of lin) if(!seen.has(r.code)) ppl.push({key: 'L' + r.code, name: r.name, code: r.code, level: null, L: r});   // 只在族譜、還沒註冊的人
+  return true;
+}
+async function loadPeople(){ who = null; if(!await fetchPeople()){ document.getElementById('pane').innerHTML = '<div class="empty">載入失敗</div>'; return; } renderPeople(); }
+async function reloadPeople(){ const k = who; await fetchPeople(); who = k; linOpen = false; renderPeople(); }
+const PF = {
+  confirm:['推薦人待確認', m => m.L && m.L.confirm_pending], visitor:['訪客', m => m.level === 0 && !m.code && !m.rejected_at],
+  rejected:['已退回', m => !!m.rejected_at], granted:['有授權的人', m => grants.some(g => g.member_id === m.id)],
+};
+function pState(m){ return m.level === null ? '<span class="lv lv0">還沒註冊</span>' : m.rejected_at ? '<span class="lv lv0">已退回</span>' : m.level === 0 && m.code ? '<span class="lv lvc">待審</span>' : lvTag(m.level); }
+function renderPeople(){
+  const pane = document.getElementById('pane');
+  if(who){ const m = ppl.find(x => x.key === who); if(m){ pane.innerHTML = personPage(m); return; } who = null; }
+  pane.innerHTML = `<input class="search" id="pq" type="search" style="font-size:18px" placeholder="🔍 打姓名或會員編號" value="${esc(pq)}" oninput="pq=this.value;pf='';peopleList()"><div id="plist"></div>`;
+  peopleList();
+}
+function peopleList(){
+  const kw = pq.trim(), box = document.getElementById('plist');
+  const chips = Object.entries(PF).map(([k, [nm, f]]) => { const n = ppl.filter(f).length; return n ? `<button class="tab ${pf === k ? 'on' : ''}" onclick="pf=pf==='${k}'?'':'${k}';pq='';document.getElementById('pq').value='';peopleList()">${nm}<span class="n">${n}</span></button>` : ''; }).join('');
+  const list = kw ? ppl.filter(m => [m.name, m.code].some(x => String(x || '').includes(kw))) : pf ? ppl.filter(PF[pf][1]) : null;
+  box.innerHTML = `<div class="tabs" style="flex-wrap:wrap">${chips}</div>` + (!list ? `<div class="empty">會員 ${ppl.filter(m => m.level >= 1).length} 位<br>打一個字就會出現</div>`
+    : list.length ? list.slice(0, 50).map(m => `<button class="card p-row" onclick="who='${esc(m.key)}';linOpen=false;renderPeople();scrollTo(0,0)">${avatar(m)}<span class="m-main"><span class="m-name">${esc(m.name || '未填寫')} ${pState(m)}</span><span class="m-meta">${esc(m.code || '未填編號')}</span></span><span class="go">›</span></button>`).join('')
+      + (list.length > 50 ? `<div class="hint">還有 ${list.length - 50} 位，多打一個字會更準</div>` : '') : '<div class="empty">找不到這個人</div>');
+}
+function personPage(m){
+  const L = m.L, kv = (a, b) => `<div class="kv"><span>${a}</span><span>${b}</span></div>`;
+  let h = `<button class="back" onclick="who=null;renderPeople()">‹ 回搜尋</button>
+    <div class="card"><div class="m-row">${avatar(m)}<div class="m-main"><div class="m-name" style="font-size:20px">${esc(m.name || '未填寫')} ${pState(m)}${m.is_central ? ' <span class="lv lvx">中央</span>' : ''}</div>
+      <div class="m-meta">${esc(m.code || '未填編號')}</div></div></div></div>`;
+  if(m.level !== null) h += `<div class="card"><div class="sect">等級</div>${m.can_set_level && !m.is_central && m.level >= 1
+      ? `<select style="width:100%;font-size:16px;padding:11px" onchange="setLevel('${m.id}', this)" aria-label="調整等級">${[0,1,2].map(l => `<option value="${l}" ${l===m.level?'selected':''}>${LV_NAME[l]}</option>`).join('')}</select>`
+      : m.level === 0 && m.code && !m.rejected_at ? '<div class="hint">還在等審核，請到「待審」處理。</div>' : `<div>${LV_NAME[m.level] || '等級' + m.level}</div>`}</div>`;
+  if(canPeaks() && m.code) h += `<div class="card"><div class="sect">推薦人</div>${linOpen ? linForm(L || {code: m.code, name: m.name}) :
+      (L ? kv('推薦人', `${L.sponsor_name ? esc(L.sponsor_name) : '<span style="color:var(--red)">缺</span>'} ${esc(L.sponsor_code || '')}`) + kv('屬於', chainText(L)) + (L.confirm_pending ? `<div class="hint" style="color:var(--yellow)">註冊時對不到推薦人，先掛在 ${esc(L.receiver_code || '-')} 底下。補上編號就解除。</div>` : '')
+         : '<div class="hint">族譜還沒有他</div>') + `<div class="acts"><button class="btn sec" onclick="linOpen=true;renderPeople()">修改</button></div>`}</div>`;
+  if(canGrant() && m.level >= 1){
+    const mine = grants.filter(g => g.member_id === m.id);
+    h += `<div class="card"><div class="sect">授權</div>${m.is_central ? '<div class="hint">中央本來就有全部權限。</div>' : (mine.map(x => `<div class="g-row"><span>${ACTION_NAME[x.action] || x.action}｜${esc(scopeLabel(x))}</span>
+        <button class="btn no" onclick="setGrant('${m.id}','${x.action}','${x.scope_type}','${esc(x.scope_id || '')}',false)">收回</button></div>`).join('') || '<div class="hint">沒有特別授權</div>')
+      + `<details class="fold"><summary>給他授權</summary>${grantForm(m)}</details>`}</div>`;
+  }
+  const info = [['生日', m.birthday], ['性別', m.gender === 'male' ? '男' : m.gender === 'female' ? '女' : ''], ['CFC', m.cfc], ['最近的高峰', m.peak_leader], ['團隊', m.tenant], ['加入', m.level === null ? '' : fmt(m.applied_at || m.joined_at)]].filter(x => x[1]);
+  if(info.length) h += `<div class="card"><div class="sect">他填的資料</div>${info.map(([a, b]) => kv(a, esc(b))).join('')}</div>`;
+  return h;
+}
+function grantForm(m){
+  const tenantOpts = (me.tenants || []).map(t => `<option value="tenant:${t.id}">OA：${esc(t.name)}</option>`).join('');
+  return `<div class="form" style="margin-top:8px"><div><label>能做什麼</label><select id="f-act" onchange="actChanged()">${Object.entries(ACTION_NAME).filter(([k]) => (k !== 'grant' && k !== 'proxy') || me.is_central).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
+    <div id="f-scope-box"><label>範圍</label><select id="f-scope"><option value="all:">全部</option>${tenantOpts}</select></div>
+    <div class="hint" id="f-proxy-hint" hidden>代填的範圍固定是他自己的組織以下，每一筆都會記下是他填的。</div>
+    <button class="btn ok" onclick="addGrant('${m.id}', this)">授權</button></div>`;
+}
+function actChanged(){ const px = document.getElementById('f-act').value === 'proxy'; document.getElementById('f-scope-box').hidden = px; document.getElementById('f-proxy-hint').hidden = !px; }
+async function addGrant(id, btn){
+  const act = document.getElementById('f-act').value, [st, sid] = act === 'proxy' ? ['all', ''] : document.getElementById('f-scope').value.split(':');
+  btn.disabled = true; await setGrant(id, act, st, sid, true); btn.disabled = false;
+}
+async function setGrant(mid, act, st, sid, on){
+  if(!on && !confirm('確認收回這項授權？')) return;
+  const d = await gate('admin_set_grant', {p_member_id: mid, p_action: act, p_scope_type: st, p_scope_id: sid || null, p_on: on});
+  if(!d.ok){ toast(d.error === 'central_only' ? '這一項只有中央能給' : d.error === 'forbidden' ? '你沒有授權的權限' : '操作失敗'); return; }
+  toast(on ? '已授權' : '已收回'); reloadPeople();
+}
+function chainText(r){
+  const c = r.chain || {}, core = r.peak_core || c.core;
+  return core ? `${esc(CORES[core] || core + ' 號核心')}` : '<span style="color:var(--red)">往上接不到</span>';
+}
+function linForm(r){
+  const coreOpts = ['<option value="">不是</option>'].concat(Object.entries(CORES).map(([k, v]) => `<option value="${k}" ${r.peak_core === k ? 'selected' : ''}>是，屬於 ${esc(v)}</option>`)).join('');
+  return `<div class="form">
+    <div><label>姓名</label><input class="search" style="margin:0" id="l-name" value="${esc(r.name || '')}"></div>
+    <div><label>推薦人編號</label><input class="search" style="margin:0" id="l-sc" value="${esc(r.sponsor_code || '')}" placeholder="7 位數字"></div>
+    <div><label>推薦人姓名</label><input class="search" style="margin:0" id="l-sn" value="${esc(r.sponsor_name || '')}"></div>
+    <div><label>他自己是核心高峰嗎？</label><select id="l-core">${coreOpts}</select></div>
+    <div class="acts" style="margin-top:0"><button class="btn ok" onclick="saveLin('${esc(r.code)}', this)">儲存</button><button class="btn sec" onclick="linOpen=false;renderPeople()">取消</button></div></div>`;
+}
+async function saveLin(code, btn){
+  const v = id => document.getElementById(id).value.trim(), sc = v('l-sc').toUpperCase();
+  if(sc && !CODE_RE.test(sc)){ toast('推薦人編號要 7 位數字'); return; }
+  if(!v('l-name')){ toast('姓名要填'); return; }
+  if((!sc || !v('l-sn')) && !confirm('推薦人編號或姓名還沒填，先存著之後再補？')) return;
+  btn.disabled = true;
+  const d = await gate('admin_save_lineage', {p_member_code: code, p_name: v('l-name'), p_sponsor_code: sc || null, p_sponsor_name: v('l-sn') || null, p_peak_core: document.getElementById('l-core').value || null});
+  btn.disabled = false;
+  if(!d.ok){ toast({forbidden:'你沒有族譜權限', bad_code:'會員編號格式不對', bad_sponsor_code:'推薦人編號格式不對', self_sponsor:'推薦人不能是自己'}[d.error] || '儲存失敗'); return; }
+  toast('已儲存'); reloadPeople();
+}
+
+// ========== 活動（只看不輸入；匯入由 Claude 做）：兩區各自「開放到哪一天」，單一活動可以先開或先藏 ==========
+// 沒開放的，伺服器不會送給會員（events_upcoming）。flag：null＝照日期、true＝先開、false＝先藏
+const WDAY = '日一二三四五六', GRP = {year:'年度活動', month:'每月課表'};
+let ev = {open:{}, events:[], today:''}, eg = 'year';
+const evDate = (d) => { const x = new Date(d + 'T00:00:00Z'); return `${x.getUTCMonth() + 1}/${x.getUTCDate()}`; };
+const evW = (d) => WDAY[new Date(d + 'T00:00:00Z').getUTCDay()];
+const isOpen = (x) => x.flag !== null && x.flag !== undefined ? x.flag : !!(ev.open[x.grp] && x.day <= ev.open[x.grp]);
+async function loadEvents(){
+  const d = await gate('admin_events_list');
+  if(!d.ok){ document.getElementById('pane').innerHTML = '<div class="empty">' + (d.error === 'forbidden' ? '只有中央能管活動' : '載入失敗') + '</div>'; return; }
+  ev = {open: d.open || {}, events: d.events || [], today: d.today}; renderEvents();
+}
+function renderEvents(){
+  const list = ev.events.filter(x => x.grp === eg && (x.end || x.day) >= ev.today), until = ev.open[eg] || '', n = list.filter(x => isOpen(x) && !x.cancelled).length;
+  let mon = '', h = `<div class="tabs">${Object.entries(GRP).map(([k, v]) => `<button class="tab ${eg === k ? 'on' : ''}" style="flex:1" onclick="eg='${k}';renderEvents()">${v}</button>`).join('')}</div>
+    <div class="card"><div class="sect">${GRP[eg]}開放到哪一天？</div>
+      <div class="acts" style="margin-top:0"><input type="date" id="ev-until" value="${until}" style="flex:1;min-width:0"><button class="btn ok big" onclick="evUntil(document.getElementById('ev-until').value)">開放</button></div>
+      <div class="hint" style="margin-top:10px;font-size:15px;color:#fff">${n ? `會員現在看得到 <b>${n}</b> 個，共 ${list.length} 個` : `會員現在<b>一個都看不到</b>，共 ${list.length} 個`}</div>
+      ${until ? `<button class="btn no" style="margin-top:10px" onclick="evUntil('')">全部收回，不開放</button>` : ''}</div>`;
+  for(const x of list){
+    const m = x.day.slice(0, 7); if(m !== mon){ mon = m; h += `<div class="evm">${m.slice(0, 4)} 年 ${+m.slice(5)} 月</div>`; }
+    const o = isOpen(x) && !x.cancelled;
+    h += `<div class="ev${o ? '' : ' off'}"><div class="d">${evDate(x.day)}（${evW(x.day)}）<small>${x.end ? '～' + evDate(x.end) : esc(x.time || '')}</small></div>
+      <div class="t">${esc(x.title)}${x.cancelled ? '（已取消）' : ''}<small>${[x.place, x.host].filter(Boolean).map(esc).join('・')}${typeof x.flag === 'boolean' ? (x.place || x.host ? '・' : '') + (x.flag ? '單獨先開' : '單獨先藏') : ''}</small></div>
+      ${x.cancelled ? '' : `<button class="st ${o ? 'on' : ''}" onclick="evFlip(${x.id})">${o ? '已開放' : '未開放'}</button>`}</div>`;
+  }
+  document.getElementById('pane').innerHTML = h + '<div class="hint" style="margin-top:16px">要新增、改時間或取消活動，跟 Claude 說就好。</div>';
+}
+async function evUntil(v){
+  if(v === (ev.open[eg] || '')) return toast(v ? '已經開放到這一天了' : '先選一個日期');
+  const n = v ? ev.events.filter(x => x.grp === eg && x.day <= v && (x.end || x.day) >= ev.today && x.flag !== false).length : 0;
+  if(!confirm(v ? `把${GRP[eg]}開放到 ${evDate(v)}？\n會員會看到這天以前的 ${n} 個活動。` : `把${GRP[eg]}全部收回？\n會員就看不到了（單獨先開的除外）。`)) return;
+  const d = await gate('admin_events_open_until', {p_grp: eg, p_until: v || null});
+  if(!d.ok) return toast('沒存成功，請再試一次');
+  toast(v ? '已開放' : '已收回'); loadEvents();
+}
+async function evFlip(id){
+  const x = ev.events.find(y => y.id === id), want = !isOpen(x), byDate = !!(ev.open[x.grp] && x.day <= ev.open[x.grp]);
+  if(want && !confirm(`開放「${x.title}」給會員看？`)) return;
+  const d = await gate('admin_event_open', {p_id: id, p_flag: want === byDate ? 'follow' : want ? 'open' : 'hide'});
+  if(!d.ok) return toast('沒存成功，請再試一次');
+  toast(want ? '已開放' : '已藏起來'); loadEvents();
+}
+
+// ========== 預覽（免 LINE 登入，假資料，不寫任何東西）==========
+function previewInit(){
+  const T = [{id:'t1', name:'敬豪團隊', handle:'@809lipop'}, {id:'t2', name:'魷魚團隊', handle:'@453ajvfv'}];
+  const M = [
+    {id:'m9', name:'陳美華', code:'2712346', level:0, approve_level:2, tenant:null, joined_at:'2026-12-13', applied_at:'2026-12-13', birthday:'1965-04-02', gender:'female', cfc:'林甘霖、楊牧潔', peak_leader:'張憶文', sponsor_name:'蔡文賓', match:{status:'auto', sponsor_code:'2758223', sponsor_found:'蔡文賓', near_code:'2758221', near_name:'張憶文', near_found:true, level:2}, can_approve:true, can_reject:true, can_set_level:true},
+    {id:'m8', name:'林大同', code:'2712347', level:0, approve_level:2, tenant:null, joined_at:'2026-12-13', applied_at:'2026-12-13', birthday:'1960-08-08', gender:'male', cfc:'林甘霖、楊牧潔', peak_leader:'張憶文', sponsor_name:'王不知', match:{status:'confirm', sponsor_code:null, sponsor_found:null, near_code:'2758221', near_name:'張憶文', near_found:true, level:2}, can_approve:true, can_reject:true, can_set_level:true},
+    {id:'m1', name:'王小明', code:'2712345', level:0, approve_level:2, tenant:'敬豪團隊', joined_at:'2026-11-05', applied_at:'2026-11-12', birthday:'1968-03-09', gender:'male', peak_leader:'游育杰', sponsor_code:'2675630', sponsor_name:'游育杰', lin:{name:'王小明', sponsor_code:'2675630', sponsor_name:'游育杰'}, can_approve:true, can_reject:true, can_set_level:true},
+    {id:'m2', name:'Chan Mei Ling', code:'2712345B', level:0, approve_level:1, tenant:null, joined_at:'2026-11-07', applied_at:'2026-11-12', birthday:'1970-12-25', gender:'female', coop_pending:true, peak_leader:'陳大文', sponsor_code:'2600001', sponsor_name:'林珊合', can_approve:true, can_reject:true, can_set_level:true},
+    {id:'m6', name:'李阿華', code:'2700009', level:0, approve_level:2, tenant:'魷魚團隊', joined_at:'2026-11-08', applied_at:'2026-11-11', birthday:'1962-05-01', gender:'female', peak_leader:'黃舜心', sponsor_code:'2675630', sponsor_name:'游育杰', lin:{name:'李阿花', sponsor_code:'2600001', sponsor_name:'林珊合'}, can_approve:true, can_reject:true, can_set_level:true},
+    {id:'m3', name:'林珊合', code:'2600001', phone:'0933-000-111', level:1, tenant:'敬豪團隊', joined_at:'2026-06-26', can_set_level:true},
+    {id:'m4', name:'游育杰', code:'2675630', phone:'-', level:1, tenant:'Aplus', joined_at:'2026-06-26', is_central:true},
+    {id:'m5', name:'訪客', code:null, phone:'-', level:0, tenant:'魷魚團隊', joined_at:'2026-11-09', can_set_level:true},
+  ];
+  const td = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10), ad = (n) => { const x = new Date(td + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+  const EVT = {today: td, open: {year: null, month: null}, list: [['year',4,null,'14:00','範例：表揚大會','台北',null],['year',12,14,null,'範例：兩天一夜研習','鹿港',null],['year',33,null,'12:30','範例：分享會','台北',null],['year',40,68,null,'範例：第 N 期實戰班',null,null],['year',75,null,'14:00','範例：大型動員','高雄',null],
+    ['month',0,null,'14:00','範例：說明會','台北','甲講師'],['month',1,null,'11:00','範例：學習會','台北',null],['month',1,null,'19:00','範例：營養講座','台中','乙講師'],['month',3,null,'14:00','範例：說明會','高雄','丙講師']]
+    .map(([grp, a, b, time, title, place, host], i) => ({id: i + 1, grp, day: ad(a), end: b ? ad(b) : null, time, title, place, host, flag: null, cancelled: false}))};
+  window.liff = {getAccessToken: () => 'preview'};
+  window.gate = async (fn, args) => {
+    if(fn === 'admin_whoami') return {ok:true, is_central:true, me:{name:'預覽：中央'}, grants:[], tenants:T};
+    if(fn === 'admin_rename'){ const x = M.find(m => m.id === args.p_member_id); x.name = args.p_name; return {ok:true, name: args.p_name}; }
+    if(fn === 'admin_approve'){ const x = M.find(m => m.id === args.p_member_id); x.level = x.approve_level || 1; return {ok:true, level: x.level}; }
+    if(fn === 'admin_reject'){ M.find(m => m.id === args.p_member_id).rejected_at = td; return {ok:true}; }
+    if(fn === 'admin_set_level'){ M.find(m => m.id === args.p_member_id).level = args.p_level; return {ok:true}; }
+    if(fn === 'admin_list_members'){
+      const s = args.p_status;
+      return {ok:true, members: M.filter(m => s === 'all' || (s === 'pending' ? m.level === 0 && m.code && !m.rejected_at
+        : s === 'approved' ? m.level >= 1 : s === 'visitor' ? m.level === 0 && !m.code : s === 'rejected' ? !!m.rejected_at : true))};
+    }
+    if(fn === 'admin_list_lineage') return {ok:true, rows:[
+      {code:'2675630', name:'游育杰', sponsor_code:'1477169', sponsor_name:'林甘霖', rank:'高峰', peak_core:'5', in_hub:true, chain:{core:'5', via:'游育杰', depth:0}},
+      {code:'2828004B', name:'翟元菱', sponsor_code:'1490772', sponsor_name:null, rank:'高峰', peak_core:null, chain:{core:null, broken_at:'1490772', depth:1}},
+      {code:'2712345', name:'王小明', sponsor_code:'2675630', sponsor_name:'游育杰', rank:null, peak_core:null, in_hub:true, chain:{core:'5', via:'游育杰', depth:1}}]};
+    if(fn === 'admin_events_list') return {ok:true, today: EVT.today, open: {...EVT.open}, events: EVT.list.map(x => ({...x}))};
+    if(fn === 'admin_events_open_until'){ EVT.open[args.p_grp] = args.p_until; return {ok:true}; }
+    if(fn === 'admin_event_open'){ EVT.list.find(x => x.id === args.p_id).flag = {follow:null, open:true, hide:false}[args.p_flag]; return {ok:true}; }
+    if(fn === 'admin_list_grants') return {ok:true, grants:[
+      {member_id:'m3', name:'林珊合', code:'2600001', action:'view', scope_type:'tenant', scope_id:'t1', scope_name:'敬豪團隊'},
+      {member_id:'m3', name:'林珊合', code:'2600001', action:'confirm', scope_type:'tenant', scope_id:'t1', scope_name:'敬豪團隊'}]};
+    return {ok:true};
+  };
+  me = null;
+  gate('admin_whoami').then(d => { me = d; renderShell(); go('pending'); });
+}
+
+if(location.hash === '#preview') previewInit(); else init();
+</script>
+</body>
+</html>
