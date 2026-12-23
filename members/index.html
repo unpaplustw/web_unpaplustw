@@ -85,6 +85,11 @@
   .addrow { display: flex; gap: 8px }
   .addrow input { flex: 1; min-width: 0; border: 1.5px solid var(--border); border-radius: 12px; padding: 10px 12px; font-size: 19px }
   .addrow button { flex: none; border: 0; border-radius: 12px; background: var(--gold); color: #fff; font-weight: 800; padding: 0 18px; cursor: pointer }
+  .find { display: flex; gap: 8px; margin: 14px 0 }
+  .find[hidden] { display: none }
+  .find input { flex: 1; min-width: 0; border: 1.5px solid var(--border); border-radius: 12px; padding: 11px 12px; font: inherit; font-size: 19px; background: #fff; color: inherit; -webkit-appearance: none; appearance: none }
+  .find input::-webkit-search-cancel-button { display: none }
+  .find button { flex: none; border: 1.5px solid var(--border); border-radius: 12px; background: #fff; color: inherit; font: inherit; font-size: 17px; font-weight: 700; padding: 0 16px; cursor: pointer }
   .grp h2 { display: block } .grp h2 .cnt { display: block; font-size: 15px; color: var(--muted); font-weight: 400; line-height: 1.5 }
   .ct { padding: 10px 0; border-top: 1px solid #f0ebe0 }
   .ct:first-of-type { border-top: 0 }
@@ -294,6 +299,7 @@
       <div class="addrow"><input id="in-name" maxlength="30" placeholder="名字或暱稱" aria-label="新名字"><button type="button" id="add-btn">加入</button></div>
       <p class="tip">名單本是要看出「誰還沒去做」。沒動最久的名字排在最前面。</p>
     </div>
+    <div class="find" id="find" hidden><input id="find-in" type="search" maxlength="30" placeholder="🔍 找名字，打一個字就可以" aria-label="搜尋名單本" autocomplete="off" enterkeyhint="search"><button type="button" id="find-x" hidden>清除</button></div>
     <div id="book"></div>
   </section>
 
@@ -553,8 +559,13 @@
   }
   function renderBook() {
     const box = $('book'); box.replaceChildren();
+    const all = book.contacts || [], q = all.length ? $('find-in').value.trim().toLowerCase() : '';   // 搜尋框（2026-12-23）：只在畫面上篩，不重抓
+    $('find').hidden = !all.length; $('find-x').hidden = !q;
+    const hit = q ? all.filter((c) => c.name.toLowerCase().includes(q)) : all;
+    if (q && !hit.length) { const p = document.createElement('p'); p.className = 'card muted'; p.textContent = `名單裡沒有「${$('find-in').value.trim()}」。`; box.append(p); return; }
     for (const st of STAGES) {
-      const list = (book.contacts || []).filter((c) => c.stage === st).sort((a, b) => b.idle - a.idle);
+      const list = hit.filter((c) => c.stage === st).sort((a, b) => b.idle - a.idle);
+      if (q && !list.length) continue;
       const card = document.createElement('div'); card.className = 'card grp';
       const h = document.createElement('h2'); h.innerHTML = `${st} <span class="cnt">${list.length} 位${HINT[st] ? '・' + HINT[st] : ''}</span>`; card.append(h);
       if (!list.length) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = st === '該約' ? '上面加一個名字，就會出現在這裡。' : '目前沒有。'; card.append(p); }
@@ -591,9 +602,12 @@
   }
   $('add-btn').addEventListener('click', async () => {
     const v = $('in-name').value.trim(); if (!v) return toast('先打一個名字');
-    try { await zone('book_add', { p_member_id: target, p_name: v }); $('in-name').value = ''; await loadBook(); toast(`加入了：${v}`); } catch (e) { fail(e); }
+    try { await zone('book_add', { p_member_id: target, p_name: v }); $('in-name').value = ''; $('find-in').value = ''; await loadBook(); toast(`加入了：${v}`); } catch (e) { fail(e); }
   });
   $('in-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('add-btn').click(); });
+  $('find-in').addEventListener('input', () => { if (book) renderBook(); });
+  $('find-in').addEventListener('keydown', (e) => { if (e.key === 'Enter') e.target.blur(); });
+  $('find-x').addEventListener('click', () => { $('find-in').value = ''; renderBook(); });
 
   // ── 近期活動（後台中央輸入，所有會員同一份；今天起 30 天）──
   async function loadEvents() {
@@ -659,11 +673,11 @@
     $('viewing').hidden = !target || tab === 'org';
   }
   async function viewMember(id, name, note) {
-    target = id; targetName = name; targetNote = note || ''; plan = null; book = null; day = null;
+    target = id; targetName = name; targetNote = note || ''; plan = null; book = null; $('find-in').value = ''; day = null;
     try { await loadPlan(); setTab('plan'); } catch (e) { target = null; fail(e); }
   }
   $('back-me').addEventListener('click', async () => {
-    target = null; targetName = ''; targetNote = ''; plan = null; book = null; day = null;
+    target = null; targetName = ''; targetNote = ''; plan = null; book = null; $('find-in').value = ''; day = null;
     try { await loadPlan(); setTab('plan'); } catch (e) { fail(e); }
   });
 
