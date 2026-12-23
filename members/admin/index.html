@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
-<meta charset="UTF-8">
+<meta charset="UTF-8"><meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>會員中心後台 — A Plus</title>
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
@@ -10,6 +10,7 @@
   - 給「中央、OA 管理員、以後的幹部」用；一般會員的會員卡／註冊在 A Plus 系統首頁
   - 每個按鈕都經會員閘道 member-gate（action: 'admin'），伺服器驗 LINE 身分
   - 能不能做由資料庫授權表 admin_grants 判斷（admin_can），這頁只負責顯示；網頁說了不算
+  - 2026-12-23 改版：八個分頁收成待審／找會員／活動；位階認定先收起（舊版程式在 git 歷史，DB 函式還在）
   - 預覽：/members/admin/#preview（假資料，免 LINE 登入，不寫任何東西）
 -->
 <style>
@@ -85,6 +86,22 @@ select{padding:8px 10px;border-radius:10px;border:1px solid var(--glass-bd);back
 .hn-ym{color:var(--muted);font-size:13px;margin-left:auto}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 .seg .tab{padding:8px 14px}
+.tabs.main{overflow:visible}.tabs.main .tab{flex:1;text-align:center;font-size:17px;padding:12px 6px}
+.fold{margin-top:10px}.fold summary{cursor:pointer;color:var(--muted);font-size:14px;font-weight:700;list-style:none;padding:4px 0}.fold summary::-webkit-details-marker{display:none}.fold summary::before{content:'＋ '}.fold[open] summary::before{content:'－ '}
+.big{font-size:17px;padding:12px 22px}
+.p-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;color:#fff;cursor:pointer;font:inherit}
+.p-row .go{margin-left:auto;color:var(--muted);font-size:20px}
+.sect{font-size:15px;font-weight:800;margin-bottom:8px}
+.back{background:none;border:0;color:var(--accent);font-size:16px;font-weight:700;padding:6px 0 12px;cursor:pointer}
+.kv{display:flex;gap:10px;font-size:15px;padding:6px 0;border-top:1px solid var(--border)}.kv:first-of-type{border-top:0}.kv span:first-child{color:var(--muted);flex:0 0 84px}
+input[type=date]{background:var(--bg2);color:#fff;border:1px solid var(--glass-bd);border-radius:10px;padding:10px;font-size:17px;color-scheme:dark}
+.evm{font-size:15px;font-weight:800;color:var(--muted);margin:18px 0 4px}
+.ev{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--border)}
+.ev .d{flex:0 0 84px;white-space:nowrap;font-size:14px;font-weight:800;line-height:1.35}.ev .d small{display:block;font-size:13px;color:var(--muted);font-weight:600}
+.ev .t{flex:1;min-width:0;font-size:16px;line-height:1.4}.ev .t small{display:block;color:var(--muted);font-size:13px}
+.ev.off .t,.ev.off .d{opacity:.55}
+.st{flex:none;border-radius:999px;border:1px solid var(--glass-bd);background:var(--glass);color:var(--muted);font-size:14px;font-weight:800;padding:8px 12px;cursor:pointer}
+.st.on{background:var(--green-bg);color:var(--green);border-color:rgba(52,211,153,.35)}
 </style>
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -101,7 +118,7 @@ select{padding:8px 10px;border-radius:10px;border:1px solid var(--glass-bd);back
       <div class="hd-sub" id="me-name"></div>
       <div class="chips" id="me-chips"></div>
     </div>
-    <div class="tabs" id="tabs"></div>
+    <div class="tabs main" id="tabs"></div>
     <div id="pane"></div>
   </div>
 </div>
@@ -114,15 +131,10 @@ const GATE = 'https://nsgqsopqlkhayuefdout.supabase.co/functions/v1/member-gate'
 const ACTION_NAME = {view:'調閱名單', confirm:'第一段確認', approve:'最終通過', set_level:'調整等級', manage_peaks:'維護族譜與高峰表', grant:'授權別人', proxy:'代填（作戰會議幫夥伴填）'};   // proxy 2026-11-22：會員專區幫組織裡的夥伴填月計劃表／名單本，只有中央能給
 const CORES = {'1':'顏妘臻','2':'顏麗玉、游天貴','5':'林甘霖、楊牧潔','6':'蔡依儒、尤竣億','7':'林姍嬅、凌翊迅','8':'楊敬豪、林珊合'};   // 1 號＝顏妘臻（2026-12-14 Randoph 定為核心）
 const LV_NAME = {0:'訪客（尚未入會）', 1:'VIP 綠佳利會員（其他團隊）', 2:'VVIP 自己團隊（A Plus）'}; // 2026-11-17 改名：數字照舊，VIP1→VIP、VIP2→VVIP
-const TABS = [
-  {k:'pending',  nm:'待審'},
-  {k:'approved', nm:'已通過'},
-  {k:'visitor',  nm:'訪客'},
-  {k:'rejected', nm:'已退回'},
-  {k:'lineage',  nm:'族譜', needPeaks:true},
-  {k:'grants',   nm:'授權', needGrant:true},
-  {k:'events',   nm:'活動', needCentral:true},   // 近期活動（2026-11-23；會員專區月計劃表顯示今天起 30 天）
-  {k:'honors',   nm:'位階', needCentral:true},   // 位階認定（2026-12-11；只有超級管理員，問過當事人才按）
+const TABS = [   // 2026-12-23 八個分頁收成三個（Randoph：「有些根本沒有用到啊」）
+  {k:'pending', nm:'待審'},
+  {k:'people',  nm:'找會員'},
+  {k:'events',  nm:'活動', needCentral:true},
 ];
 
 let me = null, cur = 'pending', rows = [], q = '';
@@ -180,13 +192,11 @@ function scopeLabel(g){
 
 async function go(k){
   cur = k;
-  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.id === 'tab-' + k));
+  document.querySelectorAll('#tabs .tab').forEach(t => t.classList.toggle('on', t.id === 'tab-' + k));
   const pane = document.getElementById('pane');
   pane.innerHTML = '<div class="empty">載入中…</div>';
-  if(k === 'grants') return loadGrants();
-  if(k === 'lineage') return loadLineage();
+  if(k === 'people') return loadPeople();
   if(k === 'events') return loadEvents();
-  if(k === 'honors') return loadHonors();
   const d = await gate('admin_list_members', {p_status: k});
   if(!d.ok){ pane.innerHTML = '<div class="empty">載入失敗</div>'; return; }
   rows = d.members || [];
@@ -196,13 +206,9 @@ async function go(k){
 
 // ========== 名單 ==========
 function renderMembers(){
-  const pane = document.getElementById('pane');
-  const kw = q.trim();
-  const list = kw ? rows.filter(m => [m.name, m.code, m.phone, m.tenant, m.peak_leader, m.sponsor_name, m.sponsor_code, m.cfc].some(x => String(x || '').includes(kw))) : rows;
-  const tip = cur === 'pending'
-    ? '<div class="note">待審＝填了會員編號、還沒通過的人。<b>新表（2026-12-13 起）</b>：系統在他填的「最近的高峰或成就」底下找推薦人姓名，剛好一位＝<b>自動接上</b>；找不到或同名多位＝先掛在最近那位底下、<b>待確認</b>（族譜分頁再補推薦人）。等級照那條線往上：A Plus 核心 → VVIP；途中碰到合作團隊或接不到 → VIP（判錯了到「已通過」用下拉改）。舊表的申請照負責高峰判。<br>OA 管理員目前可以「退回」；「第一段確認」的按鈕下一步加上。</div>' : '';
-  pane.innerHTML = tip + `<input class="search" placeholder="搜尋姓名、編號、高峰領袖、推薦人、團隊" value="${esc(q)}" oninput="q=this.value;renderMembers()">`
-    + (list.length ? list.map(card).join('') : '<div class="empty">沒有資料</div>');
+  document.getElementById('pane').innerHTML = rows.length ? rows.map(card).join('') + `<details class="fold"><summary>VIP、VVIP 是怎麼判的？</summary>
+    <div class="hint">系統用他填的推薦人和最近的高峰往上找：找得到 A Plus 核心就是 VVIP，途中是合作團隊或找不到就是 VIP。判錯了，通過後到「找會員」改。<br>寫「待確認」的人，請先看一下是不是真的自己團隊，再按通過。</div></details>`
+    : '<div class="empty">🎉 都審完了，沒有人在等</div>';
 }
 function lvTag(l){ return `<span class="lv ${l===0?'lv0':l===1?'lv1':l===2?'lv2':'lvx'}">${l===0?'訪客':l===1?'VIP':l===2?'VVIP':'等級'+l}</span>`; }
 const LV_SHORT = (l) => (l === 2 ? 'VVIP' : 'VIP'); // 2026-11-19：通過後等級由負責高峰領袖決定（DB peak_level_of）
@@ -230,18 +236,17 @@ function regLines(m){
   if(pending && m.match) out.push(matchLine(m.match));
   return out.map(t => `<div class="m-meta">${t}</div>`).join('');
 }
+const avatar = (m) => m.picture_url ? `<img class="av" src="${esc(m.picture_url)}" alt="">` : `<div class="av">${esc((m.name||'?').slice(0,1))}</div>`;
 function card(m){
-  const av = m.picture_url ? `<img class="av" src="${esc(m.picture_url)}" alt="">` : `<div class="av">${esc((m.name||'?').slice(0,1))}</div>`;
   const acts = [];
-  if(m.level === 0 && m.code && !m.rejected_at && m.can_approve) acts.push(`<button class="btn ok" onclick="approve('${m.id}', this)">通過 → ${LV_SHORT(m.approve_level)}</button>`);
-  if(m.level === 0 && m.code && !m.rejected_at && m.can_reject)  acts.push(`<button class="btn no" onclick="reject('${m.id}', this)">退回</button>`);
-  if(m.level === 0 && m.code && !m.rejected_at && (m.can_approve || m.can_reject)) acts.push(`<button class="btn ev-b" onclick="renameM('${m.id}', this)">✏️ 改名</button>`);   // 2026-12-08 姓名一律中文
-  if(m.can_set_level && !m.is_central) acts.push(`<select onchange="setLevel('${m.id}', this)" aria-label="調整等級">${[0,1,2].map(l =>
-      `<option value="${l}" ${l===m.level?'selected':''}>${LV_NAME[l]}</option>`).join('')}${m.level > 2 ? `<option selected>等級${m.level}</option>` : ''}</select>`);
-  return `<div class="card"><div class="m-row">${av}<div class="m-main">
-      <div class="m-name">${esc(m.name || '未填寫')} ${lvTag(m.level)} ${m.is_central ? '<span class="lv lvx">中央</span>' : ''}${m.coop_pending ? ' <span class="lv lvc">共同經營・待確認</span>' : ''}${m.name && !isZh(m.name) ? ' <span class="lv lvc">不是中文名・請改</span>' : ''}</div>
-      <div class="m-meta">${esc(m.code || '未填編號')}${m.phone ? ' · ' + esc(m.phone) : ''} · ${esc(m.tenant || '未綁團隊')} · ${fmt(m.applied_at || m.joined_at)}${m.rejected_at ? ' · 退回於 ' + fmt(m.rejected_at) : ''}</div>${regLines(m)}
-    </div></div>${acts.length ? `<div class="acts">${acts.join('')}</div>` : ''}</div>`;
+  if(m.can_approve) acts.push(`<button class="btn ok big" onclick="approve('${m.id}', this)">通過 → ${LV_SHORT(m.approve_level)}</button>`);
+  if(m.can_reject)  acts.push(`<button class="btn no big" onclick="reject('${m.id}', this)">退回</button>`);
+  const bad = m.name && !isZh(m.name);
+  return `<div class="card"><div class="m-row">${avatar(m)}<div class="m-main">
+      <div class="m-name">${esc(m.name || '未填寫')}${m.coop_pending ? ' <span class="lv lvc">共同經營・待確認</span>' : ''}${bad ? ' <span class="lv lvc">不是中文名・請改</span>' : ''}</div>
+      <div class="m-meta">${esc(m.code || '未填編號')} · ${fmt(m.applied_at || m.joined_at)} 送出</div>${regLines(m)}
+    </div></div>${acts.length ? `<div class="acts">${acts.join('')}</div>` : ''}
+    ${acts.length ? `<details class="fold" ${bad ? 'open' : ''}><summary>其他</summary><div class="acts" style="margin-top:6px"><button class="btn ev-b" onclick="renameM('${m.id}', this)">✏️ 改名</button></div></details>` : ''}</div>`;
 }
 async function approve(id, btn){
   const m = rows.find(x => x.id === id);
@@ -274,284 +279,179 @@ async function reject(id, btn){
   toast('已退回'); go(cur);
 }
 async function setLevel(id, sel){
-  const m = rows.find(x => x.id === id), to = Number(sel.value);
+  const m = ppl.find(x => x.id === id), to = Number(sel.value);
   if(!confirm(`把「${m?.name || ''}」改成 ${LV_NAME[to]}？`)){ sel.value = m.level; return; }
   const d = await gate('admin_set_level', {p_member_id: id, p_level: to});
   if(!d.ok){ toast('修改失敗'); sel.value = m.level; return; }
-  toast('已修改'); go(cur);
+  toast('已修改'); reloadPeople();
 }
 
-// ========== 授權 ==========
-let people = [];
-async function loadGrants(){
+// ========== 找會員：一個搜尋框，點開一個人，等級／推薦人／授權都在同一頁 ==========
+let ppl = [], lin = [], grants = [], pq = '', pf = '', who = null, linOpen = false;
+const CODE_RE = /^[0-9]{7}[A-Z]?$/;   // 共同經營帶英文字尾（例 2828004B）
+async function fetchPeople(){
+  const [a, l, g] = await Promise.all([gate('admin_list_members', {p_status:'all'}),
+    canPeaks() ? gate('admin_list_lineage', {p_filter:'all'}) : {ok:true, rows:[]}, canGrant() ? gate('admin_list_grants') : {ok:true, grants:[]}]);
+  if(!a.ok) return false;
+  lin = l.rows || []; grants = g.grants || [];
+  const byCode = Object.fromEntries(lin.map(r => [r.code, r])), seen = new Set();
+  ppl = (a.members || []).map(m => { if(m.code) seen.add(m.code); return {...m, key: m.id, L: byCode[m.code] || null}; });
+  for(const r of lin) if(!seen.has(r.code)) ppl.push({key: 'L' + r.code, name: r.name, code: r.code, level: null, L: r});   // 只在族譜、還沒註冊的人
+  return true;
+}
+async function loadPeople(){ who = null; if(!await fetchPeople()){ document.getElementById('pane').innerHTML = '<div class="empty">載入失敗</div>'; return; } renderPeople(); }
+async function reloadPeople(){ const k = who; await fetchPeople(); who = k; linOpen = false; renderPeople(); }
+const PF = {
+  confirm:['推薦人待確認', m => m.L && m.L.confirm_pending], visitor:['訪客', m => m.level === 0 && !m.code && !m.rejected_at],
+  rejected:['已退回', m => !!m.rejected_at], granted:['有授權的人', m => grants.some(g => g.member_id === m.id)],
+};
+function pState(m){ return m.level === null ? '<span class="lv lv0">還沒註冊</span>' : m.rejected_at ? '<span class="lv lv0">已退回</span>' : m.level === 0 && m.code ? '<span class="lv lvc">待審</span>' : lvTag(m.level); }
+function renderPeople(){
   const pane = document.getElementById('pane');
-  const [g, a] = await Promise.all([gate('admin_list_grants'), gate('admin_list_members', {p_status:'all'})]);
-  if(!g.ok){ pane.innerHTML = '<div class="empty">' + (g.error === 'forbidden' ? '你沒有授權的權限' : '載入失敗') + '</div>'; return; }
-  people = (a.members || []).filter(m => m.code || m.level >= 1).sort((x, y) => String(x.name).localeCompare(String(y.name), 'zh-Hant'));
-  const by = {};
-  (g.grants || []).forEach(x => { (by[x.member_id] = by[x.member_id] || {name: x.name, code: x.code, list: []}).list.push(x); });
-  const groups = Object.entries(by).map(([mid, p]) => `<div class="card"><div class="g-person">${esc(p.name)} <span class="hint">${esc(p.code || '')}</span></div>
-      ${p.list.map(x => `<div class="g-row"><span>${ACTION_NAME[x.action] || x.action}｜${esc(scopeLabel(x))}</span>
-        <button class="btn no" onclick="setGrant('${mid}','${x.action}','${x.scope_type}','${esc(x.scope_id || '')}',false)">收回</button></div>`).join('')}
-    </div>`).join('');
+  if(who){ const m = ppl.find(x => x.key === who); if(m){ pane.innerHTML = personPage(m); return; } who = null; }
+  pane.innerHTML = `<input class="search" id="pq" type="search" style="font-size:18px" placeholder="🔍 打姓名或會員編號" value="${esc(pq)}" oninput="pq=this.value;pf='';peopleList()"><div id="plist"></div>`;
+  peopleList();
+}
+function peopleList(){
+  const kw = pq.trim(), box = document.getElementById('plist');
+  const chips = Object.entries(PF).map(([k, [nm, f]]) => { const n = ppl.filter(f).length; return n ? `<button class="tab ${pf === k ? 'on' : ''}" onclick="pf=pf==='${k}'?'':'${k}';pq='';document.getElementById('pq').value='';peopleList()">${nm}<span class="n">${n}</span></button>` : ''; }).join('');
+  const list = kw ? ppl.filter(m => [m.name, m.code].some(x => String(x || '').includes(kw))) : pf ? ppl.filter(PF[pf][1]) : null;
+  box.innerHTML = `<div class="tabs" style="flex-wrap:wrap">${chips}</div>` + (!list ? `<div class="empty">會員 ${ppl.filter(m => m.level >= 1).length} 位<br>打一個字就會出現</div>`
+    : list.length ? list.slice(0, 50).map(m => `<button class="card p-row" onclick="who='${esc(m.key)}';linOpen=false;renderPeople();scrollTo(0,0)">${avatar(m)}<span class="m-main"><span class="m-name">${esc(m.name || '未填寫')} ${pState(m)}</span><span class="m-meta">${esc(m.code || '未填編號')}</span></span><span class="go">›</span></button>`).join('')
+      + (list.length > 50 ? `<div class="hint">還有 ${list.length - 50} 位，多打一個字會更準</div>` : '') : '<div class="empty">找不到這個人</div>');
+}
+function personPage(m){
+  const L = m.L, kv = (a, b) => `<div class="kv"><span>${a}</span><span>${b}</span></div>`;
+  let h = `<button class="back" onclick="who=null;renderPeople()">‹ 回搜尋</button>
+    <div class="card"><div class="m-row">${avatar(m)}<div class="m-main"><div class="m-name" style="font-size:20px">${esc(m.name || '未填寫')} ${pState(m)}${m.is_central ? ' <span class="lv lvx">中央</span>' : ''}</div>
+      <div class="m-meta">${esc(m.code || '未填編號')}</div></div></div></div>`;
+  if(m.level !== null) h += `<div class="card"><div class="sect">等級</div>${m.can_set_level && !m.is_central && m.level >= 1
+      ? `<select style="width:100%;font-size:16px;padding:11px" onchange="setLevel('${m.id}', this)" aria-label="調整等級">${[0,1,2].map(l => `<option value="${l}" ${l===m.level?'selected':''}>${LV_NAME[l]}</option>`).join('')}</select>`
+      : m.level === 0 && m.code && !m.rejected_at ? '<div class="hint">還在等審核，請到「待審」處理。</div>' : `<div>${LV_NAME[m.level] || '等級' + m.level}</div>`}</div>`;
+  if(canPeaks() && m.code) h += `<div class="card"><div class="sect">推薦人</div>${linOpen ? linForm(L || {code: m.code, name: m.name}) :
+      (L ? kv('推薦人', `${L.sponsor_name ? esc(L.sponsor_name) : '<span style="color:var(--red)">缺</span>'} ${esc(L.sponsor_code || '')}`) + kv('屬於', chainText(L)) + (L.confirm_pending ? `<div class="hint" style="color:var(--yellow)">註冊時對不到推薦人，先掛在 ${esc(L.receiver_code || '-')} 底下。補上編號就解除。</div>` : '')
+         : '<div class="hint">族譜還沒有他</div>') + `<div class="acts"><button class="btn sec" onclick="linOpen=true;renderPeople()">修改</button></div>`}</div>`;
+  if(canGrant() && m.level >= 1){
+    const mine = grants.filter(g => g.member_id === m.id);
+    h += `<div class="card"><div class="sect">授權</div>${m.is_central ? '<div class="hint">中央本來就有全部權限。</div>' : (mine.map(x => `<div class="g-row"><span>${ACTION_NAME[x.action] || x.action}｜${esc(scopeLabel(x))}</span>
+        <button class="btn no" onclick="setGrant('${m.id}','${x.action}','${x.scope_type}','${esc(x.scope_id || '')}',false)">收回</button></div>`).join('') || '<div class="hint">沒有特別授權</div>')
+      + `<details class="fold"><summary>給他授權</summary>${grantForm(m)}</details>`}</div>`;
+  }
+  const info = [['生日', m.birthday], ['性別', m.gender === 'male' ? '男' : m.gender === 'female' ? '女' : ''], ['CFC', m.cfc], ['最近的高峰', m.peak_leader], ['團隊', m.tenant], ['加入', m.level === null ? '' : fmt(m.applied_at || m.joined_at)]].filter(x => x[1]);
+  if(info.length) h += `<div class="card"><div class="sect">他填的資料</div>${info.map(([a, b]) => kv(a, esc(b))).join('')}</div>`;
+  return h;
+}
+function grantForm(m){
   const tenantOpts = (me.tenants || []).map(t => `<option value="tenant:${t.id}">OA：${esc(t.name)}</option>`).join('');
-  const coreOpts = Object.entries(CORES).map(([k, v]) => `<option value="core:${k}">${k} 號核心組織（${esc(v)}）</option>`).join('');
-  pane.innerHTML = `
-    <div class="card"><div class="g-person">➕ 新增授權</div>
-      <div class="form">
-        <div><label>授權給誰</label><select id="f-who">${people.map(p => `<option value="${p.id}">${esc(p.name || '未填寫')}　${esc(p.code || '')}　VIP${p.level}</option>`).join('')}</select></div>
-        <div><label>能做什麼</label><select id="f-act" onchange="actChanged()">${Object.entries(ACTION_NAME).filter(([k]) => (k !== 'grant' && k !== 'proxy') || me.is_central)
-              .map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
-        <div><label>範圍</label><select id="f-scope" data-x="1"><option value="all:">全部</option>${tenantOpts}${coreOpts}</select>
-          <div class="hint" style="margin-top:6px">「核心組織」要等族譜建好才會生效（之後的步驟），現在可以先設。</div></div>
-          <div class="hint" id="f-proxy-hint" style="margin-top:6px" hidden>代填：範圍固定是「他自己的組織以下」（依族譜），不用選。每一筆都會記下是他填的。</div>
-        <button class="btn ok" onclick="addGrant(this)">授權</button>
-      </div></div>
-    <div class="hint" style="margin:14px 0 8px">中央（你）天生擁有全部權限，不會出現在下面。</div>
-    ${groups || '<div class="empty">目前沒有其他人被授權</div>'}`;
+  return `<div class="form" style="margin-top:8px"><div><label>能做什麼</label><select id="f-act" onchange="actChanged()">${Object.entries(ACTION_NAME).filter(([k]) => (k !== 'grant' && k !== 'proxy') || me.is_central).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>
+    <div id="f-scope-box"><label>範圍</label><select id="f-scope"><option value="all:">全部</option>${tenantOpts}</select></div>
+    <div class="hint" id="f-proxy-hint" hidden>代填的範圍固定是他自己的組織以下，每一筆都會記下是他填的。</div>
+    <button class="btn ok" onclick="addGrant('${m.id}', this)">授權</button></div>`;
 }
-function actChanged(){   // 選「代填」時範圍不用選
-  const proxy = document.getElementById('f-act').value === 'proxy';
-  document.getElementById('f-scope').disabled = proxy;
-  document.getElementById('f-proxy-hint').hidden = !proxy;
-}
-async function addGrant(btn){
-  const who = document.getElementById('f-who').value, act = document.getElementById('f-act').value;
-  const [st, sid] = act === 'proxy' ? ['all', ''] : document.getElementById('f-scope').value.split(':');
-  if(!who) return;
-  btn.disabled = true;
-  await setGrant(who, act, st, sid, true);
-  btn.disabled = false;
+function actChanged(){ const px = document.getElementById('f-act').value === 'proxy'; document.getElementById('f-scope-box').hidden = px; document.getElementById('f-proxy-hint').hidden = !px; }
+async function addGrant(id, btn){
+  const act = document.getElementById('f-act').value, [st, sid] = act === 'proxy' ? ['all', ''] : document.getElementById('f-scope').value.split(':');
+  btn.disabled = true; await setGrant(id, act, st, sid, true); btn.disabled = false;
 }
 async function setGrant(mid, act, st, sid, on){
   if(!on && !confirm('確認收回這項授權？')) return;
   const d = await gate('admin_set_grant', {p_member_id: mid, p_action: act, p_scope_type: st, p_scope_id: sid || null, p_on: on});
   if(!d.ok){ toast(d.error === 'central_only' ? '這一項只有中央能給' : d.error === 'forbidden' ? '你沒有授權的權限' : '操作失敗'); return; }
-  toast(on ? '已授權' : '已收回'); loadGrants();
-}
-
-// ========== 活動（近期活動；只有中央；會員專區月計劃表顯示今天起 30 天，所有會員同一份）==========
-const EV_KINDS = ['說明會', '學習會', '大型活動', '實戰班之夜', '學院的課'];
-const WDAY = '日一二三四五六';
-let events = [], evEdit = null;
-const evDate = (d) => { const x = new Date(d + 'T00:00:00Z'); return `${x.getUTCMonth() + 1}/${x.getUTCDate()}（${WDAY[x.getUTCDay()]}）`; };
-async function loadEvents(){
-  const d = await gate('admin_events_list');
-  const pane = document.getElementById('pane');
-  if(!d.ok){ pane.innerHTML = '<div class="empty">' + (d.error === 'forbidden' ? '只有中央能管活動' : '載入失敗') + '</div>'; return; }
-  events = d.events || []; renderEvents(d.today);
-}
-function renderEvents(today){
-  const e = evEdit || {};
-  const up = events.filter(x => x.day >= today), past = events.filter(x => x.day < today);
-  const row = (x) => `<div class="g-row ev-row${x.cancelled ? ' ev-off' : ''}"><span><b>${evDate(x.day)} ${esc(x.time || '')}</b>　${esc(x.kind)}・${esc(x.title)}${x.place ? '・' + esc(x.place) : ''}${x.link ? ' 🔗' : ''}${x.cancelled ? '　（已取消）' : ''}</span>
-      <span class="ev-acts"><button class="btn ev-b" onclick="evEditOpen(${x.id})">修改</button><button class="btn ev-b" onclick="evCopy(${x.id})">複製</button>
-      <button class="btn ${x.cancelled ? 'ok' : 'no'}" onclick="evCancel(${x.id}, ${!x.cancelled})">${x.cancelled ? '恢復' : '取消'}</button></span></div>`;
-  document.getElementById('pane').innerHTML = `
-    <div class="card"><div class="g-person">${e.id ? '✏️ 修改活動' : '➕ 新增活動'}</div>
-      <div class="form">
-        <div class="ev-two"><div><label>日期</label><input type="date" id="ev-day" value="${e.day || ''}"></div><div><label>時間（可空）</label><input type="time" id="ev-time" value="${e.time || ''}"></div></div>
-        <div><label>類別</label><select id="ev-kind">${EV_KINDS.map(k => `<option ${k === e.kind ? 'selected' : ''}>${k}</option>`).join('')}</select></div>
-        <div><label>名稱</label><input id="ev-title" maxlength="40" value="${esc(e.title || '')}" placeholder="例：週三說明會"></div>
-        <div><label>地點（可空）</label><input id="ev-place" maxlength="40" value="${esc(e.place || '')}" placeholder="例：台北中山"></div>
-        <div><label>連結（可空，要 https:// 開頭）</label><input id="ev-link" value="${esc(e.link || '')}" placeholder="報名表或活動頁"></div>
-        <div class="ev-two"><button class="btn ok" onclick="evSave(this)">${e.id ? '存修改' : '新增'}</button>${e.id || e.copy ? '<button class="btn ev-b" onclick="evEdit=null; loadEvents()">取消修改</button>' : ''}</div>
-      </div></div>
-    <div class="card"><div class="g-person">今天以後</div>${up.map(row).join('') || '<div class="hint">還沒有排活動</div>'}</div>
-    ${past.length ? `<div class="card"><div class="g-person">過去 7 天</div>${past.map(row).join('')}</div>` : ''}`;
-}
-function evEditOpen(id){ evEdit = {...events.find(x => x.id === id)}; loadEvents(); window.scrollTo(0, 0); }
-function evCopy(id){ const x = events.find(y => y.id === id); evEdit = {...x, id: null, day: '', copy: true}; loadEvents(); window.scrollTo(0, 0); toast('已複製，改日期再按新增'); }
-async function evSave(btn){
-  const v = (id) => document.getElementById(id).value.trim();
-  if(!v('ev-day')) return toast('請選日期'); if(!v('ev-title')) return toast('請填名稱');
-  if(v('ev-link') && !/^https:\/\//.test(v('ev-link'))) return toast('連結要 https:// 開頭');
-  btn.disabled = true;
-  const d = await gate('admin_event_save', {p_id: evEdit && evEdit.id ? evEdit.id : null, p_day: v('ev-day'), p_time: v('ev-time') || null,
-    p_kind: v('ev-kind'), p_title: v('ev-title'), p_place: v('ev-place') || null, p_link: v('ev-link') || null});
-  btn.disabled = false;
-  if(!d.ok){ toast(d.error === 'forbidden' ? '只有中央能管活動' : '存不進去，請檢查欄位'); return; }
-  toast(evEdit && evEdit.id ? '已修改' : '已新增'); evEdit = null; loadEvents();
-}
-async function evCancel(id, on){
-  if(on && !confirm('取消這場活動？會員那邊就不會再看到。（之後可以恢復）')) return;
-  const d = await gate('admin_event_cancel', {p_id: id, p_on: on});
-  if(!d.ok){ toast('操作失敗'); return; } toast(on ? '已取消' : '已恢復'); loadEvents();
-}
-
-// ========== 族譜（推薦線正本；四欄必有：編號、姓名、推薦人編號、推薦人姓名）==========
-let lin = [], linFilter = 'peaks', linQ = '', linEdit = null;
-const CODE_RE = /^[0-9]{7}[A-Z]?$/;   // 共同經營帶英文字尾（例 2828004B）
-async function loadLineage(){
-  const pane = document.getElementById('pane');
-  pane.innerHTML = '<div class="empty">載入中…</div>';
-  const d = await gate('admin_list_lineage', {p_filter: linFilter});
-  if(!d.ok){ pane.innerHTML = '<div class="empty">' + (d.error === 'forbidden' ? '你沒有族譜權限' : '載入失敗') + '</div>'; return; }
-  lin = d.rows || [];
-  const n = document.getElementById('n-lineage'); if(n) n.textContent = lin.length;
-  renderLineage();
+  toast(on ? '已授權' : '已收回'); reloadPeople();
 }
 function chainText(r){
-  const c = r.chain || {};
-  if(r.peak_core) return `<span class="lv lv2">${r.peak_core} 號核心的根</span>`;
-  if(c.core) return `<span class="lv lv2">→ ${c.core} 號核心</span> <span class="hint">經 ${esc(c.via || c.via_code)}${c.depth > 1 ? `（往上 ${c.depth} 層）` : ''}</span>`;
-  return `<span class="lv lv0">推薦線斷了</span> <span class="hint">停在 ${esc(c.broken_at || r.code)}</span>`;
-}
-function renderLineage(){
-  const pane = document.getElementById('pane');
-  const kw = linQ.trim();
-  const list = kw ? lin.filter(r => [r.code, r.name, r.sponsor_code, r.sponsor_name].some(x => String(x || '').includes(kw))) : lin;
-  const chip = (k, t) => `<div class="tab ${linFilter === k ? 'on' : ''}" onclick="linFilter='${k}';linEdit=null;loadLineage()">${t}</div>`;
-  pane.innerHTML = `
-    <div class="note">每個人都要有<b>會員編號、姓名、推薦人編號、推薦人姓名</b>才追得到。高峰標了「所屬核心」，他底下沿推薦線的人就會算進那個核心（之後通過時自動給 VVIP）。標「待確認」＝註冊時推薦人對不到、先掛在最近的高峰底下的人，在「資料不全」最上面。</div>
-    <div class="tabs">${chip('peaks', '高峰／CFC')}${chip('incomplete', '資料不全')}${chip('all', '全部')}</div>
-    <input class="search" placeholder="搜尋編號、姓名、推薦人" value="${esc(linQ)}" oninput="linQ=this.value;renderLineage()">
-    <button class="btn sec" style="width:100%;margin-bottom:10px" onclick="linEdit='__new';renderLineage()">➕ 新增一個人</button>
-    ${linEdit === '__new' ? linForm({}) : ''}
-    ${list.length ? list.map(r => linEdit === r.code ? linForm(r) : linCard(r)).join('') : '<div class="empty">沒有資料</div>'}`;
-}
-function linCard(r){
-  const miss = v => v ? esc(v) : '<span style="color:var(--red)">缺</span>';
-  return `<div class="card">
-    <div class="m-name">${miss(r.name)} <span class="hint">${esc(r.code)}</span> ${r.rank ? `<span class="lv lvx">${esc(r.rank)}</span>` : ''} ${r.in_hub ? '<span class="lv lv1">會員中心</span>' : ''}${r.confirm_pending ? ' <span class="lv lvc">待確認</span>' : ''}</div>
-    <div class="m-meta">推薦人：${miss(r.sponsor_name)} <span class="hint">${r.sponsor_code ? esc(r.sponsor_code) : '<span style="color:var(--red)">編號缺</span>'}</span></div>
-    ${r.confirm_pending ? `<div class="m-meta" style="color:#b26a00">註冊時推薦人對不到，先掛在 ${esc(r.receiver_code || '-')} 底下。補上推薦人編號存檔就解除。</div>` : ''}
-    <div class="m-meta" style="margin-top:6px">${chainText(r)}</div>
-    <div class="acts"><button class="btn sec" onclick="linEdit='${esc(r.code)}';renderLineage()">修改</button></div>
-  </div>`;
+  const c = r.chain || {}, core = r.peak_core || c.core;
+  return core ? `${esc(CORES[core] || core + ' 號核心')}` : '<span style="color:var(--red)">往上接不到</span>';
 }
 function linForm(r){
-  const isNew = !r.code;
-  const coreOpts = ['<option value="">不是核心的根</option>'].concat(Object.entries(CORES).map(([k, v]) =>
-    `<option value="${k}" ${r.peak_core === k ? 'selected' : ''}>${k} 號核心（${esc(v)}）</option>`)).join('');
-  return `<div class="card"><div class="form">
-    <div><label>會員編號 *</label><input class="search" style="margin:0" id="l-code" value="${esc(r.code || '')}" ${isNew ? '' : 'readonly'} placeholder="7 位數字，共同經營可帶英文字尾"></div>
-    <div><label>姓名 *</label><input class="search" style="margin:0" id="l-name" value="${esc(r.name || '')}"></div>
-    <div><label>推薦人編號 *</label><input class="search" style="margin:0" id="l-sc" value="${esc(r.sponsor_code || '')}"></div>
-    <div><label>推薦人姓名 *</label><input class="search" style="margin:0" id="l-sn" value="${esc(r.sponsor_name || '')}"></div>
-    <div><label>高峰所屬核心（只有 A Plus 核心的高峰才選）</label><select id="l-core">${coreOpts}</select></div>
-    <div class="acts" style="margin-top:0"><button class="btn ok" onclick="saveLin(this)">儲存</button><button class="btn sec" onclick="linEdit=null;renderLineage()">取消</button></div>
-  </div></div>`;
+  const coreOpts = ['<option value="">不是</option>'].concat(Object.entries(CORES).map(([k, v]) => `<option value="${k}" ${r.peak_core === k ? 'selected' : ''}>是，屬於 ${esc(v)}</option>`)).join('');
+  return `<div class="form">
+    <div><label>姓名</label><input class="search" style="margin:0" id="l-name" value="${esc(r.name || '')}"></div>
+    <div><label>推薦人編號</label><input class="search" style="margin:0" id="l-sc" value="${esc(r.sponsor_code || '')}" placeholder="7 位數字"></div>
+    <div><label>推薦人姓名</label><input class="search" style="margin:0" id="l-sn" value="${esc(r.sponsor_name || '')}"></div>
+    <div><label>他自己是核心高峰嗎？</label><select id="l-core">${coreOpts}</select></div>
+    <div class="acts" style="margin-top:0"><button class="btn ok" onclick="saveLin('${esc(r.code)}', this)">儲存</button><button class="btn sec" onclick="linOpen=false;renderPeople()">取消</button></div></div>`;
 }
-async function saveLin(btn){
-  const v = id => document.getElementById(id).value.trim();
-  const code = v('l-code').toUpperCase(), sc = v('l-sc').toUpperCase();
-  if(!CODE_RE.test(code)){ toast('會員編號要 7 位數字（共同經營可帶英文字尾）'); return; }
-  if(sc && !CODE_RE.test(sc)){ toast('推薦人編號格式不對'); return; }
+async function saveLin(code, btn){
+  const v = id => document.getElementById(id).value.trim(), sc = v('l-sc').toUpperCase();
+  if(sc && !CODE_RE.test(sc)){ toast('推薦人編號要 7 位數字'); return; }
   if(!v('l-name')){ toast('姓名要填'); return; }
-  if(!sc || !v('l-sn')) { if(!confirm('推薦人編號或姓名還沒填，先存著之後再補？')) return; }
+  if((!sc || !v('l-sn')) && !confirm('推薦人編號或姓名還沒填，先存著之後再補？')) return;
   btn.disabled = true;
-  const d = await gate('admin_save_lineage', {p_member_code: code, p_name: v('l-name'), p_sponsor_code: sc || null,
-    p_sponsor_name: v('l-sn') || null, p_peak_core: document.getElementById('l-core').value || null});
+  const d = await gate('admin_save_lineage', {p_member_code: code, p_name: v('l-name'), p_sponsor_code: sc || null, p_sponsor_name: v('l-sn') || null, p_peak_core: document.getElementById('l-core').value || null});
   btn.disabled = false;
   if(!d.ok){ toast({forbidden:'你沒有族譜權限', bad_code:'會員編號格式不對', bad_sponsor_code:'推薦人編號格式不對', self_sponsor:'推薦人不能是自己'}[d.error] || '儲存失敗'); return; }
-  toast('已儲存'); linEdit = null; loadLineage();
+  toast('已儲存'); reloadPeople();
 }
 
-
-
-// ========== 位階認定（2026-12-11 Randoph 定：問過當事人才按；只能往上，登錯撤銷留紀錄）==========
-// 分組與順序只在這裡（DB 只擋名稱與分店規則）。財富目標＝全部分店總額，不選分店；其他每間分店各自一筆。
-const HONOR_GROUPS = [
-  ['👑 最高階格', ['AQA', 'CFC']],                       // CFC 含 CFC MASTER（同難度合一）
-  ['💎 星鑽分紅', ['12星鑽', '9星鑽', '7星鑽', '5星鑽', '3星鑽', '1星鑽']],
-  ['🎯 財富目標', ['千萬美金', '百萬美金', '高峰']],
-  ['🏅 成就分紅', ['終身成就', '進階成就', '成就']],
-];
-const WEALTH = new Set(['千萬美金', '百萬美金', '高峰']);
-const HN_ERR = {exists: '這一筆已經認定過了', need_bc: '請選分店', bad_ym: '請選達成年月', bad_code: '會員編號格式不對', bad_honor: '沒有這個榮譽', forbidden: '只有中央能認定'};
-let hn = {q: '', found: [], who: null, honor: '', bc: '001', ym: ''};
-
-function loadHonors(){ renderHonors(); }
-function renderHonors(){
-  const pane = document.getElementById('pane');
-  let h = `<div class="note">問過當事人再認定。達成年月照他說的填；系統自動記是誰、哪天認定。登錯按「撤銷」，紀錄會留著。</div>
-    <input class="search" id="hn-q" placeholder="輸入會員編號或姓名（至少 2 個字）" value="${esc(hn.q)}" oninput="hnSearch(this.value)">`;
-  if(!hn.who){
-    h += hn.found.length ? hn.found.map((r, i) => `<div class="card" style="cursor:pointer" onclick="hnPick(${i})">
-        <div class="m-name">${esc(r.name || '（沒有姓名）')} <span class="lv lv0">${esc(r.code)}</span></div>
-        <div class="m-meta">已認定 ${r.honors.length} 筆</div></div>`).join('')
-      : `<div class="empty">${hn.q.trim().length >= 2 ? '找不到這個人（族譜、會員中心、實戰班都沒有）' : '先找人'}</div>`;
-    pane.innerHTML = h; return;
+// ========== 活動（只看不輸入；匯入由 Claude 做）：兩區各自「開放到哪一天」，單一活動可以先開或先藏 ==========
+// 沒開放的，伺服器不會送給會員（events_upcoming）。flag：null＝照日期、true＝先開、false＝先藏
+const WDAY = '日一二三四五六', GRP = {year:'年度活動', month:'每月課表'};
+let ev = {open:{}, events:[], today:''}, eg = 'year';
+const evDate = (d) => { const x = new Date(d + 'T00:00:00Z'); return `${x.getUTCMonth() + 1}/${x.getUTCDate()}`; };
+const evW = (d) => WDAY[new Date(d + 'T00:00:00Z').getUTCDay()];
+const isOpen = (x) => x.flag !== null && x.flag !== undefined ? x.flag : !!(ev.open[x.grp] && x.day <= ev.open[x.grp]);
+async function loadEvents(){
+  const d = await gate('admin_events_list');
+  if(!d.ok){ document.getElementById('pane').innerHTML = '<div class="empty">' + (d.error === 'forbidden' ? '只有中央能管活動' : '載入失敗') + '</div>'; return; }
+  ev = {open: d.open || {}, events: d.events || [], today: d.today}; renderEvents();
+}
+function renderEvents(){
+  const list = ev.events.filter(x => x.grp === eg && (x.end || x.day) >= ev.today), until = ev.open[eg] || '', n = list.filter(x => isOpen(x) && !x.cancelled).length;
+  let mon = '', h = `<div class="tabs">${Object.entries(GRP).map(([k, v]) => `<button class="tab ${eg === k ? 'on' : ''}" style="flex:1" onclick="eg='${k}';renderEvents()">${v}</button>`).join('')}</div>
+    <div class="card"><div class="sect">${GRP[eg]}開放到哪一天？</div>
+      <div class="acts" style="margin-top:0"><input type="date" id="ev-until" value="${until}" style="flex:1;min-width:0"><button class="btn ok big" onclick="evUntil(document.getElementById('ev-until').value)">開放</button></div>
+      <div class="hint" style="margin-top:10px;font-size:15px;color:#fff">${n ? `會員現在看得到 <b>${n}</b> 個，共 ${list.length} 個` : `會員現在<b>一個都看不到</b>，共 ${list.length} 個`}</div>
+      ${until ? `<button class="btn no" style="margin-top:10px" onclick="evUntil('')">全部收回，不開放</button>` : ''}</div>`;
+  for(const x of list){
+    const m = x.day.slice(0, 7); if(m !== mon){ mon = m; h += `<div class="evm">${m.slice(0, 4)} 年 ${+m.slice(5)} 月</div>`; }
+    const o = isOpen(x) && !x.cancelled;
+    h += `<div class="ev${o ? '' : ' off'}"><div class="d">${evDate(x.day)}（${evW(x.day)}）<small>${x.end ? '～' + evDate(x.end) : esc(x.time || '')}</small></div>
+      <div class="t">${esc(x.title)}${x.cancelled ? '（已取消）' : ''}<small>${[x.place, x.host].filter(Boolean).map(esc).join('・')}${typeof x.flag === 'boolean' ? (x.place || x.host ? '・' : '') + (x.flag ? '單獨先開' : '單獨先藏') : ''}</small></div>
+      ${x.cancelled ? '' : `<button class="st ${o ? 'on' : ''}" onclick="evFlip(${x.id})">${o ? '已開放' : '未開放'}</button>`}</div>`;
   }
-  const w = hn.who, bcs = [...new Set(['001', ...w.honors.filter(x => x.bc).map(x => x.bc)])].sort();
-  if(!bcs.includes(hn.bc)) bcs.push(hn.bc);
-  h += `<div class="card"><div class="m-row"><div class="m-main"><div class="m-name">${esc(w.name || '')} <span class="lv lv0">${esc(w.code)}</span></div></div>
-      <button class="btn sec" onclick="hn.who=null;renderHonors()">換人</button></div>`;
-  h += w.honors.length ? HONOR_GROUPS.map(([g, list]) => {
-      const rs = w.honors.filter(x => list.includes(x.honor));
-      return rs.length ? `<div class="hn-grp">${g}</div>` + rs.map(x => `<div class="hn-row">
-        <span class="hn-bc ${x.bc ? '' : 'me'}">${x.bc ? esc(x.bc) : '個人'}</span><b>${esc(x.honor)}</b>
-        <span class="hn-ym">${esc(x.ym)}</span><button class="btn no" style="padding:5px 10px" onclick="hnRevoke(${x.id})">撤銷</button></div>`).join('') : '';
-    }).join('') : '<div class="m-meta" style="margin-top:8px">還沒有任何認定</div>';
-  h += `</div><div class="card form">
-    <div><label>榮譽</label><select id="hn-honor" onchange="hn.honor=this.value;renderHonors()"><option value="">— 選榮譽 —</option>${
-      HONOR_GROUPS.map(([g, list]) => `<optgroup label="${g}">${list.map(x => `<option ${hn.honor === x ? 'selected' : ''}>${x}</option>`).join('')}</optgroup>`).join('')}</select></div>`;
-  if(hn.honor && !WEALTH.has(hn.honor)) h += `<div><label>分店</label><div class="seg">${
-      bcs.map(b => `<div class="tab ${hn.bc === b ? 'on' : ''}" onclick="hn.bc='${b}';renderHonors()">${b}</div>`).join('')}
-      <div class="tab" onclick="hnNewBc()">＋</div></div></div>`;
-  if(hn.honor && WEALTH.has(hn.honor)) h += `<div class="hint">財富目標看全部分店總額，不用選分店。</div>`;
-  h += `<div><label>達成年月</label><input type="month" id="hn-ym" value="${esc(hn.ym)}" onchange="hn.ym=this.value"></div>
-    <button class="btn ok" style="padding:13px;font-size:17px" onclick="hnSave()" ${hn.honor ? '' : 'disabled'}>認定</button></div>`;
-  pane.innerHTML = h;
+  document.getElementById('pane').innerHTML = h + '<div class="hint" style="margin-top:16px">要新增、改時間或取消活動，跟 Claude 說就好。</div>';
 }
-let hnTimer = 0;
-function hnSearch(v){
-  hn.q = v; clearTimeout(hnTimer);
-  hnTimer = setTimeout(async () => {
-    if(v.trim().length < 2){ hn.found = []; renderHonors(); keepFocus(); return; }
-    const d = await gate('admin_honor_find', {p_q: v.trim()});
-    if(v !== hn.q) return;
-    hn.found = d.ok ? d.rows : []; renderHonors(); keepFocus();
-  }, 350);
+async function evUntil(v){
+  if(v === (ev.open[eg] || '')) return toast(v ? '已經開放到這一天了' : '先選一個日期');
+  const n = v ? ev.events.filter(x => x.grp === eg && x.day <= v && (x.end || x.day) >= ev.today && x.flag !== false).length : 0;
+  if(!confirm(v ? `把${GRP[eg]}開放到 ${evDate(v)}？\n會員會看到這天以前的 ${n} 個活動。` : `把${GRP[eg]}全部收回？\n會員就看不到了（單獨先開的除外）。`)) return;
+  const d = await gate('admin_events_open_until', {p_grp: eg, p_until: v || null});
+  if(!d.ok) return toast('沒存成功，請再試一次');
+  toast(v ? '已開放' : '已收回'); loadEvents();
 }
-function keepFocus(){ const el = document.getElementById('hn-q'); if(el){ el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }
-function hnPick(i){ hn.who = hn.found[i]; hn.honor = ''; hn.bc = '001'; hn.ym = ''; renderHonors(); }
-function hnNewBc(){
-  const v = (prompt('新分店編號（3 位數，例如 004）') || '').trim();
-  if(!/^[0-9]{3}$/.test(v)){ if(v) toast('分店要 3 位數字'); return; }
-  hn.bc = v; renderHonors();
-}
-async function hnSave(){
-  hn.ym = (document.getElementById('hn-ym') || {}).value || hn.ym;
-  if(!hn.ym){ toast('請選達成年月'); return; }
-  const w = hn.who, bc = WEALTH.has(hn.honor) ? null : hn.bc;
-  if(!confirm(`認定 ${w.name || w.code}：${bc ? bc + ' 分店 ' : ''}${hn.honor}（${hn.ym.replace('-', '/')} 達成）？`)) return;
-  const d = await gate('admin_honor_save', {p_member_code: w.code, p_bc: bc, p_honor: hn.honor, p_ym: hn.ym});
-  if(!d.ok){ toast(HN_ERR[d.error] || '認定失敗'); return; }
-  w.honors = d.honors; hn.honor = ''; toast('已認定'); renderHonors();
-}
-async function hnRevoke(id){
-  const x = hn.who.honors.find(y => y.id === id);
-  if(!x || !confirm(`撤銷 ${x.bc ? x.bc + ' 分店 ' : ''}${x.honor}？（紀錄會留著）`)) return;
-  const d = await gate('admin_honor_revoke', {p_id: id});
-  if(!d.ok){ toast(HN_ERR[d.error] || '撤銷失敗'); return; }
-  hn.who.honors = d.honors; toast('已撤銷'); renderHonors();
+async function evFlip(id){
+  const x = ev.events.find(y => y.id === id), want = !isOpen(x), byDate = !!(ev.open[x.grp] && x.day <= ev.open[x.grp]);
+  if(want && !confirm(`開放「${x.title}」給會員看？`)) return;
+  const d = await gate('admin_event_open', {p_id: id, p_flag: want === byDate ? 'follow' : want ? 'open' : 'hide'});
+  if(!d.ok) return toast('沒存成功，請再試一次');
+  toast(want ? '已開放' : '已藏起來'); loadEvents();
 }
 
 // ========== 預覽（免 LINE 登入，假資料，不寫任何東西）==========
 function previewInit(){
   const T = [{id:'t1', name:'敬豪團隊', handle:'@809lipop'}, {id:'t2', name:'魷魚團隊', handle:'@453ajvfv'}];
   const M = [
-    {id:'m9', name:'陳美華', code:'2712346', level:0, approve_level:2, tenant:null, joined_at:'2026-12-13', applied_at:'2026-12-13', birthday:'1965-04-02', gender:'female', cfc:'林甘霖、楊牧潔', peak_leader:'張憶文', sponsor_name:'蔡文賓', match:{status:'auto', sponsor_code:'2758223', sponsor_found:'蔡文賓', near_code:'2758221', near_name:'張憶文', near_found:true, level:2}, can_approve:true, can_reject:true, can_set_level:true},
-    {id:'m8', name:'林大同', code:'2712347', level:0, approve_level:2, tenant:null, joined_at:'2026-12-13', applied_at:'2026-12-13', birthday:'1960-08-08', gender:'male', cfc:'林甘霖、楊牧潔', peak_leader:'張憶文', sponsor_name:'王不知', match:{status:'confirm', sponsor_code:null, sponsor_found:null, near_code:'2758221', near_name:'張憶文', near_found:true, level:2}, can_approve:true, can_reject:true, can_set_level:true},
-    {id:'m1', name:'王小明', code:'2712345', level:0, approve_level:2, tenant:'敬豪團隊', joined_at:'2026-11-05', applied_at:'2026-11-12', birthday:'1968-03-09', gender:'male', peak_leader:'游育杰', sponsor_code:'2675630', sponsor_name:'游育杰', lin:{name:'王小明', sponsor_code:'2675630', sponsor_name:'游育杰'}, can_approve:true, can_reject:true, can_set_level:true},
+    {id:'m9', name:'範例一', code:'2712346', level:0, approve_level:2, tenant:null, joined_at:'2026-12-13', applied_at:'2026-12-13', birthday:'1965-04-02', gender:'female', cfc:'林甘霖、楊牧潔', peak_leader:'張憶文', sponsor_name:'蔡文賓', match:{status:'auto', sponsor_code:'2758223', sponsor_found:'蔡文賓', near_code:'2758221', near_name:'張憶文', near_found:true, level:2}, can_approve:true, can_reject:true, can_set_level:true},
+    {id:'m8', name:'範例二', code:'2712347', level:0, approve_level:2, tenant:null, joined_at:'2026-12-13', applied_at:'2026-12-13', birthday:'1960-08-08', gender:'male', cfc:'林甘霖、楊牧潔', peak_leader:'張憶文', sponsor_name:'範例推薦人', match:{status:'confirm', sponsor_code:null, sponsor_found:null, near_code:'2758221', near_name:'張憶文', near_found:true, level:2}, can_approve:true, can_reject:true, can_set_level:true},
+    {id:'m1', name:'範例三', code:'2712345', level:0, approve_level:2, tenant:'敬豪團隊', joined_at:'2026-11-05', applied_at:'2026-11-12', birthday:'1968-03-09', gender:'male', peak_leader:'游育杰', sponsor_code:'2675630', sponsor_name:'游育杰', lin:{name:'範例三', sponsor_code:'2675630', sponsor_name:'游育杰'}, can_approve:true, can_reject:true, can_set_level:true},
     {id:'m2', name:'Chan Mei Ling', code:'2712345B', level:0, approve_level:1, tenant:null, joined_at:'2026-11-07', applied_at:'2026-11-12', birthday:'1970-12-25', gender:'female', coop_pending:true, peak_leader:'陳大文', sponsor_code:'2600001', sponsor_name:'林珊合', can_approve:true, can_reject:true, can_set_level:true},
-    {id:'m6', name:'李阿華', code:'2700009', level:0, approve_level:2, tenant:'魷魚團隊', joined_at:'2026-11-08', applied_at:'2026-11-11', birthday:'1962-05-01', gender:'female', peak_leader:'黃舜心', sponsor_code:'2675630', sponsor_name:'游育杰', lin:{name:'李阿花', sponsor_code:'2600001', sponsor_name:'林珊合'}, can_approve:true, can_reject:true, can_set_level:true},
+    {id:'m6', name:'範例四', code:'2700009', level:0, approve_level:2, tenant:'魷魚團隊', joined_at:'2026-11-08', applied_at:'2026-11-11', birthday:'1962-05-01', gender:'female', peak_leader:'黃舜心', sponsor_code:'2675630', sponsor_name:'游育杰', lin:{name:'範例肆', sponsor_code:'2600001', sponsor_name:'林珊合'}, can_approve:true, can_reject:true, can_set_level:true},
     {id:'m3', name:'林珊合', code:'2600001', phone:'0933-000-111', level:1, tenant:'敬豪團隊', joined_at:'2026-06-26', can_set_level:true},
     {id:'m4', name:'游育杰', code:'2675630', phone:'-', level:1, tenant:'Aplus', joined_at:'2026-06-26', is_central:true},
     {id:'m5', name:'訪客', code:null, phone:'-', level:0, tenant:'魷魚團隊', joined_at:'2026-11-09', can_set_level:true},
   ];
   const td = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10), ad = (n) => { const x = new Date(td + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
-  const EVT = {today: td, n: 3, list: [{id: 1, day: ad(3), time: '19:30', kind: '說明會', title: '週三說明會', place: '台北中山', link: null, cancelled: false},
-    {id: 2, day: ad(10), time: '14:00', kind: '大型活動', title: '年終表揚大會', place: '台北國際會議中心', link: 'https://example.com', cancelled: false}, {id: 3, day: ad(-2), time: null, kind: '學習會', title: '週日學習會', place: null, link: null, cancelled: false}]};
+  const EVT = {today: td, open: {year: null, month: null}, list: [['year',4,null,'14:00','範例：表揚大會','台北',null],['year',12,14,null,'範例：兩天一夜研習','鹿港',null],['year',33,null,'12:30','範例：分享會','台北',null],['year',40,68,null,'範例：第 N 期實戰班',null,null],['year',75,null,'14:00','範例：大型動員','高雄',null],
+    ['month',0,null,'14:00','範例：說明會','台北','甲講師'],['month',1,null,'11:00','範例：學習會','台北',null],['month',1,null,'19:00','範例：營養講座','台中','乙講師'],['month',3,null,'14:00','範例：說明會','高雄','丙講師']]
+    .map(([grp, a, b, time, title, place, host], i) => ({id: i + 1, grp, day: ad(a), end: b ? ad(b) : null, time, title, place, host, flag: null, cancelled: false}))};
   window.liff = {getAccessToken: () => 'preview'};
-  const HNP = [{code:'2712345', name:'王小明', honors:[{id:1, bc:'001', honor:'5星鑽', ym:'2026/05'}, {id:2, bc:null, honor:'高峰', ym:'2022/12'}, {id:3, bc:'002', honor:'終身成就', ym:'2024/10'}]}];
-  HNP.n = 3;
   window.gate = async (fn, args) => {
-    if(fn === 'admin_whoami') return {ok:true, is_central:true, me:{name:'預覽：中央'}, grants:[], tenants:T};
+    if(fn === 'admin_whoami') return {ok:true, is_central:true, me:{name:'🧪 這是預覽，名單和活動都是假資料'}, grants:[], tenants:T};
     if(fn === 'admin_rename'){ const x = M.find(m => m.id === args.p_member_id); x.name = args.p_name; return {ok:true, name: args.p_name}; }
-    if(fn === 'admin_approve') return {ok:true, level: (M.find(m => m.id === args.p_member_id) || {}).approve_level || 1};
+    if(fn === 'admin_approve'){ const x = M.find(m => m.id === args.p_member_id); x.level = x.approve_level || 1; return {ok:true, level: x.level}; }
+    if(fn === 'admin_reject'){ M.find(m => m.id === args.p_member_id).rejected_at = td; return {ok:true}; }
+    if(fn === 'admin_set_level'){ M.find(m => m.id === args.p_member_id).level = args.p_level; return {ok:true}; }
     if(fn === 'admin_list_members'){
       const s = args.p_status;
       return {ok:true, members: M.filter(m => s === 'all' || (s === 'pending' ? m.level === 0 && m.code && !m.rejected_at
@@ -560,19 +460,13 @@ function previewInit(){
     if(fn === 'admin_list_lineage') return {ok:true, rows:[
       {code:'2675630', name:'游育杰', sponsor_code:'1477169', sponsor_name:'林甘霖', rank:'高峰', peak_core:'5', in_hub:true, chain:{core:'5', via:'游育杰', depth:0}},
       {code:'2828004B', name:'翟元菱', sponsor_code:'1490772', sponsor_name:null, rank:'高峰', peak_core:null, chain:{core:null, broken_at:'1490772', depth:1}},
-      {code:'2712345', name:'王小明', sponsor_code:'2675630', sponsor_name:'游育杰', rank:null, peak_core:null, in_hub:true, chain:{core:'5', via:'游育杰', depth:1}}]};
-    if(fn === 'admin_events_list') return {ok:true, today: EVT.today, events: EVT.list.slice().sort((a, b) => a.day.localeCompare(b.day))};
-    if(fn === 'admin_event_save'){ const o = {id: args.p_id || ++EVT.n, day: args.p_day, time: args.p_time, kind: args.p_kind, title: args.p_title, place: args.p_place, link: args.p_link, cancelled: false};
-      const k = EVT.list.findIndex(x => x.id === o.id); if(k >= 0) EVT.list[k] = o; else EVT.list.push(o); return {ok:true, id: o.id}; }
-    if(fn === 'admin_event_cancel'){ const x = EVT.list.find(y => y.id === args.p_id); x.cancelled = !!args.p_on; return {ok:true}; }
+      {code:'2712345', name:'範例三', sponsor_code:'2675630', sponsor_name:'游育杰', rank:null, peak_core:null, in_hub:true, chain:{core:'5', via:'游育杰', depth:1}}]};
+    if(fn === 'admin_events_list') return {ok:true, today: EVT.today, open: {...EVT.open}, events: EVT.list.map(x => ({...x}))};
+    if(fn === 'admin_events_open_until'){ EVT.open[args.p_grp] = args.p_until; return {ok:true}; }
+    if(fn === 'admin_event_open'){ EVT.list.find(x => x.id === args.p_id).flag = {follow:null, open:true, hide:false}[args.p_flag]; return {ok:true}; }
     if(fn === 'admin_list_grants') return {ok:true, grants:[
       {member_id:'m3', name:'林珊合', code:'2600001', action:'view', scope_type:'tenant', scope_id:'t1', scope_name:'敬豪團隊'},
       {member_id:'m3', name:'林珊合', code:'2600001', action:'confirm', scope_type:'tenant', scope_id:'t1', scope_name:'敬豪團隊'}]};
-    if(fn === 'admin_honor_find') return {ok:true, rows: HNP.filter(r => r.code.startsWith(args.p_q) || r.name.includes(args.p_q))};
-    if(fn === 'admin_honor_save'){ const r = HNP.find(x => x.code === args.p_member_code);
-      if(r.honors.some(x => x.honor === args.p_honor && (x.bc || null) === (args.p_bc || null))) return {ok:false, error:'exists'};
-      r.honors.unshift({id: ++HNP.n, bc: args.p_bc, honor: args.p_honor, ym: args.p_ym.replace('-', '/')}); return {ok:true, honors: r.honors}; }
-    if(fn === 'admin_honor_revoke'){ const r = HNP.find(x => x.honors.some(y => y.id === args.p_id)); r.honors = r.honors.filter(y => y.id !== args.p_id); return {ok:true, honors: r.honors}; }
     return {ok:true};
   };
   me = null;

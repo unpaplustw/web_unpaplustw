@@ -244,8 +244,8 @@
       <p class="muted" id="fill-note"></p>
     </div>
 
-    <div class="card" id="ev-card">
-      <h2>近期活動 <small>30 天內</small></h2>
+    <div class="card" id="ev-card" hidden>
+      <h2>近期活動</h2>
       <div id="ev-list"><p class="muted">載入中…</p></div>
     </div>
     <div class="card fill">
@@ -315,7 +315,7 @@
   <!-- 🪪 我的資料 -->
   <section id="t-info" hidden>
     <div class="card"><h2>我的資料</h2><dl class="info" id="info"></dl></div>
-    <div class="card" id="hn-card"><h2>🎖️ 我的榮譽</h2><div id="honors"><p class="muted">載入中…</p></div></div>
+    <div class="card" id="hn-card" hidden><h2>🎖️ 我的榮譽</h2><div id="honors"><p class="muted">載入中…</p></div></div>
     <div class="card" id="cert-card"><h2>🏅 我的認證</h2><div id="certs"><p class="muted">載入中…</p></div><a class="sp-link" href="/badges/">看全系列徽章館 ›</a></div>
     <div class="card" id="sp-card"><h2>🎤 我的自我定位</h2><div id="sp"><p class="muted">載入中…</p></div></div>
   </section>
@@ -383,7 +383,7 @@
       { id: 4, bc: '001', honor: '1星鑽', ym: '2025/02' }, { id: 3, bc: '002', honor: '終身成就', ym: '2024/10' }, { id: 2, bc: null, honor: '百萬美金', ym: '2024/06' },
       { id: 7, bc: '001', honor: 'CFC', ym: '2024/03' }, { id: 1, bc: null, honor: '高峰', ym: '2022/12' }, { id: 8, bc: '001', honor: '成就', ym: '2019/03' }] };
     if (fn === 'zone_certs') return { ok: true, certs: [{ cert: 'self_positioning', tier: 1, day: '2026-11-19' }, { cert: 'system', tier: 1, day: '2026-12-11' }] };
-    if (fn === 'events_upcoming') return { ok: true, events: [{ day: addDays(today, 3), time: '19:30', kind: '說明會', title: '週三說明會', place: '台北中山', link: null },
+    if (fn === 'events_upcoming') return location.search === '?noev' ? { ok: true, events: [] } : { ok: true, events: [{ day: addDays(today, 3), time: '19:30', kind: '說明會', title: '週三說明會', place: '台北中山', link: null },
                                                          { day: addDays(today, 10), time: '14:00', kind: '大型活動', title: '年終表揚大會', place: '台北國際會議中心', link: 'https://example.com' }] };
     if (fn === 'close_add') { const c = M.contacts.find((x) => x.id === a.p_contact_id); if (!c) return { ok: false, error: 'not_found' };
       if (!PRODUCTS[a.p_plan] || !PRODUCTS[a.p_plan].includes(a.p_product)) return { ok: false, error: 'bad_product' };
@@ -614,19 +614,19 @@
     const box = $('ev-list');
     try {
       const d = await zone('events_upcoming', {}); box.replaceChildren();
-      if (!d.events.length) { const p = document.createElement('p'); p.className = 'muted'; p.textContent = '最近 30 天還沒有排活動。'; box.append(p); return; }
+      $('ev-card').hidden = !d.events.length;   // 沒有開放的活動＝整張卡不出現（開放由後台「活動」決定）
       for (const e of d.events) {
         const row = document.createElement('div'); row.className = 'ev';
         const dd = document.createElement('div'); dd.className = 'd'; dd.textContent = fmt(e.day);
-        if (e.time) { const sm = document.createElement('small'); sm.textContent = e.time; dd.append(sm); }
+        if (e.end || e.time) { const sm = document.createElement('small'); sm.textContent = e.end ? '～' + fmt(e.end) : e.time; dd.append(sm); }
         const tt = document.createElement('div'); tt.className = 't';
         const b = document.createElement('b'); const k = document.createElement('span'); k.className = 'k'; k.textContent = e.kind; b.append(k, e.title); tt.append(b);
-        if (e.place || e.link) { const sm = document.createElement('small'); sm.textContent = e.place || '';
+        if (e.place || e.host || e.link) { const sm = document.createElement('small'); sm.textContent = [e.place, e.host].filter(Boolean).join('・');
           if (e.link) { const a = document.createElement('a'); a.href = e.link; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '看詳情 ›'; sm.append(a); }
           tt.append(sm); }
         row.append(dd, tt); box.append(row);
       }
-    } catch (e) { box.replaceChildren(); const p = document.createElement('p'); p.className = 'muted'; p.textContent = '活動載入失敗'; box.append(p); }
+    } catch (e) { $('ev-card').hidden = true; }
   }
 
   // ── 締結小表（名單本「締結了」）──
@@ -926,7 +926,7 @@
       await loadPlan();
       loadEvents();
       loadCerts();
-      loadHonors();
+      // loadHonors();   // 2026-12-24 位階先收起（還沒有人登記）；要用時打開這行、拿掉 #hn-card 的 hidden
       loadSP();
       setTab('plan');
     } catch (e) {
