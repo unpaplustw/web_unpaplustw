@@ -49,6 +49,7 @@ const ADMIN: Record<string, Spec> = {
   admin_event_cancel: { id: 'p_caller_line_id', args: ['p_id', 'p_on'] },
   admin_events_open_until: { id: 'p_caller_line_id', args: ['p_grp', 'p_until'] },   // 活動：某一區開放到哪一天（2026-12-23）
   admin_event_open:   { id: 'p_caller_line_id', args: ['p_id', 'p_flag'] },             // 活動：單獨先開／先藏
+  admin_set_admin:    { id: 'p_caller_line_id', args: ['p_member_id', 'p_on'] },        // 設／取消管理員（只有中央；會員中心＋實戰班共用，2026-12-24）
   admin_rename:       { id: 'p_caller_line_id', args: ['p_member_id', 'p_name'] },   // 待審改中文姓名（2026-12-08）
   admin_honor_find:   { id: 'p_caller_line_id', args: ['p_q'] },                       // 位階：找人（2026-12-11；12-18 補回，v21 漏掉）
   admin_honor_save:   { id: 'p_caller_line_id', args: ['p_member_code', 'p_bc', 'p_honor', 'p_ym'] },

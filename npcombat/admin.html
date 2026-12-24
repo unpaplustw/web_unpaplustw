@@ -184,8 +184,6 @@
   .perm-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
   .perm-tag{font-size:13px;padding:3px 8px;border-radius:4px;background:var(--gold-lt);color:var(--gold)}
   .perm-tag.off{background:rgba(138,143,168,.1);color:var(--muted);text-decoration:line-through}
-  .perm-add-row{display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin-bottom:16px}
-  .perm-add-row select{background:var(--navy3);border:1px solid var(--line);border-radius:6px;padding:7px 10px;color:var(--white);font-size:14px;font-family:inherit}
   .btn-add{padding:7px 16px;border-radius:6px;font-size:14px;font-weight:500;cursor:pointer;border:1px solid var(--gold-bd);background:var(--gold-lt);color:var(--gold);font-family:inherit;transition:.2s;align-self:end}
   .btn-add:hover{background:var(--gold-bd)}
 
@@ -522,7 +520,7 @@ async function init() {
 
     const { data: admin } = await sb.from('admin_users').select('allowed_tabs')
       .eq('member_id', member.id).single();
-    if (admin) {
+    if (admin && admin.allowed_tabs?.length) {   // 空陣列＝已取消（2026-12-24 起由會員中心後台設）
       myAllowedTabs = normTabs(admin.allowed_tabs);
       isReadonly = false;
     } else {
@@ -581,7 +579,7 @@ async function load() {
   coaches = c || [];
   const { data: au } = await sb.from('admin_users')
     .select('*, members_master(name, member_code)');
-  adminUsers = au || [];
+  adminUsers = (au || []).filter(a => a.allowed_tabs?.length);
   // 昨日＋今日回報（action_logs），用本地時區
   const today = localDateStr(new Date());
   const yesterday = localDateStr(new Date(Date.now() - 86400000));
@@ -2256,16 +2254,8 @@ const ALL_TABS = [
 ];
 
 function renderPerm() {
-  const allMembers = [...coaches.map(c => ({ id: c.members_master?.member_code, mid: c.member_id, name: nm(c), code: mc(c) }))];
-
-  let h = `<div class="sec-title"><span>新增管理員</span></div>
-  <div class="perm-add-row">
-    <div class="edit-field"><label>會員</label><select id="perm-member" style="background:var(--navy3);border:1px solid var(--line);border-radius:6px;padding:7px 10px;color:var(--white);font-size:14px;font-family:inherit">
-      <option value="">— 選擇教練 —</option>
-      ${coaches.map(c => `<option value="${c.member_id || ''}">${nm(c)}${mc(c)}</option>`).join('')}
-    </select></div>
-    <button class="btn-add" onclick="addAdmin()">新增</button>
-  </div>`;
+  // 2026-12-24：管理員改由會員中心後台設（兩邊共用一份名單，只有游育杰能加），這裡只看不改；資料庫也擋住這頁寫入
+  let h = `<div class="perm-card"><div>要加或取消管理員，請到<b>會員中心後台 → 找會員</b>，兩邊會同時生效。</div></div>`;
 
   h += `<div class="sec-title"><span>管理員清單</span><span class="sec-count">${adminUsers.length} 人</span></div>`;
 
@@ -2278,45 +2268,15 @@ function renderPerm() {
         <div>
           <div class="card-name">${a.members_master?.name||'（未知）'}${a.members_master?.member_code ? '（'+a.members_master.member_code+'）' : ''}</div>
           <div class="perm-tags">
-            ${ALL_TABS.map(t => `<span class="perm-tag ${tabs.includes(t.key)?'':'off'}" style="cursor:pointer" onclick="toggleTab(${a.id},'${t.key}',${!tabs.includes(t.key)})">${t.label}</span>`).join('')}
+            ${ALL_TABS.map(t => `<span class="perm-tag ${tabs.includes(t.key)?'':'off'}" >${t.label}</span>`).join('')}
           </div>
         </div>
-        <button class="btn btn-no" onclick="removeAdmin(${a.id})">移除</button>
       </div>`;
     });
   }
   document.getElementById('permArea').innerHTML = h;
 }
 
-async function addAdmin() {
-  const memberId = document.getElementById('perm-member').value;
-  if (!memberId) return alert('請選擇教練');
-  const existing = adminUsers.find(a => a.member_id === memberId);
-  if (existing) return alert('此人已是管理員');
-  const allKeys = ALL_TABS.map(t => t.key);
-  const { error } = await sb.from('admin_users').insert({ member_id: memberId, allowed_tabs: allKeys });
-  if (error) return alert('新增失敗：' + error.message);
-  toast('管理員已新增'); await load();
-}
-
-async function toggleTab(adminId, tabKey, enable) {
-  const admin = adminUsers.find(a => a.id === adminId);
-  if (!admin) return;
-  // 先正規化再改：舊 key（dashboard/track…）不轉的話，關掉「分析」會關不掉
-  let tabs = normTabs(admin.allowed_tabs);
-  if (enable && !tabs.includes(tabKey)) tabs.push(tabKey);
-  if (!enable) tabs = tabs.filter(t => t !== tabKey);
-  const { error } = await sb.from('admin_users').update({ allowed_tabs: tabs }).eq('id', adminId);
-  if (error) return alert('更新失敗：' + error.message);
-  toast('權限已更新'); await load();
-}
-
-async function removeAdmin(adminId) {
-  if (!confirm('確認移除此管理員？')) return;
-  const { error } = await sb.from('admin_users').delete().eq('id', adminId);
-  if (error) return alert('移除失敗：' + error.message);
-  toast('管理員已移除'); await load();
-}
 
 
 init();

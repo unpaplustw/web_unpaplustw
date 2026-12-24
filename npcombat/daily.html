@@ -1716,8 +1716,8 @@ async function init() {
       if (grp?.group_name) { const el = document.getElementById('grpText');
         el.textContent = `${grp.group_name}・教練 ${grp.members_master?.name || ''}`; el.style.display = ''; }
     }
-    { const { data: adm } = await sb.from('admin_users').select('id').eq('member_id', memberId).maybeSingle();
-      testerBypass = !!adm && !!actionOpenDate && today() < actionOpenDate;
+    { const { data: adm } = await sb.from('admin_users').select('id, allowed_tabs').eq('member_id', memberId).maybeSingle();
+      testerBypass = !!adm?.allowed_tabs?.length && !!actionOpenDate && today() < actionOpenDate;
       if (testerBypass) setTimeout(() => toast('🧪 管理員測試：行動提前開放（只有你，其他學員照常）'), 800); }
     await loadContacts(); setupNameRows();   // 名單本＋選人列（要在帶回今天已填之前建好）
     applyActionLock();   // 確認是本期學員後才套用鎖定（被擋的人不該看到班內資訊）
