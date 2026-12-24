@@ -355,9 +355,9 @@ async function init() {
   if (!currentBatch.start_date || !currentBatch.end_date) { showEmpty('班次日期尚未設定'); return; }
 
   // 預載教練組別（含姓名、頭像）
-  const { data: coachData } = await sb.from('batch_coaches')
-    .select('id, member_id, group_name, members_master(name, picture_url)')
-    .eq('batch_id', currentBatch.id).eq('status', 'approved');
+  // 🔴 2026-12-24：12/18 資料表上鎖後沒登入讀不到表，改走公開函式 lb_board（只給當期、名字和次數，不給電話、會員編號）
+  await fetchBoard();
+  const coachData = board.coaches;
   coachGroups = {};
   coachInfo = {};
   (coachData || []).forEach(c => {
@@ -371,9 +371,7 @@ async function init() {
   });
 
   // 預載學員＋教練（都算參與者）
-  const { data: stuData } = await sb.from('batch_students')
-    .select('id, member_id, coach_id, members_master(name, member_code, picture_url)')
-    .eq('batch_id', currentBatch.id).eq('status', 'approved');
+  const stuData = board.students;
   batchStudents = (stuData || []).map(s => ({
     id: s.id,
     member_id: s.member_id,
@@ -430,7 +428,7 @@ async function init() {
     if (today > weeks[w].end) currentWeek = w;
   }
 
-  await reloadData();
+  await reloadData(true);
   renderWeekBar();
   renderCatBar();
   if (isBlackout()) { showBlackout(); return; }
@@ -439,21 +437,23 @@ async function init() {
   setInterval(async () => { await reloadData(); loadWeek(currentWeek); }, 3600000);
 }
 
-async function reloadData() {
-  const memberIds = batchStudents.map(s => s.member_id);
+let board = null;
+async function fetchBoard() {
+  const { data, error } = await sb.rpc('lb_board', { p_batch_id: currentBatch.id });
+  if (error) console.warn('lb_board', error);
+  if (data) board = data;
+  if (!board) { showEmpty('排行榜讀取失敗，請稍後再打開一次'); throw new Error('lb_board 沒有資料'); }
+}
+async function reloadData(first) {
+  if (!first) await fetchBoard();   // 開頁那次 init 已經抓過
+
   memberToStu = {};
   batchStudents.forEach(s => memberToStu[s.member_id] = s.id);
 
-  const { data: logData } = await sb.from('action_logs')
-    .select('student_id, log_date, name_list, meet, invite, present, seminar, ghosted, rejected, attended, names, decl_read, proof_checks, coach_checks')
-    .eq('batch_id', currentBatch.id);
-  allLogs = logData || [];
+  allLogs = board.logs;
 
   // 🔴 上線退回的締結不計分（2026-08-23）。verified：NULL＝待審仍計分／true＝已確認／false＝退回
-  const { data: closeData } = await sb.from('closing_records')
-    .select('member_id, points, close_date, source, is_new, target_code, target_sub, size, badge, verified, is_org')
-    .in('member_id', memberIds).not('verified', 'is', false);
-  allCloses = closeData || [];
+  allCloses = board.closes;   // 退回的（verified=false）函式裡已排除
   // 推進王的締結那一關：名字在資料庫裡對好（lb_closed_contacts），這頁只拿到 id。讀不到就當沒有，不擋排行榜
   const { data: ccData } = await sb.rpc('lb_closed_contacts', { p_batch_id: currentBatch.id });
   closedContacts = ccData || [];
@@ -782,7 +782,7 @@ function renderAwardCard(award, top3) {
     podium = '<div class="podium">' + top3.map(s => `
       <div class="podium-row rank-${s.rank}">
         <div class="rank-badge">${s.rank}</div>
-        ${s.pic ? `<img class="podium-avatar" src="${s.pic}" alt="">` : ''}
+        ${s.pic ? `<img class="podium-avatar" src="${s.pic}" alt="" onerror="this.remove()">` : ''}
         <div class="podium-name">${s.name}</div>
         <div class="podium-score">${s[award.key]}<span class="podium-unit">${award.unit}</span></div>
       </div>`).join('') + '</div>';
@@ -816,7 +816,7 @@ function renderTeamMetric(emoji, name, desc, groups, key, unit) {
     podium = '<div class="podium">' + top3.map(t => `
       <div class="podium-row rank-${t.rank}">
         <div class="rank-badge">${t.rank}</div>
-        ${t.coachPic ? `<img class="podium-avatar" src="${t.coachPic}" alt="">` : ''}
+        ${t.coachPic ? `<img class="podium-avatar" src="${t.coachPic}" alt="" onerror="this.remove()">` : ''}
         <div class="podium-name">${t.coachName} 教練 ${t.name}<div style="font-size:11px;font-weight:400;color:var(--txt2);margin-top:2px">${t.members}</div></div>
         <div class="podium-score">${t[key]}<span class="podium-unit">${unit}</span></div>
       </div>`).join('') + '</div>';
@@ -866,7 +866,7 @@ function renderTeamAll(groups, periodLabel) {
     return `
       <div class="podium-row${t.fillRate > 0 && rk <= 3 ? ' rank-' + rk : ''}">
         <div class="rank-badge">${rk}</div>
-        ${t.coachPic ? `<img class="podium-avatar" src="${t.coachPic}" alt="">` : ''}
+        ${t.coachPic ? `<img class="podium-avatar" src="${t.coachPic}" alt="" onerror="this.remove()">` : ''}
         <div class="podium-name">${t.coachName} 教練 ${t.name}</div>
         <div class="podium-score">${t.filledCount}<span class="podium-unit">／${t.count} 人・${t.fillRate}%</span></div>
       </div>`;

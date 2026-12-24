@@ -257,14 +257,15 @@ body::before{
       </div>
       <div class="nav-arrow">›</div>
     </a>
-    <div class="nav-card closed">
+    <!-- 2026-12-24 Randoph「排行榜忘記開放了」：打開 -->
+    <a class="nav-card" href="leaderboard.html">
       <div class="nav-icon">🏆</div>
       <div class="nav-info">
         <div class="nav-title">排行榜</div>
-        <div class="nav-desc">暫不開放</div>
+        <div class="nav-desc">個人／團隊各獎項排名</div>
       </div>
-      <div class="nav-badge-closed">暫不開放</div>
-    </div>
+      <div class="nav-arrow">›</div>
+    </a>
     <a class="nav-card" href="course.html">
       <div class="nav-icon">📚</div>
       <div class="nav-info">
@@ -519,15 +520,15 @@ async function init() {
 
   // 全體參與者＝batch_students（教練也各有一筆學員身分，見 開新班期檢查清單 第 1 步）。
   // 🔴 不要再加 batch_coaches：28 期開班日首頁顯示 85＝53 學員＋16 教練身分＋16 教練，教練被算兩次；實際 69 人。
-  const { data: stuData } = await sb.from('batch_students').select('id')
-    .eq('batch_id', BID).eq('status', 'approved');
-  const total = stuData?.length || 0;
+  // 🔴 2026-12-24：資料表上鎖後首頁改走公開函式 home_stats，只拿三個數字
+  const range = currentWeekRange();
+  const { data: st } = await sb.rpc('home_stats', { p_batch_id: BID, p_from: range ? range.start : null, p_to: range ? range.end : null });
+  const total = st?.total || 0;
   document.getElementById('totalNum').textContent = total;
 
   const week = getCurrentWeek();
   document.getElementById('statWeek').textContent = week ? '第' + week + '週' : '未開班';
 
-  const range = currentWeekRange();
   if (total === 0 || !range) {
     // 未開班或尚無成員：圓圈歸零，改顯示期待感
     document.getElementById('achievedNum').textContent = '0';
@@ -539,19 +540,8 @@ async function init() {
   }
 
   // 全期行動（總量）＋ 本週填報（誰有動）
-  const { data: logs } = await sb.from('action_logs')
-    .select('student_id, log_date, name_list, meet, invite, present, seminar, ghosted, rejected, attended')
-    .eq('batch_id', BID);
-
-  let allActions = 0;
-  const weekFilled = new Set();
-  (logs || []).forEach(l => {
-    allActions += (l.name_list||0) + (l.meet||0) + (l.invite||0) + (l.present||0)
-                + (l.seminar||0) + (l.ghosted||0) + (l.rejected||0) + (l.attended||0);
-    if (l.log_date >= range.start && l.log_date <= range.end) weekFilled.add(l.student_id);
-  });
-
-  const filled = weekFilled.size;
+  const allActions = st.actions || 0;
+  const filled = st.filled || 0;
   const pct = total > 0 ? Math.round((filled / total) * 100) : 0;
 
   document.getElementById('achievedNum').textContent = filled;
