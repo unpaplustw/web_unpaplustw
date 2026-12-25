@@ -480,6 +480,10 @@ a.flight:hover, a.flight:focus-visible { background: #212a3a; }
 .reg-coop { padding: 14px; border: 2px solid var(--gold); border-radius: 10px; background: var(--gold-soft); }
 .reg-coop p { margin: 0 0 12px; font-size: 17px; line-height: 1.6; }
 .reg-coop .button-sub { background: #fff !important; border: 1px solid #cfc6ad; }
+.reg-col { flex-direction: column; }
+.reg-col .button { width: 100%; min-height: 50px; font-size: 18px; }
+.reg-fast { display: flex; flex-direction: column; gap: 16px; padding: 14px; border: 1px dashed var(--gold); border-radius: 10px; background: #fffdf5; }
+.reg-fast-h { margin: 0; font-size: 17px; font-weight: 700; }
 .reg-actions { margin-top: 4px; }
 .reg-actions .button[type="submit"] { flex: 1 1 100%; min-height: 52px; font-size: 19px; }
 .reg-actions .button:disabled, .reg-coop .button:disabled { opacity: .6; cursor: default; }

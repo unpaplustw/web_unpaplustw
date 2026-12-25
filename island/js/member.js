@@ -11,6 +11,8 @@ import { MEMBER } from './data.js';
 const GATE = 'https://nsgqsopqlkhayuefdout.supabase.co/functions/v1/member-gate';
 const LATER_KEY = 'aplus-reg-later';   // 按過「先逛逛」：之後進站不再自動跳註冊表（右上角按鈕還在）
 const OTHER = '__other__';
+// 註冊新版（2026-12-26 Randoph 定）：電話與「平常是誰在帶你」必填、推薦人與 CFC 不必填、多「我換了 LINE」。上線前只在網址帶 v2 時出現
+const V2 = /[#&]v2\b/.test(location.hash);
 const MSG = {
   bad_code: '會員編號是 7 位數字，請再檢查一次',
   bad_name: '請填姓名',
@@ -20,9 +22,12 @@ const MSG = {
   bad_cfc: '請選你的 CFC',
   bad_peak: '請選或填離你最近的高峰或成就',
   bad_sponsor_name: '請填推薦人的姓名',
+  bad_phone: '請填手機號碼，09 開頭共 10 碼',
+  bad_guide: '請填平常帶你的人的姓名',
+  bad_sponsor_code: '推薦人會員編號是 7 位數字；不知道可以空著',
 };
 // 等級名稱（2026-11-17 Randoph 定）：level 0＝訪客、1＝VIP（綠佳利會員，其他團隊）、2＝VVIP（自己團隊 A Plus）。數字照舊，只改叫法
-const LV_LABEL = (lv) => (lv >= 2 ? 'VVIP' : lv >= 1 ? 'VIP' : '訪客');
+const LV_LABEL = (lv) => V2 ? (lv >= 1 ? '會員' : '訪客') : (lv >= 2 ? 'VVIP' : lv >= 1 ? 'VIP' : '訪客');
 const PREVIEW = {
   none: null,
   0: { name: 'LINE 暱稱', level: 0, ai_credits: 30, status: 'visitor' },
@@ -65,6 +70,12 @@ export function initMember({ openCard, el }) {
       mockMember = { name: a.p_name, level: 0, ai_credits: 30, status: 'pending', code: a.p_code + (a.p_coop ? 'B' : ''),
         cfc: a.p_cfc, peak_leader: a.p_peak, sponsor_name: a.p_sponsor_name, coop_pending: Boolean(a.p_coop) };
       return { ok: true, data: { ok: true, coop: Boolean(a.p_coop) } };
+    }
+    if (body.fn === 'register_member3') {
+      if (a.p_code === '1111111' && !a.p_mode) return { ok: true, data: { ok: false, error: 'code_taken' } };
+      mockMember = { name: a.p_name, level: 0, ai_credits: 30, status: 'pending', code: a.p_code, phone: a.p_phone, guide: a.p_guide, cfc: a.p_cfc,
+        sponsor_name: a.p_sponsor_name, coop_pending: a.p_mode === 'coop', line_change: a.p_mode === 'line' };
+      return { ok: true, data: { ok: true } };
     }
     return { ok: false };
   }
@@ -136,6 +147,16 @@ export function initMember({ openCard, el }) {
   }
   function pendingCard() {
     const wrap = el('div', 'simple');
+    if (V2) {
+      wrap.append(el('h2', 'card-title', member.line_change ? '已收到，等我們確認' : '申請已送出'), el('p', 'simple-line', member.line_change
+        ? '我們會打你「原本留的電話」確認是本人。確認後，你原本的資料會全部移到這個 LINE，不用重填。' : '團隊確認後就會通過，這張卡會自動變成正式會員，不用再填一次。'));
+      const dl = el('dl', 'port');
+      for (const [k, v] of [['會員編號', String(member.code || '').slice(0, 7)], ['姓名', member.name], ['電話', member.phone], ['平常帶你的人', member.guide], ['推薦人', member.sponsor_name]]) if (v) dl.append(el('dt', '', k), el('dd', '', v));
+      wrap.append(dl);
+      if (member.coop_pending) wrap.append(el('p', 'note', '共同經營・待確認'));
+      if (canLogout()) { const row = el('div', 'card-buttons reg-actions'); row.append(logoutButton()); wrap.append(row); }
+      return wrap;
+    }
     wrap.append(el('h2', 'card-title', '申請已送出'),
       el('p', 'simple-line', '團隊確認後就會通過，這張卡會自動變成正式會員，不用再填一次。'));
     const dl = el('dl', 'port');
@@ -210,7 +231,7 @@ export function initMember({ openCard, el }) {
     function fillPeaks(keep) {
       const list = leadersOf();
       peakBox.replaceChildren();
-      if (!list.length) { fPeak = null; fPeakOther.hidden = false; if (keep) fPeakOther.value = keep; peakBox.append(fPeakOther); return; }
+      if (V2 || !list.length) { fPeak = null; fPeakOther.hidden = false; if (keep) fPeakOther.value = keep; peakBox.append(fPeakOther); return; }
       fPeak = select('reg-peak', '請選擇', [...list.map((n) => [n, n]), [OTHER, '不在名單上（自己填）']]);
       fPeak.addEventListener('change', () => { fPeakOther.hidden = fPeak.value !== OTHER; if (fPeak.value === OTHER) fPeakOther.focus(); });
       if (keep) { fPeak.value = list.includes(keep) ? keep : OTHER; if (fPeak.value === OTHER) fPeakOther.value = keep; }
@@ -231,11 +252,14 @@ export function initMember({ openCard, el }) {
       cfcBox.append(fCfcOther);
     }
     fillPeaks(old.peak_leader || '');
-    const cField = field('您的 CFC', true, cfcBox, '不確定的話，問介紹你的人');
+    if (V2) { fPeakOther.placeholder = '他的姓名'; fPeakOther.id = 'reg-peak'; }
+    const cField = field('您的 CFC', !V2, cfcBox, V2 ? '不知道可以跳過' : '不確定的話，問介紹你的人');
     cField.querySelector('.reg-label').htmlFor = fCfc ? 'reg-cfc' : 'reg-cfc-other';
     const fSn = input('reg-sn', { maxLength: 40, placeholder: '推薦人的姓名', autocomplete: 'off', value: old.sponsor_name || '' });
-    const sField = field('推薦人姓名', true, fSn, '介紹你加入的人，填姓名就好');
-    const pField = field('離你最近的高峰或成就', true, peakBox, '往上數，第一位是高峰或成就的人；推薦人自己就是的話選他');
+    const fPhone = input('reg-phone', { type: 'tel', inputMode: 'numeric', maxLength: 13, placeholder: '09 開頭，共 10 碼', autocomplete: 'tel', value: old.phone || '' });
+    const fSc = input('reg-sc', { inputMode: 'numeric', maxLength: 7, placeholder: '7 位數字', autocomplete: 'off', value: old.sponsor_code || '' });
+    const sField = field('推薦人姓名', !V2, fSn, V2 ? '介紹你加入的人' : '介紹你加入的人，填姓名就好');
+    const pField = V2 ? field('平常是誰在帶你？', true, peakBox, '填他的全名，不用加「老師」「姊」') : field('離你最近的高峰或成就', true, peakBox, '往上數，第一位是高峰或成就的人；推薦人自己就是的話選他');
     pField.querySelector('.reg-label').htmlFor = 'reg-peak';
 
     // 自己的編號：族譜已有這個編號、名字卻不一樣 → 當場提醒（2026-12-13，防打錯編號）
@@ -266,14 +290,22 @@ export function initMember({ openCard, el }) {
     const coopYes = el('button', 'button', '我們是共同經營'); coopYes.type = 'button';
     const coopNo = el('button', 'button button-sub', '我再檢查一下編號'); coopNo.type = 'button';
     const coopRow = el('div', 'card-buttons'); coopRow.append(coopYes, coopNo);
-    coopBox.append(el('p', '', '這個會員編號已經有人登記了。如果你們是共同經營（兩個人共用這個編號），請按下面按鈕，團隊確認後就會通過。'), coopRow);
+    const lineYes = el('button', 'button', '我換了 LINE'); lineYes.type = 'button';
+    if (V2) {
+      coopYes.className = 'button button-sub'; coopRow.prepend(lineYes); coopRow.classList.add('reg-col');
+      coopBox.append(el('p', '', '這個會員編號已經有人登記了。你是哪一種？'), coopRow);
+    } else coopBox.append(el('p', '', '這個會員編號已經有人登記了。如果你們是共同經營（兩個人共用這個編號），請按下面按鈕，團隊確認後就會通過。'), coopRow);
     const send = el('button', 'button', '送出'); send.type = 'submit';
     const skip = el('button', 'button button-sub', '先逛逛'); skip.type = 'button';
     const actions = el('div', 'card-buttons reg-actions'); actions.append(send, skip);
     if (canLogout()) actions.append(logoutButton());
 
     const codeField = field('會員編號', true, fCode); codeField.append(codeMsg);
-    form.append(codeField, field('姓名', true, fName), bField, field('性別', true, chips), cField, sField, pField, err, coopBox, actions);
+    if (V2) {
+      const fast = el('div', 'reg-fast');
+      fast.append(el('p', 'reg-fast-h', '⚡ 下面填了，會加速通過'), sField, field('推薦人會員編號', false, fSc, '不知道可以空著'), cField);
+      form.append(codeField, field('姓名', true, fName), field('手機號碼', true, fPhone, '換手機或帳號有問題時，用來聯絡你'), bField, field('性別', true, chips), pField, fast, err, coopBox, actions);
+    } else form.append(codeField, field('姓名', true, fName), bField, field('性別', true, chips), cField, sField, pField, err, coopBox, actions);
 
     const fail = (text, focus) => { err.textContent = text; err.hidden = false; (focus || err).scrollIntoView({ block: 'center' }); focus?.focus({ preventScroll: true }); };
     async function submit(coop) {
@@ -286,6 +318,15 @@ export function initMember({ openCard, el }) {
       const day = new Date(y, mo - 1, d);
       if (!y || !mo || !d || day.getMonth() !== mo - 1 || day > new Date()) return fail(MSG.bad_birthday, !y ? fY : !mo ? fM : fD);
       if (!gender) return fail(MSG.bad_gender, gBtn[0]);
+      if (V2) {
+        const phone = fPhone.value.replace(/\D/g, ''), guide = fPeakOther.value.trim(), sc = fSc.value.trim();
+        if (!/^09\d{8}$/.test(phone)) return fail(MSG.bad_phone, fPhone);
+        if (!guide) return fail(MSG.bad_guide, fPeakOther);
+        if (sc && !/^\d{7}$/.test(sc)) return fail(MSG.bad_sponsor_code, fSc);
+        const c = fCfc ? (fCfc.value === OTHER ? fCfcOther.value.trim() : fCfc.value) : fCfcOther.value.trim();
+        return post('register_member3', { p_code: code, p_name: name, p_phone: phone, p_birthday: `${y}-${pad(mo)}-${pad(d)}`, p_gender: gender, p_guide: guide,
+          p_sponsor_name: fSn.value.trim() || null, p_sponsor_code: sc || null, p_cfc: c || null, p_mode: coop === 'line' ? 'line' : coop ? 'coop' : null, p_oa: param('oa') });
+      }
       let cfc = fCfc ? fCfc.value : OTHER;
       if (!cfc) return fail(MSG.bad_cfc, fCfc);
       if (cfc === OTHER) { cfc = fCfcOther.value.trim(); if (!cfc) return fail('請填你的 CFC 姓名', fCfcOther); }
@@ -295,12 +336,14 @@ export function initMember({ openCard, el }) {
       if (!peak) return fail(MSG.bad_peak, fPeak);
       if (peak === OTHER) { peak = fPeakOther.value.trim(); if (!peak) return fail('請填高峰或成就的姓名', fPeakOther); }
 
-      send.disabled = coopYes.disabled = true; send.textContent = '送出中…';
-      try {
-        const r = (await gate({ action: 'register', fn: 'register_member2', args: {
+      return post('register_member2', {
           p_code: code, p_name: name, p_birthday: `${y}-${pad(mo)}-${pad(d)}`, p_gender: gender, p_cfc: cfc, p_peak: peak,
-          p_sponsor_name: sn, p_coop: Boolean(coop), p_oa: param('oa'),
-        } })).data || {};
+          p_sponsor_name: sn, p_coop: Boolean(coop), p_oa: param('oa') });
+    }
+    async function post(fn, args) {
+      send.disabled = coopYes.disabled = lineYes.disabled = true; send.textContent = '送出中…';
+      try {
+        const r = (await gate({ action: 'register', fn, args })).data || {};
         if (r.ok || r.error === 'pending' || r.error === 'already_member') {   // 送出成功（或其實早就送過）→ 換成最新的卡
           regForm = null;
           await lookup(); paint(); openMine(); return;
@@ -310,10 +353,11 @@ export function initMember({ openCard, el }) {
       } catch (e) {
         fail(/_token$/.test(e?.message || '') ? '登入過期了。請關掉這一頁重新打開，登入後再填一次' : '連線失敗，請再試一次');
       }
-      send.disabled = coopYes.disabled = false; send.textContent = '送出';
+      send.disabled = coopYes.disabled = lineYes.disabled = false; send.textContent = '送出';
     }
     form.addEventListener('submit', (e) => { e.preventDefault(); coopBox.hidden = true; submit(false); });
     coopYes.addEventListener('click', () => submit(true));
+    lineYes.addEventListener('click', () => submit('line'));
     coopNo.addEventListener('click', () => { coopBox.hidden = true; fCode.focus(); });
     fCode.addEventListener('input', () => { coopBox.hidden = true; });
     skip.addEventListener('click', () => {

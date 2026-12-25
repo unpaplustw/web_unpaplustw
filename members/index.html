@@ -82,6 +82,8 @@
   details.how .q { background: #fff8e1; border: 1px dashed #e0c97a; border-radius: 12px; padding: 10px 12px; margin: 8px 0; font-size: 16.5px }
   details.how ul { margin: 4px 0 6px 22px; font-size: 16px }
   .tip { font-size: 15px; color: var(--muted); margin-top: 6px }
+  .miss { display: block; width: 100%; margin: 12px 0 14px; padding: 14px 16px; border: 2px solid #e0b100; border-radius: 14px; background: #fff8dc; color: #5c4600; font: inherit; font-size: 18px; line-height: 1.55; text-align: left; cursor: pointer }
+  .miss b { display: block; font-size: 19px }
   .addrow { display: flex; gap: 8px }
   .addrow input { flex: 1; min-width: 0; border: 1.5px solid var(--border); border-radius: 12px; padding: 10px 12px; font-size: 19px }
   .addrow button { flex: none; border: 0; border-radius: 12px; background: var(--gold); color: #fff; font-weight: 800; padding: 0 18px; cursor: pointer }
@@ -213,6 +215,7 @@
 </header>
 
 <main class="wrap">
+  <button type="button" class="miss" id="miss" hidden></button>
   <section id="s-loading" class="center"><p class="muted">載入中…</p></section>
 
   <section id="s-none" class="center" hidden>
@@ -557,6 +560,10 @@
   async function act(fn, args, okMsg) {
     try { await zone(fn, args); await loadBook(); if (okMsg) toast(okMsg); } catch (e) { fail(e); }
   }
+  function showMiss(list) {   // 資料有缺（會員 0）：提醒補，功能照用；表單等新版上線一起開
+    const b = $('miss'); b.hidden = !list.length; b.replaceChildren(Object.assign(document.createElement('b'), { textContent: `📝 還差 ${list.length} 項資料` }), `${list.join('、')}。點這裡補一下，不影響你現在使用。`);
+    b.onclick = () => toast('預覽：點了會打開補資料的表');
+  }
   function renderBook() {
     const box = $('book'); box.replaceChildren();
     const all = book.contacts || [], q = all.length ? $('find-in').value.trim().toLowerCase() : '';   // 搜尋框（2026-12-23）：只在畫面上篩，不重抓
@@ -891,7 +898,9 @@
 
   // ── 🪪 我的資料 ──
   function renderInfo() {
-    const lv = (me.level >= 2) ? 'VVIP' : 'VIP';
+    const V2 = /[?&]v2\b/.test(location.search);   // 2026-12-26 新版：不分 VIP／VVIP，只寫會員；上線時拿掉判斷
+    const lv = V2 ? '會員' : (me.level >= 2) ? 'VVIP' : 'VIP';
+    if (V2 && preview) showMiss(['生日', '電話', '平常帶你的人']);
     $('me-name').textContent = me.name || ''; $('me-lv').textContent = lv;
     const dl = $('info'); dl.replaceChildren();
     for (const [k, v] of [['名字', me.name || ''], ['等級', lv], ['會員編號', String(me.code || '').slice(0, 7)]]) {
