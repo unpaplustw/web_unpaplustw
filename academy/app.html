@@ -162,19 +162,20 @@ body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
     <a class="btn" id="hub-btn" style="max-width:400px;margin-top:20px;text-decoration:none;text-align:center" href="https://liff.line.me/2009692859-h2XfVyCT?member=1">會員開通</a>
   </div>
 
-  <!-- 學院首頁：兩個頁籤＝培訓計劃 17 堂（原新手村）｜制度介紹（初階…）2026-12-11 -->
+  <!-- 學院首頁：三個頁籤＝培訓計劃 17 堂（原新手村）｜制度介紹（初階…）2026-12-11｜小課（一科一個小標，先放自我定位）2026-12-26 -->
   <div id="screen-home" class="screen">
     <div class="hd">
       <div class="hd-icon">🎓</div>
       <div class="hd-title">環球致富學院</div>
       <div class="hd-sub" id="home-sub">歡迎回來</div>
     </div>
-    <div class="atabs" id="atabs"><button type="button" data-t="plan" class="on">培訓計劃</button><button type="button" data-t="sys">制度介紹</button></div>
+    <div class="atabs" id="atabs"><button type="button" data-t="plan" class="on">培訓計劃</button><button type="button" data-t="sys">制度介紹</button><button type="button" data-t="mini">小課</button></div>
     <div id="tab-plan">
       <div class="vprog" id="vprog"></div>
       <div class="village" id="village"><div class="card">載入中…</div></div>
     </div>
     <div id="tab-sys" hidden><div id="sys"><div class="card">載入中…</div></div></div>
+    <div id="tab-mini" hidden><div id="mini"><div class="card">載入中…</div></div></div>
   </div>
 
   <!-- 單課 -->
@@ -276,32 +277,43 @@ document.addEventListener('visibilitychange', () => {
 // ========== 學院首頁 ==========
 
 // 頁籤：培訓計劃｜制度介紹（2026-12-11 Randoph：開一個制度介紹，進去裡面的初階；新手村改名培訓計劃）
-let curTab = 'plan', sys = [], sysLoaded = false;
+let curTab = 'plan', sys = [], mini = [], sysLoaded = false;
 function setTab(t){
   curTab = t;
   document.querySelectorAll('#atabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
   document.getElementById('tab-plan').hidden = t !== 'plan';
   document.getElementById('tab-sys').hidden = t !== 'sys';
-  if(t === 'sys' && !sysLoaded){ loadSystem(); loadExamStatus(); }
+  document.getElementById('tab-mini').hidden = t !== 'mini';
+  if((t === 'sys' || t === 'mini') && !sysLoaded){ loadSystem(); loadExamStatus(); }
 }
 document.getElementById('atabs').addEventListener('click', e => { const b = e.target.closest('button'); if(b) setTab(b.dataset.t); });
 // 制度介紹：一階一個小標（初階，之後進階／高階），每支一分多鐘、沒有練習題
 async function loadSystem(){
   const {data, error} = await gate('get_academy_system', {});
-  if(error || !data?.ok){ document.getElementById('sys').innerHTML = '<div class="card">影片載入失敗，請重新整理</div>'; return; }
-  sys = data.levels || []; sysLoaded = true; renderSystem();
+  if(error || !data?.ok){ ['sys', 'mini'].forEach(k => document.getElementById(k).innerHTML = '<div class="card">影片載入失敗，請重新整理</div>'); return; }
+  // 同一支查詢帶出制度介紹與小課（2026-12-26），照 category 分開
+  const all = data.levels || [];
+  sys = all.filter(x => x.category !== '小課'); mini = all.filter(x => x.category === '小課');
+  sysLoaded = true; renderSystem(); renderMini();
 }
 const lessonCard = (x, label) => {
   const st = x.done ? '<span class="st done">✓ 已看</span>' : x.pct > 0 ? '<span class="st half">看到一半</span>' : '';
   const du = x.duration_sec ? (x.duration_sec < 120 ? '1 分多鐘' : `${Math.round(x.duration_sec/60)} 分鐘`) : '';
   return `<div class="vcard" onclick="openLesson('${x.id}')">
     <div class="img">${x.cover_url ? `<img src="${esc(x.cover_url)}" alt="" loading="lazy">` : ''}</div>
-    <div class="nm"><span class="no">${label}</span>${esc(x.title)}<span class="du">${du}${st}</span></div></div>`;
+    <div class="nm">${label ? `<span class="no">${label}</span>` : ''}${esc(x.title)}<span class="du">${du}${st}</span></div></div>`;
 };
 function renderSystem(){
   document.getElementById('sys').innerHTML = sys.map(lv =>
     `<h3 class="lv">${esc(lv.title)}<small>${lv.lessons.length} 支</small></h3><div class="village tall">${lv.lessons.map(x => lessonCard(x, 'EP' + x.no)).join('')}</div>`
   ).join('<div style="height:18px"></div>') + (sys.length ? examCard() : '') || '<div class="card">影片準備中</div>';
+}
+
+// 小課：一科一個小標（2026-12-26 先放自我定位寫作教學 5 支，橫式；不編號，標題自己帶「前導／寫以前…」）
+function renderMini(){
+  document.getElementById('mini').innerHTML = mini.map(c =>
+    `<h3 class="lv">${esc(c.title)}<small>${c.lessons.length} 支</small></h3><div class="village">${c.lessons.map(x => lessonCard(x, '')).join('')}</div>`
+  ).join('<div style="height:18px"></div>') || '<div class="card">影片準備中</div>';
 }
 
 // ========== 初階小考（2026-12-11 Randoph：「是不是要有個考試會比較有儀式感」）==========
@@ -383,6 +395,7 @@ function leaveExam(){ ex = null; setTab('sys'); renderSystem(); go('home'); }
 function findRow(id){
   const a = starter.find(x => x.id === id); if(a) return {row: a, kind: 'plan', list: starter, label: pad2(a.no)};
   for(const lv of sys){ const b = lv.lessons.find(x => x.id === id); if(b) return {row: b, kind: 'sys', list: lv.lessons, label: 'EP' + b.no, lv}; }
+  for(const lv of mini){ const c = lv.lessons.find(x => x.id === id); if(c) return {row: c, kind: 'mini', list: lv.lessons, label: '', lv}; }
   return null;
 }
 
@@ -448,17 +461,20 @@ function renderNext(lessonId){
   const f = findRow(lessonId);
   if(!f){ el.innerHTML = ''; return; }
   const i = f.list.findIndex(x => x.id === lessonId), nx = f.list[i+1];
-  const home = f.kind === 'sys' ? '回制度介紹' : '回培訓計劃';
+  const home = HOME[f.kind];
   el.innerHTML = nx
-    ? `<button class="btn" onclick="openLesson('${nx.id}')">下一${f.kind === 'sys' ? '集' : '堂'}：${f.kind === 'sys' ? 'EP' + nx.no : pad2(nx.no)} ${esc(nx.title)} →</button>`
+    ? `<button class="btn" onclick="openLesson('${nx.id}')">${f.kind === 'mini' ? `下一支：${esc(nx.title)}` : `下一${f.kind === 'sys' ? '集' : '堂'}：${f.kind === 'sys' ? 'EP' + nx.no : pad2(nx.no)} ${esc(nx.title)}`} →</button>`
     : `<button class="btn sec" onclick="goVillage()">← ${home}</button>`;
 }
-function goVillage(){ if(curTab === 'sys') renderSystem(); else renderVillage(); go('home'); }
+const HOME = {plan: '回培訓計劃', sys: '回制度介紹', mini: '回小課'};
+function goVillage(){ if(curTab === 'sys') renderSystem(); else if(curTab === 'mini') renderMini(); else renderVillage(); go('home'); }
 // 第 6 堂「確信制度」下面接制度介紹（Randoph 2026-12-11「可以」）
 function renderTip(f){
   const el = document.getElementById('lesson-tip');
   el.innerHTML = f?.kind === 'plan' && f.row.no === 6
-    ? '<button type="button" class="tip-sys" onclick="setTab(\'sys\'); go(\'home\')">想一次看懂每一種獎金？看制度介紹 ›<small>初階 10 支，一集一種獎金，每支一分多鐘</small></button>' : '';
+    ? '<button type="button" class="tip-sys" onclick="setTab(\'sys\'); go(\'home\')">想一次看懂每一種獎金？看制度介紹 ›<small>初階 10 支，一集一種獎金，每支一分多鐘</small></button>'
+    : f?.kind === 'plan' && f.row.no === 11   // 第 11 堂「自我定位」→ 小課（2026-12-26 Randoph「好」）
+    ? '<button type="button" class="tip-sys" onclick="setTab(\'mini\'); go(\'home\')">想自己寫寫看？看自我定位小課 ›<small>5 支，從前導寫到最後一句，每支三分鐘左右</small></button>' : '';
 }
 
 // 練習題原文開頭有編號（"09."），清單自己會編號 → 去掉重複的
@@ -498,8 +514,8 @@ async function openLesson(id){
   }
   const l = data.lesson;
   const f = findRow(l.id), sv = f?.row;
-  document.getElementById('lesson-title').textContent = f ? f.label + ' ' + l.title : l.title;
-  document.getElementById('lesson-back').textContent = f?.kind === 'sys' ? '← 回制度介紹' : '← 回培訓計劃';
+  document.getElementById('lesson-title').textContent = f?.label ? f.label + ' ' + l.title : l.title;
+  document.getElementById('lesson-back').textContent = '← ' + HOME[f?.kind || 'plan'];
 
   document.getElementById('player').classList.toggle('tall', f?.kind === 'sys');   // 制度介紹＝直式短片
   const code = ctx.member?.np_member_code || ctx.member?.name || '';
@@ -519,7 +535,7 @@ async function openLesson(id){
   const hw = Array.isArray(l.homework) ? l.homework : [];
   renderHw(hw);
   document.querySelector('#screen-lesson .hw-intro').style.display = hw.length ? '' : 'none';
-  document.getElementById('hw-box').hidden = f?.kind === 'sys' && !hw.length;   // 制度介紹沒有練習題：整塊不顯示
+  document.getElementById('hw-box').hidden = (f?.kind === 'sys' || f?.kind === 'mini') && !hw.length;   // 制度介紹、小課沒有練習題：整塊不顯示
 
   // 看過紀錄：Vimeo 播到 9 成算看過；沒有影片的單元點進來就算
   if(l.video_id && l.video_platform === 'vimeo'){
@@ -555,17 +571,21 @@ function previewInit(){
   window.loadStarter = () => { starter = [{"id": "l1", "no": 1, "title": "前導", "cover_url": "https://i.vimeocdn.com/video/2185881090-43b459ab39a0d8f46e4dea09be14d65a1ffb9cd73b5229415a6405b3cac28e85-d_640", "duration_sec": 352, "pct": 100, "done": true}, {"id": "l2", "no": 2, "title": "夢想版", "cover_url": "https://i.vimeocdn.com/video/2185776967-f37475ba821f45eafdcb5eb7bcd6653f2273fe4eeb4f2406cd22a2c6cfda0b93-d_640", "duration_sec": 419, "pct": 40, "done": false}, {"id": "l3", "no": 3, "title": "確信行業", "cover_url": "https://i.vimeocdn.com/video/2202401425-3b4de6b61698ec2fac47f899ca848c4feef673cc8eff0be3292e86474eea5eb0-d_640", "duration_sec": 1627, "pct": 0, "done": false}, {"id": "l4", "no": 4, "title": "確信公司", "cover_url": "https://i.vimeocdn.com/video/2185777684-9d18a55dd9aa7f4b0c45200390154a81270097bd57b80313199f603dc7baa90f-d_640", "duration_sec": 276, "pct": 0, "done": false}, {"id": "l5", "no": 5, "title": "五大商品優勢", "cover_url": "https://i.vimeocdn.com/video/2187362631-7be686d085f77d2e697f08dcd33dc55772c3736104ba36a5f12c1c44a8985cd8-d_640", "duration_sec": 1360, "pct": 0, "done": false}, {"id": "l6", "no": 6, "title": "確信制度", "cover_url": "https://i.vimeocdn.com/video/2185778479-5c76b1a441deba90bf7930e9c3f6532701f5e7fcb9e4dbc0c12abc7e5f106b21-d_640", "duration_sec": 1015, "pct": 0, "done": false}]; renderVillage(); };
   window.loadSystem = () => { sys = [{id: 'c1', title: '初階', lessons: [
     {id: 's1', no: 1, title: '三種方案怎麼挑', cover_url: 'https://i.vimeocdn.com/video/2236072678-0c0f75144390205ba03600808bd3bef498096ca5e8acbe3d971e5711ee0fcce3-d_360x640?region=us', duration_sec: 93, pct: 0, done: false},
-    {id: 's2', no: 2, title: '有效資格', cover_url: 'https://i.vimeocdn.com/video/2236073008-a4abef30e8cadbe2782eda48a813f833f0578bcea629eba99304263f950f1f84-d_360x640?region=us', duration_sec: 104, pct: 0, done: false}]}]; sysLoaded = true; renderSystem(); };
+    {id: 's2', no: 2, title: '有效資格', cover_url: 'https://i.vimeocdn.com/video/2236073008-a4abef30e8cadbe2782eda48a813f833f0578bcea629eba99304263f950f1f84-d_360x640?region=us', duration_sec: 104, pct: 0, done: false}]}];
+    mini = [{id: 'm', title: '自我定位', category: '小課', lessons: [
+    {id: 'm1', no: 1, title: '前導：為什麼先講自己的故事', cover_url: 'https://i.vimeocdn.com/video/2241861205-424b93141b04e6e453708628f82c1a97e6b71820daeed658afd5070a3564612e-d_640?region=us', duration_sec: 183, pct: 100, done: true},
+    {id: 'm2', no: 2, title: '寫以前：讓他說「我也是這樣」', cover_url: 'https://i.vimeocdn.com/video/2241861217-f1cea2c34e4fa3bba89a726882a2cb01924124584eff3112ca2d2570577b6b7e-d_640?region=us', duration_sec: 189, pct: 30, done: false}]}];
+    sysLoaded = true; renderSystem(); renderMini(); };
   renderHome();
   window.openLesson = (id) => {
     const f = findRow(id);
-    document.getElementById('lesson-title').textContent = f.label + ' ' + f.row.title;
-    document.getElementById('lesson-back').textContent = f.kind === 'sys' ? '← 回制度介紹' : '← 回培訓計劃';
+    document.getElementById('lesson-title').textContent = f.label ? f.label + ' ' + f.row.title : f.row.title;
+    document.getElementById('lesson-back').textContent = '← ' + HOME[f.kind];
     document.getElementById('player').innerHTML =
       '<div class="noplay">預覽模式不載入影片</div><div class="mark">NP000000</div>';
     document.getElementById('player').classList.toggle('tall', f.kind === 'sys');
-    renderHw(f.kind === 'sys' ? [] : ['說出3個傳直銷的優勢。【錄音1分鐘內】', '這個單元對我的幫助？【錄音1分鐘內】']);
-    document.getElementById('hw-box').hidden = f.kind === 'sys';
+    renderHw(f.kind !== 'plan' ? [] : ['說出3個傳直銷的優勢。【錄音1分鐘內】', '這個單元對我的幫助？【錄音1分鐘內】']);
+    document.getElementById('hw-box').hidden = f.kind !== 'plan';
     go('lesson'); renderNext(id); renderTip(f);
   };
 }
