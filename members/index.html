@@ -129,6 +129,25 @@
   .cert { display: flex; gap: 14px; align-items: center; padding: 8px 0 }
   .cert img { width: 88px; height: 88px; image-rendering: pixelated; flex: none }
   .cert b { display: block; font-size: 20px } .cert small { color: var(--muted); font-size: 15px }
+  /* 自我定位的數據圖＋AI 建議（2026-12-27 Randoph：桿子、六題亮幾題、三條故事線；數字由審稿時填，不自動評分） */
+  .sg { display: grid; gap: 16px; margin: 6px 0 12px }
+  .sg-bar { position: relative; height: 16px; border-radius: 99px; margin: 20px 24px 16px; background: #ece6d9 }
+  .sg-fill { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: linear-gradient(90deg, #efdfae, var(--gold)); overflow: hidden }
+  .sg-fill::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.75) 50%, transparent 70%); background-size: 220% 100%; animation: sgshine 2.4s linear infinite }
+  @keyframes sgshine { from { background-position: 160% 0 } to { background-position: -60% 0 } }
+  .sg-squid { position: absolute; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; background: #fff; border: 3px solid var(--gold); display: grid; place-items: center; font-size: 27px; line-height: 1; box-shadow: 0 0 0 6px rgba(184,150,12,.16), 0 3px 8px rgba(90,70,0,.25) }
+  .sg-ends { display: flex; justify-content: space-between; font-size: 16px; font-weight: 800; color: #756e60 } .sg-ends span:last-child { color: var(--gold) }
+  .sg-head { text-align: center; font-size: 24px; font-weight: 800; line-height: 1.35; margin-top: 8px }
+  .sg-sec { border-top: 1px solid var(--border); padding-top: 14px } .sg-sec h3 { font-size: 19px; color: var(--gold); line-height: 1.4 }
+  .sg-sub { font-size: 15.5px; color: #756e60; line-height: 1.5 }
+  .sg-row { display: flex; justify-content: space-between; align-items: center; gap: 10px }
+  .sg-big { font-size: 42px; font-weight: 800; line-height: 1; color: var(--gold); font-variant-numeric: tabular-nums; white-space: nowrap } .sg-big small { font-size: 20px; color: #756e60 }
+  .sg svg { display: block; width: 100%; height: auto; margin-top: 6px }
+  .sg-lab { font-size: 16px; font-weight: 800; fill: var(--text) } .sg-num { font-size: 20px; font-weight: 800; fill: var(--gold); font-variant-numeric: tabular-nums } .sg-num.low { fill: var(--redt) }
+  .sg-pulse { animation: sgpulse 1.5s ease-in-out infinite; transform-box: fill-box; transform-origin: center } @keyframes sgpulse { 50% { transform: scale(1.9); opacity: .15 } }
+  .sg-flow { stroke-dasharray: 10 8; animation: sgflow .9s linear infinite } @keyframes sgflow { to { stroke-dashoffset: -18 } }
+  .sg-tip { margin-top: 8px; line-height: 1.65 } .sg-tip b { display: block; font-size: 16.5px; color: var(--gold) }
+  @media (prefers-reduced-motion: reduce) { .sg-fill::after, .sg-pulse, .sg-flow { animation: none } }
   /* 我的自我定位（2026-12-09） */
   .sp-st { font-size: 19px; font-weight: 800; padding: 8px 12px; border-radius: 12px; margin: 4px 0 10px; background: #faf8f3 }
   .sp-st small { display: block; font-size: 15px; font-weight: 400; color: var(--muted); line-height: 1.5 }
@@ -382,7 +401,8 @@
     days: [{ day: addDays(today, -1), meet: 3, invite: 2, present: 1, seminar: 0, act_pts: 12, close_pts: 100, close_n: 1, by: null }, { day: addDays(today, -2), meet: 1, invite: 1, present: 0, seminar: 1, act_pts: 8, close_pts: 0, close_n: 0, by: '游育杰' }],
     goal: 4, meeting: '每週二 晚上 8 點', id: 1,
     sp: { status: 'ask', draft: ['以前在銀行上班，每天加班到很晚', '換過兩次工作，收入還是卡住', '朋友林姐找我去聽說明會，一開始很懷疑', '看到這裡的人很真誠', '', '如果你也卡住了，來聽聽看'],
-          questions: ['加入前，你在綠佳利看到什麼才決定的？'], answers: [], published: [true, true, true, true, true, true], published_at: '2026-11-19', hero_code: 'y5c4d9' },
+          questions: ['聽完說明之後，你為什麼決定加入？'], answers: [],
+          advice: { pos: 68, head: '快好了，再補一題', v: [100, 100, 100, 80, 63, 100], old: [60, 100, 100, 0, 17, 40], th: [[1, 1, 0], [1, 0, .5], [1, 1, .5]], good: '以前的難處寫得很真，這段不要改。', more: '後面少了一段：你為什麼決定加入？' }, published: [true, true, true, true, true, true], published_at: '2026-11-19', hero_code: 'y5c4d9' },
     org: [{ name: '張麗玲', side: '左', gen: 1, tag: '放', member: true, member_id: 'm-li', filled: 3, pts: 46, stuck: 0 },
            { name: '陳阿姨', side: '左', gen: 1, tag: '接', note: '謝老師以下，中間約二三十代聯絡不上', member: true, member_id: 'm-chen', filled: 1, stuck: 0 },
           { name: '尹翔', side: '左', gen: 1, tag: '放', member: false, member_id: null, filled: 0, stuck: 0 },
@@ -823,18 +843,69 @@
     }
     renderSP();
   }
+  // 數據圖（2026-12-27）：advice＝{pos,head,v[6],old[6]?,th[3][3],good,more,more_title}，由審稿時用 sp_advise 寫入
+  const SG_NAMES = ['卡在哪', '試過', '誰分享', '願意去', '加入理由', '對自己說'], SG_LIT = 80;
+  const sgOk = (a) => a && Array.isArray(a.v) && a.v.length === 6 && Array.isArray(a.th) && a.th.length === 3;
+  const sgLit = (v) => v.filter((x) => Number(x) >= SG_LIT - .01).length;
+  function sgHtml(a) {
+    const up = Array.isArray(a.old) ? sgLit(a.v) - sgLit(a.old) : 0;
+    return `<div class="sg"><div><div class="sg-bar"><div class="sg-fill"></div><div class="sg-squid" aria-hidden="true">🦑</div></div><div class="sg-ends"><span>還不建議上線</span><span>推薦上線</span></div><div class="sg-head">${spEsc(a.head)}</div></div>`
+      + `<div class="sg-sec"><div class="sg-row"><div><h3>六題亮了幾題</h3><div class="sg-sub">看故事完不完整，不是打成績</div></div><div class="sg-big"><span class="sg-lit">0</span><small>／6</small></div></div><svg class="sg-hex" viewBox="0 0 360 326" role="img" aria-label="六題完成度"></svg>`
+      + (Array.isArray(a.old) ? `<div class="sg-sub">虛線是上一版${up > 0 ? `，這一版多亮了 ${up} 題` : '，金色是這一版'}</div>` : '') + '</div>'
+      + '<div class="sg-sec"><h3>三條故事線，接上了嗎</h3><div class="sg-sub">前面講的難處，後面要有交代</div><svg class="sg-lines" viewBox="0 0 360 206" role="img" aria-label="健康、財富、時間三條故事線"></svg></div>'
+      + `<div class="sg-sec"><h3>AI 建議</h3><div class="sg-sub">魷魚管理師審查過，給你這些建議</div><p class="sg-tip"><b>寫得好</b>${spEsc(a.good)}</p><p class="sg-tip"><b>${spEsc(a.more_title || '可以更好')}</b>${spEsc(a.more)}</p></div></div>`;
+  }
+  function sgDraw(el, a, t) {
+    const C = [180, 163], R = 98, pt = (i, r) => { const g = (-90 + 60 * i) * Math.PI / 180; return [C[0] + r * Math.cos(g), C[1] + r * Math.sin(g)]; };
+    const poly = (f) => SG_NAMES.map((_, i) => pt(i, f(i)).map((n) => n.toFixed(1)).join(',')).join(' ');
+    const ease = (x) => 1 - Math.pow(1 - x, 3), part = (x) => Math.max(0, Math.min(1, x)), old = Array.isArray(a.old) ? a.old.map(Number) : null;
+    const p = Math.max(3, Math.min(97, Number(a.pos) || 0)) * ease(t);
+    el.querySelector('.sg-fill').style.width = p + '%'; el.querySelector('.sg-squid').style.left = p + '%';
+    const val = a.v.map((x, i) => { const from = old ? old[i] : 0; return from + (Number(x) - from) * ease(part(t * 2.2 - i * .2)); });
+    el.querySelector('.sg-lit').textContent = sgLit(val);
+    let h = [1, .75, .5, .25].map((k) => `<polygon points="${poly(() => R * k)}" fill="${k === 1 ? '#fffdf7' : 'none'}" stroke="#e3dccb" stroke-width="${k === 1 ? 2 : 1}"/>`).join('');
+    h += SG_NAMES.map((_, i) => { const q = pt(i, R); return `<line x1="${C[0]}" y1="${C[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#e9e3d5"/>`; }).join('');
+    if (old) h += `<polygon points="${poly((i) => Math.max(4, R * old[i] / 100))}" fill="none" stroke="#8c8577" stroke-width="2" stroke-dasharray="5 5"/>`;
+    h += `<polygon points="${poly((i) => Math.max(4, R * val[i] / 100))}" fill="rgba(184,150,12,.28)" stroke="#b8960c" stroke-width="3" stroke-linejoin="round"/>`;
+    h += SG_NAMES.map((n, i) => { const o = pt(i, R), ok = val[i] >= SG_LIT - .01, side = i === 0 || i === 3 ? 'middle' : i < 3 ? 'start' : 'end';
+      const x = o[0] + (side === 'start' ? 13 : side === 'end' ? -13 : 0), y = i === 0 ? o[1] - 34 : i === 3 ? o[1] + 28 : o[1] - 4;
+      return (ok ? '' : `<circle class="sg-pulse" cx="${o[0]}" cy="${o[1]}" r="8" fill="#c0464a" opacity=".35"/>`)
+        + `<circle cx="${o[0]}" cy="${o[1]}" r="6" fill="${ok ? '#b8960c' : '#fff'}" stroke="${ok ? '#b8960c' : '#c0464a'}" stroke-width="2.5"/>`
+        + `<text class="sg-lab" x="${x}" y="${y}" text-anchor="${side}">${n}</text><text class="sg-num${ok ? '' : ' low'}" x="${x}" y="${y + 21}" text-anchor="${side}">${Math.round(val[i])}%</text>`; }).join('');
+    el.querySelector('.sg-hex').innerHTML = h;
+    const X = [96, 206, 316], Y = [62, 116, 170];
+    let l = ['以前的難處', '試過的方法', '加入的理由'].map((n, i) => `<text x="${i === 2 ? 310 : X[i]}" y="20" text-anchor="middle" font-size="15.5" font-weight="700" fill="#756e60">${n}</text>`).join('');
+    a.th.forEach((row, j) => { const y = Y[j], r = row.map(Number);
+      l += `<text x="4" y="${y + 7}" font-size="20" font-weight="800" fill="#2d2a24">${['健康', '財富', '時間'][j]}</text>`;
+      for (let k = 0; k < 2; k++) { const both = r[k] === 1 && r[k + 1] === 1, some = r[k] > 0 && r[k + 1] > 0, x1 = X[k] + 17, x2 = x1 + (X[k + 1] - X[k] - 34) * part(t * 3 - j * .3 - k * .6);
+        l += both ? `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="#f0dfa6" stroke-width="7" stroke-linecap="round"/><line class="sg-flow" x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="#b8960c" stroke-width="4"/>`
+          : `<line x1="${x1}" y1="${y}" x2="${X[k + 1] - 17}" y2="${y}" stroke="${some ? '#d9bf5c' : '#d5cfc2'}" stroke-width="3" stroke-dasharray="3 7" stroke-linecap="round"/>`; }
+      r.forEach((v, k) => { const x = X[k];
+        if (v < 1) l += `<circle class="sg-pulse" cx="${x}" cy="${y}" r="13" fill="${v ? '#b8960c' : '#c0464a'}" opacity=".22"/>`;
+        l += `<circle cx="${x}" cy="${y}" r="14" fill="${v === 1 ? '#b8960c' : '#fff'}" stroke="${v === 0 ? '#c0464a' : '#b8960c'}" stroke-width="2.5"/><text x="${x}" y="${y + 5.5}" text-anchor="middle" font-size="15" font-weight="800" fill="${v === 1 ? '#fff' : v ? '#8a6f00' : '#c0464a'}">${v === 1 ? '✓' : v ? '弱' : '缺'}</text>`; }); });
+    el.querySelector('.sg-lines').innerHTML = l;
+  }
+  function sgStart(el, a) {   // 先畫好成品，滑到看得見才播一次動畫
+    sgDraw(el, a, 1);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || !window.IntersectionObserver) return;
+    const io = new IntersectionObserver((en) => { if (!en.some((e) => e.isIntersecting)) return; io.disconnect();
+      const s = performance.now(), f = (n) => { const t = Math.max(0, Math.min(1, (n - s) / 1900)); sgDraw(el, a, t); if (t < 1 && el.isConnected) requestAnimationFrame(f); }; requestAnimationFrame(f); }, { threshold: .15 });
+    io.observe(el);
+  }
   function spEditor(ro) {
     return SPQ.map(([q, h], i) => `<div class="sp-q"><b>${q}</b><small>${h}</small><textarea data-b="${i}" maxlength="2000" ${ro ? 'readonly' : ''}>${spEsc(SP.draft[i])}</textarea></div>`).join('')
       + (ro ? '' : '<div class="sp-acts">' + (SP.pubText && (spEdit || SP.status === 'draft') ? '<button type="button" id="sp-cancel">不改了</button>' : '') + '<button type="button" id="sp-keep">存草稿</button><button type="button" class="go" id="sp-send">送出審核</button></div>');
   }
   function renderSP() {
-    const d = SP, live = Array.isArray(d.published), box = $('sp');
+    const d = SP, live = Array.isArray(d.published), box = $('sp'), adv = d.status !== 'review' && sgOk(d.advice) ? d.advice : null;
     let h = '';
-    if (d.status === 'review') h += '<div class="sp-st rev">⏳ 審核中<small>游育杰看過後，會在這裡回覆。審核中先不能修改。</small></div>';
+    if (d.status === 'review') h += '<div class="sp-st rev">⏳ 審核中<small>魷魚管理師看過後，會在這裡回覆。審核中先不能修改。</small></div>';
+    else if (d.status === 'ask' && adv) h += '';   // 有建議時，桿子就是狀態
     else if (d.status === 'ask') h += '<div class="sp-st ask">✍️ 要補充<small>請回答下面的問題，打字就可以，送出後再審一次。</small></div>';
     else if (live && d.status === 'done') h += `<div class="sp-st live">✅ 已上線<small>${(d.published_at || '').replaceAll('-', '/')} 審核通過，已經放上優秀會員歷程。</small></div>`;
     else if (live) h += '<div class="sp-st live">✅ 已上線<small>你正在修改新版（還沒送出），網頁上照樣是舊版。</small></div>';
     else h += '<div class="sp-st">還沒交<small>照下面六題寫你自己的故事，寫好按「送出審核」。可以先存草稿，慢慢寫。</small></div>';
+    if (adv) h += sgHtml(adv);
     if (d.status === 'ask') {
       h += d.questions.map((q, i) => `<div class="sp-q"><b>問題 ${i + 1}：${spEsc(q)}</b><textarea data-a="${i}" maxlength="2000">${spEsc((d.answers || [])[i])}</textarea></div>`).join('')
         + '<div class="sp-acts"><button type="button" class="go" id="sp-ans">送出回答</button></div>';
@@ -853,6 +924,7 @@
     else if (live && d.status === 'done' && !spEdit) h += '<div class="sp-acts"><button type="button" id="sp-open">我要修改</button></div>';
     else h += spEditor(false);
     box.innerHTML = h;
+    if (adv) sgStart(box.querySelector('.sg'), adv);
     const beats = () => [...box.querySelectorAll('textarea[data-b]')].map((t) => t.value.trim());
     if ($('sp-copy')) $('sp-copy').onclick = () => {
       const url = 'https://unpaplus.com.tw/heroes/#' + encodeURIComponent(SP.hero_code);
@@ -881,12 +953,12 @@
       const a = [...box.querySelectorAll('textarea[data-a]')].map((t) => t.value.trim());
       if (a.some((t) => !t)) { toast('每一題都要回答'); return; }
       $('sp-ans').disabled = true;
-      try { await zone('sp_answer', { p_answers: a }); toast('已送出回答，等游育杰再看一次'); await loadSP(); } catch (e) { fail(e); $('sp-ans').disabled = false; }
+      try { await zone('sp_answer', { p_answers: a }); toast('已送出回答，等魷魚管理師再看一次'); await loadSP(); } catch (e) { fail(e); $('sp-ans').disabled = false; }
     };
   }
   async function spSave(b, submit) {
     const btn = $(submit ? 'sp-send' : 'sp-keep'); if (btn) btn.disabled = true;
-    try { await zone('sp_save', { p_beats: b, p_submit: submit }); toast(submit ? '已送出，等游育杰審核' : '草稿存好了'); spEdit = false; await loadSP(); }
+    try { await zone('sp_save', { p_beats: b, p_submit: submit }); toast(submit ? '已送出，等魷魚管理師審核' : '草稿存好了'); spEdit = false; await loadSP(); }
     catch (e) { fail(e); if (btn) btn.disabled = false; }
   }
 
