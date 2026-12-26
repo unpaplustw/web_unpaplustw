@@ -162,14 +162,14 @@ body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
     <a class="btn" id="hub-btn" style="max-width:400px;margin-top:20px;text-decoration:none;text-align:center" href="https://liff.line.me/2009692859-h2XfVyCT?member=1">會員開通</a>
   </div>
 
-  <!-- 學院首頁：三個頁籤＝培訓計劃 17 堂（原新手村）｜制度介紹（初階…）2026-12-11｜小課（一科一個小標，先放自我定位）2026-12-26 -->
+  <!-- 學院首頁：三個頁籤＝真人講解 17 堂（原培訓計劃、新手村）｜制度介紹（初階…）2026-12-11｜自我定位（寫作教學 5 支）2026-12-26；頁籤＝主題，每個主題自己一條進度 -->
   <div id="screen-home" class="screen">
     <div class="hd">
       <div class="hd-icon">🎓</div>
       <div class="hd-title">環球致富學院</div>
       <div class="hd-sub" id="home-sub">歡迎回來</div>
     </div>
-    <div class="atabs" id="atabs"><button type="button" data-t="plan" class="on">培訓計劃</button><button type="button" data-t="sys">制度介紹</button><button type="button" data-t="mini">小課</button></div>
+    <div class="atabs" id="atabs"><button type="button" data-t="plan" class="on">真人講解</button><button type="button" data-t="sys">制度介紹</button><button type="button" data-t="mini">自我定位</button></div>
     <div id="tab-plan">
       <div class="vprog" id="vprog"></div>
       <div class="village" id="village"><div class="card">載入中…</div></div>
@@ -180,7 +180,7 @@ body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
 
   <!-- 單課 -->
   <div id="screen-lesson" class="screen">
-    <div class="back" id="lesson-back" onclick="goVillage()">← 回培訓計劃</div>
+    <div class="back" id="lesson-back" onclick="goVillage()">← 回真人講解</div>
     <div class="hd" style="padding:8px 0 14px">
       <div class="hd-title" id="lesson-title" style="font-size:21px;line-height:1.4"></div>
     </div>
@@ -303,17 +303,22 @@ const lessonCard = (x, label) => {
     <div class="img">${x.cover_url ? `<img src="${esc(x.cover_url)}" alt="" loading="lazy">` : ''}</div>
     <div class="nm">${label ? `<span class="no">${label}</span>` : ''}${esc(x.title)}<span class="du">${du}${st}</span></div></div>`;
 };
+// 每個主題（頁籤）自己一條進度（2026-12-26 Randoph：「課程進度就是每個主題為主」）
+const progBox = (name, list) => { const done = list.filter(x => x.done).length, total = list.length;
+  return `<div class="vprog"><div class="t"><span>${name}進度</span><span>已看 <b>${done}</b>／${total}</span></div>
+    <div class="bar"><i style="width:${total ? Math.round(done*100/total) : 0}%"></i></div></div>`; };
 function renderSystem(){
-  document.getElementById('sys').innerHTML = sys.map(lv =>
+  document.getElementById('sys').innerHTML = (sys.length ? progBox('制度介紹', sys.flatMap(lv => lv.lessons)) : '') + sys.map(lv =>
     `<h3 class="lv">${esc(lv.title)}<small>${lv.lessons.length} 支</small></h3><div class="village tall">${lv.lessons.map(x => lessonCard(x, 'EP' + x.no)).join('')}</div>`
   ).join('<div style="height:18px"></div>') + (sys.length ? examCard() : '') || '<div class="card">影片準備中</div>';
 }
 
-// 小課：一科一個小標（2026-12-26 先放自我定位寫作教學 5 支，橫式；不編號，標題自己帶「前導／寫以前…」）
+// 自我定位頁籤（DB category＝小課）：寫作教學 5 支，橫式；不編號、不放小標，標題自己帶「前導／寫以前…」（2026-12-26）
 function renderMini(){
-  document.getElementById('mini').innerHTML = mini.map(c =>
-    `<h3 class="lv">${esc(c.title)}<small>${c.lessons.length} 支</small></h3><div class="village">${c.lessons.map(x => lessonCard(x, '')).join('')}</div>`
-  ).join('<div style="height:18px"></div>') || '<div class="card">影片準備中</div>';
+  const list = mini.flatMap(c => c.lessons);
+  document.getElementById('mini').innerHTML = list.length
+    ? progBox('自我定位', list) + `<div class="village">${list.map(x => lessonCard(x, '')).join('')}</div>`
+    : '<div class="card">影片準備中</div>';
 }
 
 // ========== 初階小考（2026-12-11 Randoph：「是不是要有個考試會比較有儀式感」）==========
@@ -420,7 +425,7 @@ const pad2 = n => String(n).padStart(2,'0');
 function renderVillage(){
   const done = starter.filter(x => x.done).length, total = starter.length;
   document.getElementById('vprog').innerHTML =
-    `<div class="t"><span>培訓計劃進度</span><span>已看 <b>${done}</b>／${total}</span></div>
+    `<div class="t"><span>真人講解進度</span><span>已看 <b>${done}</b>／${total}</span></div>
      <div class="bar"><i style="width:${total ? Math.round(done*100/total) : 0}%"></i></div>`;
   document.getElementById('village').innerHTML = starter.map(x => {
     const st = x.done ? '<span class="st done">✓ 已看</span>'
@@ -466,15 +471,15 @@ function renderNext(lessonId){
     ? `<button class="btn" onclick="openLesson('${nx.id}')">${f.kind === 'mini' ? `下一支：${esc(nx.title)}` : `下一${f.kind === 'sys' ? '集' : '堂'}：${f.kind === 'sys' ? 'EP' + nx.no : pad2(nx.no)} ${esc(nx.title)}`} →</button>`
     : `<button class="btn sec" onclick="goVillage()">← ${home}</button>`;
 }
-const HOME = {plan: '回培訓計劃', sys: '回制度介紹', mini: '回小課'};
+const HOME = {plan: '回真人講解', sys: '回制度介紹', mini: '回自我定位'};
 function goVillage(){ if(curTab === 'sys') renderSystem(); else if(curTab === 'mini') renderMini(); else renderVillage(); go('home'); }
 // 第 6 堂「確信制度」下面接制度介紹（Randoph 2026-12-11「可以」）
 function renderTip(f){
   const el = document.getElementById('lesson-tip');
   el.innerHTML = f?.kind === 'plan' && f.row.no === 6
     ? '<button type="button" class="tip-sys" onclick="setTab(\'sys\'); go(\'home\')">想一次看懂每一種獎金？看制度介紹 ›<small>初階 10 支，一集一種獎金，每支一分多鐘</small></button>'
-    : f?.kind === 'plan' && f.row.no === 11   // 第 11 堂「自我定位」→ 小課（2026-12-26 Randoph「好」）
-    ? '<button type="button" class="tip-sys" onclick="setTab(\'mini\'); go(\'home\')">想自己寫寫看？看自我定位小課 ›<small>5 支，從前導寫到最後一句，每支三分鐘左右</small></button>' : '';
+    : f?.kind === 'plan' && f.row.no === 11   // 第 11 堂「自我定位」→ 自我定位頁籤（2026-12-26 Randoph「好」）
+    ? '<button type="button" class="tip-sys" onclick="setTab(\'mini\'); go(\'home\')">想自己寫寫看？看自我定位寫作教學 ›<small>5 支，從前導寫到最後一句，每支三分鐘左右</small></button>' : '';
 }
 
 // 練習題原文開頭有編號（"09."），清單自己會編號 → 去掉重複的
