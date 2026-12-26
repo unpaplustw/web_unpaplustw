@@ -11,7 +11,7 @@ import { MEMBER } from './data.js';
 const GATE = 'https://nsgqsopqlkhayuefdout.supabase.co/functions/v1/member-gate';
 const LATER_KEY = 'aplus-reg-later';   // 按過「先逛逛」：之後進站不再自動跳註冊表（右上角按鈕還在）
 const OTHER = '__other__';
-// 會員開通（2026-12-26 Randoph 定）：來填的人本來就是綠佳利會員，是「開通官網」不是入會。組織只問兩件、都必填（同日再改）：介紹人姓名＋編號（照綠佳利 App）、你上面最近的高峰領袖（選了自動帶出 CFC；存 members.guide）。不問「平常是誰在帶你」，會填到旁線；送出後會員編號不能改
+// 會員開通（2026-12-26 Randoph 定）：來填的人本來就是綠佳利會員，是「開通官網」不是入會。組織只問兩件（同日再改）：介紹人姓名必填、編號選填（照綠佳利 App）、你上面最近的高峰領袖（選了自動帶出 CFC；存 members.guide）。不問「平常是誰在帶你」，會填到旁線；送出後會員編號不能改
 
 const MSG = {
   bad_code: '會員編號是 7 位數字，請再檢查一次',
@@ -25,7 +25,7 @@ const MSG = {
   bad_cfc: '領袖不在名單上，請再選您的 CFC；不知道就問介紹人',
   bad_sponsor_name: '請填介紹人姓名，照綠佳利 App 上寫的填',
   sponsor_self: '介紹人編號填成你自己的編號了，請看 App 上的「介紹人會員 ID」',
-  bad_sponsor_code: '請填介紹人會員編號，7 位數字，App 上的「介紹人會員 ID」',
+  bad_sponsor_code: '介紹人會員編號是 7 位數字；不知道可以空著',
 };
 // 前台一律只寫「會員」；系統／合作／一般 三種關係只有後台看得到（2026-12-26 Randoph 定，取代 VIP／VVIP）
 const LV_LABEL = (lv) => (lv >= 1 ? '會員' : '訪客');
@@ -287,7 +287,7 @@ export function initMember({ openCard, el }) {
 
     const codeField = field('會員編號', true, fCode, '照 App 上的 7 位數字，送出後不能改'); codeField.append(codeMsg);
     const fast = el('div', 'reg-fast');
-    fast.append(el('p', 'reg-fast-h', '📱 介紹人，照 App 填'), field('介紹人姓名', true, fSn, '就是 App 上的「介紹人姓名」，寫公司名也照填'), field('介紹人會員編號', true, fSc, '就是 App 上的「介紹人會員 ID」'));
+    fast.append(el('p', 'reg-fast-h', '📱 介紹人，照 App 填'), field('介紹人姓名', true, fSn, '就是 App 上的「介紹人姓名」，寫公司名也照填'), field('介紹人會員編號', false, fSc, 'App 上的「介紹人會員 ID」，有填會更快通過'));
     form.append(codeField, field('姓名', true, fName), field('手機號碼', true, fPhone, '換手機或帳號有問題時，用來聯絡你'), bField, field('性別', true, chips),
       fast, lField, cField, err, coopBox, actions);
 
@@ -305,13 +305,13 @@ export function initMember({ openCard, el }) {
       const phone = fPhone.value.replace(/\D/g, ''), guide = (written() ? fGuide.value : fLead.value).trim(), sc = fSc.value.trim();
       if (!/^09\d{8}$/.test(phone)) return fail(MSG.bad_phone, fPhone);
       if (!fSn.value.trim()) return fail(MSG.bad_sponsor_name, fSn);
-      if (!/^\d{7}$/.test(sc)) return fail(MSG.bad_sponsor_code, fSc);
+      if (sc && !/^\d{7}$/.test(sc)) return fail(MSG.bad_sponsor_code, fSc);
       if (sc === code) return fail(MSG.sponsor_self, fSc);
       if (!guide) return fail(MSG.bad_guide, written() && fLead ? fGuide : fLead || fGuide);
       const c = !written() ? cfcOf.get(guide) : fCfc ? (fCfc.value === OTHER ? fCfcOther.value.trim() : fCfc.value) : fCfcOther.value.trim();
       if (!c) return fail(MSG.bad_cfc, fCfc && fCfc.value !== OTHER ? fCfc : fCfcOther);
       post('register_member3', { p_code: code, p_name: name, p_phone: phone, p_birthday: `${y}-${pad(mo)}-${pad(d)}`, p_gender: gender, p_guide: guide,
-        p_sponsor_name: fSn.value.trim(), p_sponsor_code: sc, p_cfc: c, p_mode: coop === 'line' ? 'line' : coop ? 'coop' : null, p_oa: param('oa') });
+        p_sponsor_name: fSn.value.trim(), p_sponsor_code: sc || null, p_cfc: c, p_mode: coop === 'line' ? 'line' : coop ? 'coop' : null, p_oa: param('oa') });
     }
     async function post(fn, args) {
       send.disabled = coopYes.disabled = lineYes.disabled = true; send.textContent = '送出中…';
