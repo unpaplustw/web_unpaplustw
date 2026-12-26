@@ -241,7 +241,18 @@ function go(name){
 async function init(){
   try{
     await liff.init({liffId: LIFF_ID});
-    if(!liff.isLoggedIn()){ liff.login({redirectUri: window.location.href}); return; }
+    if(!liff.isLoggedIn()){
+      // 自動登入只試一次；沒成功（或這支手機不給記）就停下來讓他按，絕不來回跳（2026-12-26）
+      let tried = true; try{ tried = sessionStorage.getItem('academy-login-tried') === '1'; sessionStorage.setItem('academy-login-tried', '1'); }catch(e){}
+      const login = () => liff.login({redirectUri: window.location.href});
+      if(!tried){ login(); return; }
+      show('screen-notmember');
+      document.querySelector('#screen-notmember h2').textContent = '還沒登入';
+      document.querySelector('#screen-notmember p').textContent = '請按這裡用 LINE 登入。如果一直登不進去，請關掉無痕模式再試一次。';
+      const b = document.getElementById('hub-btn'); b.textContent = '用 LINE 登入'; b.href = '#'; b.onclick = (e) => { e.preventDefault(); login(); };
+      return;
+    }
+    try{ sessionStorage.removeItem('academy-login-tried'); }catch(e){}
     const p = await liff.getProfile();
     lineUserId = p.userId;
     await loadContext();

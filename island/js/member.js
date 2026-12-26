@@ -11,6 +11,7 @@ import { MEMBER } from './data.js';
 const GATE = 'https://nsgqsopqlkhayuefdout.supabase.co/functions/v1/member-gate';
 const LATER_KEY = 'aplus-reg-later';   // 按過「先逛逛」：之後進站不再自動跳註冊表（右上角按鈕還在）
 const OTHER = '__other__';
+const TRIED_KEY = 'aplus-login-tried';
 // 會員開通（2026-12-26 Randoph 定）：來填的人本來就是綠佳利會員，是「開通官網」不是入會。組織只問兩件（同日再改）：介紹人姓名必填、編號選填（照綠佳利 App）、你上面最近的高峰領袖（選了自動帶出 CFC；存 members.guide）。不問「平常是誰在帶你」，會填到旁線；送出後會員編號不能改
 
 const MSG = {
@@ -124,6 +125,13 @@ export function initMember({ openCard, el }) {
     return out;
   }
   const canLogout = () => !preview && window.liff?.isLoggedIn?.();
+
+  function loginCard() {
+    const w = el('div', 'simple'), row = el('div', 'card-buttons'), go = el('button', 'button', '用 LINE 登入'); go.type = 'button';
+    go.addEventListener('click', () => btn.click()); row.append(go);
+    w.append(el('h2', 'card-title', '還沒登入'), el('p', 'simple-line', '請按這裡用 LINE 登入。如果一直登不進去，請關掉無痕模式再試一次。'), row);
+    return w;
+  }
 
   /* ---------- 會員卡／審核中 ---------- */
   function memberCard() {
@@ -378,9 +386,14 @@ export function initMember({ openCard, el }) {
         await loadScript(MEMBER.liffSdk);
         await window.liff.init({ liffId: MEMBER.liffId });
         if (!window.liff.isLoggedIn()) {
-          if (param('member')) window.liff.login({ redirectUri: location.href.split('#')[0] });   // 從「開通會員」來的：直接登入
+          if (!param('member')) return;
+          // 從「開通會員」來的：自動登入只試一次；沒成功（或這支手機不給記）就停下來讓他按，絕不來回跳（2026-12-26）
+          let tried = true; try { tried = sessionStorage.getItem(TRIED_KEY) === '1'; sessionStorage.setItem(TRIED_KEY, '1'); } catch { /* 記不住：不自動登入 */ }
+          if (!tried) window.liff.login({ redirectUri: location.href.split('#')[0] });
+          else openCard(loginCard(), false);
           return;
         }
+        try { sessionStorage.removeItem(TRIED_KEY); } catch { /* 沒得記就算了 */ }
         profile = await window.liff.getProfile();
         lineUserId = profile.userId;
       }
