@@ -237,16 +237,23 @@ async function lineOk(id, btn){
 }
 // 註冊表填的資料（2026-11-12）：負責高峰領袖、推薦人；待審的再多列生日性別，並跟族譜裡同編號的那一筆比對
 // 交叉比對結果（2026-12-13，DB reg_match）：自動接上／待確認／接不到
+// cross（2026-12-26）：介紹人往上找到的第一位高峰，跟他自己選的是不是同一位
+function crossLine(x){
+  if(x.cross === 'ok') return `<span style="color:var(--green);font-weight:800">✓ 高峰也對上了</span>　${esc(x.first_peak)}`;
+  if(x.cross === 'far') return `<span style="color:var(--yellow);font-weight:800">他選得太上面</span>　照介紹人往上，最近的是 ${esc(x.first_peak)}`;
+  if(x.cross === 'off') return `<span style="color:var(--red);font-weight:800">高峰和介紹人不同線</span>　照介紹人往上，最近的是 ${esc(x.first_peak)}，請問清楚`;
+  return '';
+}
 function matchLine(x){
-  if(x.status === 'auto') return `<span style="color:var(--green);font-weight:800">✓ 推薦人對上了</span>　${esc(x.sponsor_found)}（${esc(x.sponsor_code)}）${x.team ? '' : '，但往上沒有設定，請你選'}`;
-  if(x.status === 'mismatch') return `<span style="color:var(--red);font-weight:800">推薦人編號和姓名對不起來</span>　這個編號登記的是：${esc(x.sponsor_found)}`;
-  if(x.team) return `<span style="color:var(--green);font-weight:800">✓ 帶他的人對上了</span>　${esc(x.near_name)}（${TEAMS[x.team]}）`;
+  if(x.status === 'auto') return `<span style="color:var(--green);font-weight:800">✓ 介紹人對上了</span>　${esc(x.sponsor_found)}（${esc(x.sponsor_code)}）${x.team ? '' : '，但往上沒有設定，請你選'}`;
+  if(x.status === 'mismatch') return `<span style="color:var(--red);font-weight:800">介紹人編號和姓名對不起來</span>　這個編號登記的是：${esc(x.sponsor_found)}`;
+  if(x.team) return `<span style="color:var(--green);font-weight:800">✓ 高峰對上了</span>　${esc(x.near_name)}（${TEAMS[x.team]}），但介紹人還不在族譜裡`;
   return `<span style="color:var(--yellow);font-weight:800">系統找不到</span>　請你選他是哪一種`;
 }
 function regLines(m){
   const out = [];
   const sp = [m.sponsor_name, m.sponsor_code].filter(Boolean).map(esc).join(' ');
-  if(m.guide) out.push(`平常帶他的人：<b style="color:#fff">${esc(m.guide)}</b> · 推薦人：${sp || '未填'}${m.cfc ? ' · CFC：' + esc(m.cfc) : ''}`);
+  if(m.guide) out.push(`最近的高峰：<b style="color:#fff">${esc(m.guide)}</b> · 介紹人：${sp || '未填'}${m.cfc ? ' · CFC：' + esc(m.cfc) : ''}`);
   else if(m.cfc) out.push(`CFC：${esc(m.cfc)} · 最近的高峰或成就：${esc(m.peak_leader || '-')} · 推薦人：${sp || '未填'}`);
   else if(m.peak_leader || sp) out.push(`負責高峰：${m.peak_leader ? esc(m.peak_leader) : '<span style="color:var(--red)">未填</span>'} · 推薦人：${sp || '未填'}`);
   const pending = m.level === 0 && m.code && !m.rejected_at;
@@ -258,7 +265,7 @@ function regLines(m){
     if(L.sponsor_name && m.sponsor_name && L.sponsor_name !== m.sponsor_name) diff.push(`推薦人 ${esc(L.sponsor_name)}`);
   }
   if(diff.length) out.push(`<span style="color:var(--red);font-weight:800">與族譜不一致</span>　族譜登記的是：${diff.join('、')}`);
-  if(pending && m.match) out.push(matchLine(m.match));
+  if(pending && m.match){ out.push(matchLine(m.match)); const c = crossLine(m.match); if(c) out.push(c); }
   return out.map(t => `<div class="m-meta">${t}</div>`).join('');
 }
 const avatar = (m) => m.picture_url ? `<img class="av" src="${esc(m.picture_url)}" alt="">` : `<div class="av">${esc((m.name||'?').slice(0,1))}</div>`;
@@ -372,7 +379,7 @@ function personPage(m){
   }
   if(m.level >= 1 && !m.is_central && isAdm()) h += `<div class="card"><div class="sect">帳號安全</div>${m.disabled ? `<div style="margin-bottom:12px">⛔ 停用中，這個 LINE 現在進不來。</div><button class="btn ok big" onclick="setOff('${m.id}', false)">恢復使用</button>`
       : `<div class="hint" style="margin-bottom:12px">他的 LINE 被盜時先按停用，誰都進不去，資料會保留。</div><button class="btn no big" onclick="setOff('${m.id}', true)">停用</button>`}</div>`;
-  const info = [['電話', m.phone], ['平常帶他的人', m.guide], ['生日', m.birthday], ['性別', m.gender === 'male' ? '男' : m.gender === 'female' ? '女' : ''], ['CFC', m.cfc], ['最近的高峰', m.peak_leader], ['團隊', m.tenant], ['加入', m.level === null ? '' : fmt(m.applied_at || m.joined_at)]].filter(x => x[1]);
+  const info = [['電話', m.phone], ['最近的高峰', m.guide], ['生日', m.birthday], ['性別', m.gender === 'male' ? '男' : m.gender === 'female' ? '女' : ''], ['CFC', m.cfc], ['團隊', m.tenant], ['加入', m.level === null ? '' : fmt(m.applied_at || m.joined_at)]].filter(x => x[1]);
   if(info.length) h += `<div class="card"><div class="sect">他填的資料</div>${info.map(([a, b]) => kv(a, esc(b))).join('')}</div>`;
   return h;
 }
@@ -481,12 +488,12 @@ function previewInit(){
   const T = [{id:'t1', name:'敬豪團隊', handle:'@809lipop'}, {id:'t2', name:'魷魚團隊', handle:'@453ajvfv'}];
   const M = [
     {id:'m7', name:'範例換機', code:'2712340', level:0, applied_at:'2026-12-26', phone:'0922-000-000', line_change:{same_name:true, same_birthday:true, old_phone:'0911-000-000'}, can_approve:true, can_reject:true},
-    {id:'m9', name:'範例一', code:'2712346', level:0, applied_at:'2026-12-26', phone:'0912-000-001', birthday:'1965-04-02', gender:'female', guide:'張憶文', sponsor_name:'蔡文賓', sponsor_code:'2758223', match:{status:'auto', sponsor_code:'2758223', sponsor_found:'蔡文賓', near_name:'張憶文', team:'系統'}, can_approve:true, can_reject:true},
+    {id:'m9', name:'範例一', code:'2712346', level:0, applied_at:'2026-12-26', phone:'0912-000-001', birthday:'1965-04-02', gender:'female', guide:'張憶文', sponsor_name:'蔡文賓', sponsor_code:'2758223', match:{status:'auto', sponsor_code:'2758223', sponsor_found:'蔡文賓', near_name:'張憶文', team:'系統', cross:'ok', first_peak:'張憶文'}, can_approve:true, can_reject:true},
     {id:'m8', name:'範例二', code:'2712347', level:0, applied_at:'2026-12-25', phone:'0912-000-002', birthday:'1960-08-08', gender:'male', guide:'黃致豪', match:{status:'guide', near_name:'黃致豪', team:'合作'}, can_approve:true, can_reject:true},
-    {id:'m1', name:'範例三', code:'2712345', level:0, applied_at:'2026-12-25', phone:'0912-000-003', birthday:'1968-03-09', gender:'male', guide:'範例帶領人', cfc:'其他團隊', match:{status:'none', team:null}, can_approve:true, can_reject:true},
+    {id:'m1', name:'範例三', code:'2712345', level:0, applied_at:'2026-12-25', phone:'0912-000-003', birthday:'1968-03-09', gender:'male', guide:'範例領袖', cfc:'其他團隊', match:{status:'none', team:null}, can_approve:true, can_reject:true},
     {id:'m2', name:'Chan Mei Ling', code:'2712349', level:0, applied_at:'2026-12-24', phone:'0912-000-004', birthday:'1970-12-25', gender:'female', guide:'游育杰', match:{status:'guide', near_name:'游育杰', team:'系統'}, can_approve:true, can_reject:true},
     {id:'m3', name:'林珊合', code:'2600001', phone:'0933-000-111', level:1, team:'系統', missing:[], birthday:'1980-01-01', gender:'female', guide:'楊敬豪', tenant:'敬豪團隊', joined_at:'2026-06-26'},
-    {id:'m6', name:'範例五', code:'2712399', level:1, team:'一般', missing:['生日','電話','平常帶他的人'], joined_at:'2026-06-26'},
+    {id:'m6', name:'範例五', code:'2712399', level:1, team:'一般', missing:['生日','電話','最近的高峰領袖'], joined_at:'2026-06-26'},
     {id:'m4', name:'游育杰', code:'2675630', level:1, team:'系統', missing:[], tenant:'Aplus', joined_at:'2026-06-26', is_central:true},
     {id:'m5', name:'訪客', code:null, level:0, tenant:'魷魚團隊', joined_at:'2026-11-09'},
   ];

@@ -11,7 +11,7 @@ import { MEMBER } from './data.js';
 const GATE = 'https://nsgqsopqlkhayuefdout.supabase.co/functions/v1/member-gate';
 const LATER_KEY = 'aplus-reg-later';   // 按過「先逛逛」：之後進站不再自動跳註冊表（右上角按鈕還在）
 const OTHER = '__other__';
-// 會員開通（2026-12-26 Randoph 定）：來填的人本來就是綠佳利會員，是「開通官網」不是入會。電話、「平常是誰在帶你」、CFC 必填（CFC 同日改必填），推薦人選填；送出後會員編號不能改
+// 會員開通（2026-12-26 Randoph 定）：來填的人本來就是綠佳利會員，是「開通官網」不是入會。組織只問兩件、都必填（同日再改）：介紹人姓名＋編號（照綠佳利 App）、你上面最近的高峰領袖（選了自動帶出 CFC；存 members.guide）。不問「平常是誰在帶你」，會填到旁線；送出後會員編號不能改
 
 const MSG = {
   bad_code: '會員編號是 7 位數字，請再檢查一次',
@@ -21,18 +21,20 @@ const MSG = {
   bad_gender: '請選性別',
   disabled: '這個帳號暫停使用，請聯絡平常帶你的人',
   bad_phone: '請填手機號碼，09 開頭共 10 碼',
-  bad_guide: '請填平常帶你的人的姓名',
-  bad_cfc: '請選您的 CFC；不知道就問平常帶你的人',
-  bad_sponsor_code: '推薦人會員編號是 7 位數字；不知道可以空著',
+  bad_guide: '請選你上面最近的高峰領袖；不確定就問介紹人',
+  bad_cfc: '領袖不在名單上，請再選您的 CFC；不知道就問介紹人',
+  bad_sponsor_name: '請填介紹人姓名，照綠佳利 App 上寫的填',
+  sponsor_self: '介紹人編號填成你自己的編號了，請看 App 上的「介紹人會員 ID」',
+  bad_sponsor_code: '請填介紹人會員編號，7 位數字，App 上的「介紹人會員 ID」',
 };
 // 前台一律只寫「會員」；系統／合作／一般 三種關係只有後台看得到（2026-12-26 Randoph 定，取代 VIP／VVIP）
 const LV_LABEL = (lv) => (lv >= 1 ? '會員' : '訪客');
 const PREVIEW = {
   none: null,
   0: { name: 'LINE 暱稱', level: 0, ai_credits: 30, status: 'visitor' },
-  pending: { name: '範例會員', level: 0, ai_credits: 30, status: 'pending', code: '2712345', phone: '0912345678', guide: '範例帶領人' },
+  pending: { name: '範例會員', level: 0, ai_credits: 30, status: 'pending', code: '2712345', phone: '0912345678', guide: '張憶文', cfc: '林甘霖、楊牧潔', sponsor_name: '範例介紹人' },
   rejected: { name: '範例會員', level: 0, ai_credits: 30, status: 'rejected', code: '2712345', birthday: '1968-03-09', gender: 'male',
-    phone: '0912345678', guide: '範例帶領人', cfc: '林甘霖、楊牧潔' },
+    phone: '0912345678', guide: '張憶文', cfc: '林甘霖、楊牧潔', sponsor_name: '範例介紹人', sponsor_code: '2700001' },
   1: { name: '預覽會員', level: 1, ai_credits: 80, status: 'member', code: '2712345' },
 
 };
@@ -62,7 +64,7 @@ export function initMember({ openCard, el }) {
   function mock(body) {
     if (body.action === 'me') return { ok: true, member: mockMember };
     const a = body.args || {};
-    if (body.fn === 'reg_options') return { ok: true, data: { cfcs: [{ label: '林甘霖、楊牧潔', leaders: ['張憶文', '林甘霖', '楊牧潔', '游育杰'] }, { label: '楊敬豪、林珊合', leaders: ['林珊合', '楊敬豪'] }] } };
+    if (body.fn === 'reg_options') return { ok: true, data: { cfcs: [{ label: '林甘霖、楊牧潔', leaders: ['張憶文', '林甘霖', '楊牧潔', '游育杰'] }, { label: '楊敬豪、林珊合', leaders: ['林珊合', '楊敬豪'] }], others: ['黃致豪'] } };
     if (body.fn === 'reg_sponsor') return { ok: true, data: { name: { 2675630: '游育杰', 2712399: '陳大華' }[a.p_code] || null } };
     if (body.fn === 'register_member3') {
       if (a.p_code === '1111111' && !a.p_mode) return { ok: true, data: { ok: false, error: 'code_taken' } };
@@ -90,7 +92,7 @@ export function initMember({ openCard, el }) {
   }
   function loadPeaks() {
     if (!peaksReq) {
-      peaksReq = gate({ action: 'register', fn: 'reg_options' }).then((d) => d.data?.cfcs || [])
+      peaksReq = gate({ action: 'register', fn: 'reg_options' }).then((d) => Object.assign(d.data?.cfcs || [], { others: d.data?.others || [] }))
         .catch(() => { peaksReq = null; return null; });   // 沒載到：CFC 與最近的高峰都讓他自己填
     }
     return peaksReq;
@@ -143,7 +145,7 @@ export function initMember({ openCard, el }) {
     wrap.append(el('h2', 'card-title', member.line_change ? '已收到，等我們確認' : '申請已送出'), el('p', 'simple-line', member.line_change
       ? '我們會打你「原本留的電話」確認是本人。確認後，你原本的資料會全部移到這個 LINE，不用重填。' : '團隊確認後就會通過，這張卡會自動變成正式會員，不用再填一次。'));
     const dl = el('dl', 'port');
-    for (const [k, v] of [['會員編號', String(member.code || '').slice(0, 7)], ['姓名', member.name], ['電話', member.phone], ['平常帶你的人', member.guide], ['推薦人', member.sponsor_name]]) if (v) dl.append(el('dt', '', k), el('dd', '', v));
+    for (const [k, v] of [['會員編號', String(member.code || '').slice(0, 7)], ['姓名', member.name], ['電話', member.phone], ['介紹人', member.sponsor_name], ['最近的高峰領袖', member.guide]]) if (v) dl.append(el('dt', '', k), el('dd', '', v));
     wrap.append(dl);
     if (member.coop_pending) wrap.append(el('p', 'note', '共同經營・待確認'));
     if (canLogout()) { const row = el('div', 'card-buttons reg-actions'); row.append(logoutButton()); wrap.append(row); }
@@ -212,22 +214,39 @@ export function initMember({ openCard, el }) {
       chips.append(b); return b;
     });
 
-    // CFC 必填（2026-12-26 Randoph）；帶他的人填姓名就好，後台用姓名對族譜
-    const cfcs = peaks || [];
+    // 最近的高峰領袖：照 CFC 分組、CFC 本人排最前面；選了就知道 CFC。不在名單上才自己寫、另外問 CFC
+    const cfcs = peaks || [], others = peaks?.others || [], cfcOf = new Map();
+    const fGuide = input('reg-guide', { maxLength: 40, placeholder: '領袖的姓名', autocomplete: 'off' });
+    let fLead = null; const leadBox = el('div', 'reg-stack');
+    if (cfcs.length) {
+      fLead = select('reg-lead', '請選擇', []);
+      const group = (label, names, cfc) => { const g = el('optgroup'); g.label = label; for (const n of names) { if (cfcOf.has(n)) continue; cfcOf.set(n, cfc); const o = el('option', '', n); o.value = n; g.append(o); } if (g.children.length) fLead.append(g); };
+      for (const c of cfcs) group(`${c.label} 團隊`, [...c.label.split('、'), ...(c.leaders || [])], c.label);
+      group('其他團隊', others, '其他團隊');
+      const g = el('optgroup'); g.label = '找不到'; const o = el('option', '', '不在名單上（自己寫）'); o.value = OTHER; g.append(o); fLead.append(g);
+      leadBox.append(fLead);
+    }
+    leadBox.append(fGuide);
     const fCfcOther = input('reg-cfc-other', { maxLength: 40, placeholder: '你的 CFC 姓名' });
     let fCfc = null; const cfcBox = el('div', 'reg-stack');
     if (cfcs.length) {
       fCfc = select('reg-cfc', '請選擇', [...cfcs.map((c) => [c.label, c.label]), [OTHER, '其他團隊（自己填）']]);
       fCfc.addEventListener('change', () => { fCfcOther.hidden = fCfc.value !== OTHER; if (fCfc.value === OTHER) fCfcOther.focus(); });
-      if (old.cfc) { fCfc.value = cfcs.some((c) => c.label === old.cfc) ? old.cfc : OTHER; if (fCfc.value === OTHER) fCfcOther.value = old.cfc; }
-      fCfcOther.hidden = fCfc.value !== OTHER;
-      cfcBox.append(fCfc, fCfcOther);
-    } else { fCfcOther.value = old.cfc || ''; cfcBox.append(fCfcOther); }
-    const cField = field('您的 CFC', true, cfcBox, '不知道就問平常帶你的人');
+      cfcBox.append(fCfc);
+    }
+    cfcBox.append(fCfcOther);
+    const lField = field('你上面最近的高峰領袖', true, leadBox, '從介紹人一直往上找，第一位高峰就是。教練、別線的老師不算；不確定就問介紹人');
+    lField.querySelector('.reg-label').htmlFor = fLead ? 'reg-lead' : 'reg-guide';
+    const cField = field('您的 CFC', true, cfcBox, '不知道就問介紹人');
     cField.querySelector('.reg-label').htmlFor = fCfc ? 'reg-cfc' : 'reg-cfc-other';
+    const written = () => !fLead || fLead.value === OTHER;
+    function showLead() { fGuide.hidden = !written(); cField.hidden = !written(); fCfcOther.hidden = Boolean(fCfc) && fCfc.value !== OTHER; }
+    if (old.guide) { if (fLead) fLead.value = cfcOf.has(old.guide) ? old.guide : OTHER; if (written()) fGuide.value = old.guide; }
+    if (old.cfc && written()) { if (fCfc) fCfc.value = cfcs.some((c) => c.label === old.cfc) ? old.cfc : OTHER; if (!fCfc || fCfc.value === OTHER) fCfcOther.value = old.cfc; }
+    if (fLead) fLead.addEventListener('change', () => { showLead(); if (written()) fGuide.focus(); });
+    showLead();
     const fPhone = input('reg-phone', { type: 'tel', inputMode: 'numeric', maxLength: 13, placeholder: '09 開頭，共 10 碼', autocomplete: 'tel', value: old.phone || '' });
-    const fGuide = input('reg-guide', { maxLength: 40, placeholder: '他的姓名', autocomplete: 'off', value: old.guide || '' });
-    const fSn = input('reg-sn', { maxLength: 40, placeholder: '推薦人的姓名', autocomplete: 'off', value: old.sponsor_name || '' });
+    const fSn = input('reg-sn', { maxLength: 40, placeholder: '介紹人的姓名', autocomplete: 'off', value: old.sponsor_name || '' });
     const fSc = input('reg-sc', { inputMode: 'numeric', maxLength: 7, placeholder: '7 位數字', autocomplete: 'off', value: old.sponsor_code || '' });
 
     // 自己的編號：族譜已有這個編號、名字卻不一樣 → 當場提醒（2026-12-13，防打錯編號）
@@ -268,9 +287,9 @@ export function initMember({ openCard, el }) {
 
     const codeField = field('會員編號', true, fCode, '照 App 上的 7 位數字，送出後不能改'); codeField.append(codeMsg);
     const fast = el('div', 'reg-fast');
-    fast.append(el('p', 'reg-fast-h', '⚡ 介紹人請照 App 填，會更快通過'), field('推薦人姓名', false, fSn, '就是 App 上的「介紹人姓名」，寫公司名也照填'), field('推薦人會員編號', false, fSc, '就是 App 上的「介紹人會員 ID」'));
+    fast.append(el('p', 'reg-fast-h', '📱 介紹人，照 App 填'), field('介紹人姓名', true, fSn, '就是 App 上的「介紹人姓名」，寫公司名也照填'), field('介紹人會員編號', true, fSc, '就是 App 上的「介紹人會員 ID」'));
     form.append(codeField, field('姓名', true, fName), field('手機號碼', true, fPhone, '換手機或帳號有問題時，用來聯絡你'), bField, field('性別', true, chips),
-      field('平常是誰在帶你？', true, fGuide, '填他的全名，不用加「老師」「姊」'), cField, fast, err, coopBox, actions);
+      fast, lField, cField, err, coopBox, actions);
 
     const fail = (text, focus) => { err.textContent = text; err.hidden = false; (focus || err).scrollIntoView({ block: 'center' }); focus?.focus({ preventScroll: true }); };
     async function submit(coop) {
@@ -283,14 +302,16 @@ export function initMember({ openCard, el }) {
       const day = new Date(y, mo - 1, d);
       if (!y || !mo || !d || day.getMonth() !== mo - 1 || day > new Date()) return fail(MSG.bad_birthday, !y ? fY : !mo ? fM : fD);
       if (!gender) return fail(MSG.bad_gender, gBtn[0]);
-      const phone = fPhone.value.replace(/\D/g, ''), guide = fGuide.value.trim(), sc = fSc.value.trim();
+      const phone = fPhone.value.replace(/\D/g, ''), guide = (written() ? fGuide.value : fLead.value).trim(), sc = fSc.value.trim();
       if (!/^09\d{8}$/.test(phone)) return fail(MSG.bad_phone, fPhone);
-      if (!guide) return fail(MSG.bad_guide, fGuide);
-      if (sc && !/^\d{7}$/.test(sc)) return fail(MSG.bad_sponsor_code, fSc);
-      const c = fCfc ? (fCfc.value === OTHER ? fCfcOther.value.trim() : fCfc.value) : fCfcOther.value.trim();
+      if (!fSn.value.trim()) return fail(MSG.bad_sponsor_name, fSn);
+      if (!/^\d{7}$/.test(sc)) return fail(MSG.bad_sponsor_code, fSc);
+      if (sc === code) return fail(MSG.sponsor_self, fSc);
+      if (!guide) return fail(MSG.bad_guide, written() && fLead ? fGuide : fLead || fGuide);
+      const c = !written() ? cfcOf.get(guide) : fCfc ? (fCfc.value === OTHER ? fCfcOther.value.trim() : fCfc.value) : fCfcOther.value.trim();
       if (!c) return fail(MSG.bad_cfc, fCfc && fCfc.value !== OTHER ? fCfc : fCfcOther);
       post('register_member3', { p_code: code, p_name: name, p_phone: phone, p_birthday: `${y}-${pad(mo)}-${pad(d)}`, p_gender: gender, p_guide: guide,
-        p_sponsor_name: fSn.value.trim() || null, p_sponsor_code: sc || null, p_cfc: c || null, p_mode: coop === 'line' ? 'line' : coop ? 'coop' : null, p_oa: param('oa') });
+        p_sponsor_name: fSn.value.trim(), p_sponsor_code: sc, p_cfc: c, p_mode: coop === 'line' ? 'line' : coop ? 'coop' : null, p_oa: param('oa') });
     }
     async function post(fn, args) {
       send.disabled = coopYes.disabled = lineYes.disabled = true; send.textContent = '送出中…';

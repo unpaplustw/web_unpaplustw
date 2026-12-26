@@ -338,7 +338,7 @@
   <div class="ms" id="ms-b" hidden><p>生日</p><div class="ms-row"><select id="ms-y" aria-label="年"></select><select id="ms-m" aria-label="月"></select><select id="ms-d" aria-label="日"></select></div></div>
   <div class="ms" id="ms-s" hidden><p>性別</p><div class="ms-two"><button type="button" data-v="male" aria-pressed="false">男</button><button type="button" data-v="female" aria-pressed="false">女</button></div></div>
   <div class="ms" id="ms-p" hidden><p>手機號碼</p><input id="ms-tel" type="tel" inputmode="numeric" maxlength="13" placeholder="09 開頭，共 10 碼" aria-label="手機號碼"><small>換手機或帳號有問題時，用來聯絡你</small></div>
-  <div class="ms" id="ms-g" hidden><p>平常是誰在帶你？</p><input id="ms-guide" maxlength="40" placeholder="他的姓名" aria-label="平常帶你的人"><small>填他的全名，不用加「老師」「姊」</small></div>
+  <div class="ms" id="ms-g" hidden><p>你上面最近的高峰領袖</p><select id="ms-lead" aria-label="你上面最近的高峰領袖"><option value="">請選擇</option></select><input id="ms-guide" maxlength="40" placeholder="領袖的姓名" aria-label="領袖的姓名" hidden style="margin-top:8px"><small>從介紹人一直往上找，第一位高峰就是。教練、別線的老師不算；不確定就問介紹人</small></div>
   <p class="ms-err" id="ms-err" hidden role="alert"></p>
   <button type="button" class="ms-ok" id="ms-ok">存起來</button><button type="button" class="ms-x" id="ms-x">之後再補</button></div></div>
 
@@ -378,7 +378,7 @@
   const addDays = (s, n) => { const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
   const mon = (s) => { const d = new Date(s + 'T00:00:00Z'); return addDays(s, -((d.getUTCDay() + 6) % 7)); };
   const MOCK = {
-    me: { name: '範例會員', level: 1, code: '2712345', status: 'member', missing: ['生日', '性別', '電話', '平常帶你的人'] },
+    me: { name: '範例會員', level: 1, code: '2712345', status: 'member', missing: ['生日', '性別', '電話', '最近的高峰領袖'] },
     days: [{ day: addDays(today, -1), meet: 3, invite: 2, present: 1, seminar: 0, act_pts: 12, close_pts: 100, close_n: 1, by: null }, { day: addDays(today, -2), meet: 1, invite: 1, present: 0, seminar: 1, act_pts: 8, close_pts: 0, close_n: 0, by: '游育杰' }],
     goal: 4, meeting: '每週二 晚上 8 點', id: 1,
     sp: { status: 'ask', draft: ['以前在銀行上班，每天加班到很晚', '換過兩次工作，收入還是卡住', '朋友林姐找我去聽說明會，一開始很懷疑', '看到這裡的人很真誠', '', '如果你也卡住了，來聽聽看'],
@@ -587,7 +587,7 @@
   }
   let missSex = '';
   function openMiss(list) {
-    for (const [k, id] of [['生日', 'ms-b'], ['性別', 'ms-s'], ['電話', 'ms-p'], ['平常帶你的人', 'ms-g']]) $(id).hidden = !list.includes(k);
+    for (const [k, id] of [['生日', 'ms-b'], ['性別', 'ms-s'], ['電話', 'ms-p'], ['最近的高峰領袖', 'ms-g']]) $(id).hidden = !list.includes(k);
     if (!$('ms-y').options.length) {
       const add = (s, first, arr) => { s.append(new Option(first, '')); for (const [v, t] of arr) s.append(new Option(t, v)); };
       const Y = new Date().getFullYear(); add($('ms-y'), '年', Array.from({ length: Y - 1924 }, (_, i) => [Y - i, `${Y - i}（民國 ${Y - i - 1911} 年）`]));
@@ -596,7 +596,20 @@
       $('ms-x').addEventListener('click', () => { $('miss-sheet').hidden = true; });
       $('ms-ok').addEventListener('click', saveMiss);
     }
+    if (list.includes('最近的高峰領袖')) fillLeads();
     $('ms-err').hidden = true; $('miss-sheet').hidden = false;
+  }
+  // 領袖名單跟首頁開通表同一份（reg_options）；沒載到就讓他自己寫
+  async function fillLeads() {
+    const s = $('ms-lead'), g = $('ms-guide'); if (s.options.length > 1) return;
+    s.onchange = () => { g.hidden = s.value !== '*'; if (!g.hidden) g.focus(); };
+    try {
+      const d = preview ? { cfcs: [{ label: '林甘霖、楊牧潔', leaders: ['張憶文'] }], others: ['黃致豪'] } : (await gate('register', 'reg_options', {})).data || {}, seen = new Set();
+      const add = (label, names) => { const o = document.createElement('optgroup'); o.label = label; for (const n of names) if (!seen.has(n)) { seen.add(n); o.append(new Option(n, n)); } if (o.children.length) s.append(o); };
+      for (const c of d.cfcs || []) add(`${c.label} 團隊`, [...c.label.split('、'), ...(c.leaders || [])]);
+      add('其他團隊', d.others || []);
+    } catch { /* 沒載到：下面還有自己寫 */ }
+    s.append(new Option('不在名單上（自己寫）', '*'));
   }
   async function saveMiss() {
     const bad = (t) => { $('ms-err').textContent = t; $('ms-err').hidden = false; };
@@ -605,7 +618,7 @@
       if (!y || !m || !d || t.getMonth() !== m - 1 || t > new Date()) return bad('請選生日'); a.p_birthday = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; }
     if (on('ms-s')) { if (!missSex) return bad('請選性別'); a.p_gender = missSex; }
     if (on('ms-p')) { const t = $('ms-tel').value.replace(/\D/g, ''); if (!/^09\d{8}$/.test(t)) return bad('請填手機號碼，09 開頭共 10 碼'); a.p_phone = t; }
-    if (on('ms-g')) { const g = $('ms-guide').value.trim(); if (!g) return bad('請填平常帶你的人'); a.p_guide = g; }
+    if (on('ms-g')) { const g = ($('ms-lead').value === '*' ? $('ms-guide').value : $('ms-lead').value).trim(); if (!g) return bad('請選你上面最近的高峰領袖'); a.p_guide = g; }
     $('ms-ok').disabled = true;
     try { const r = await zone('zone_fill_profile', a); me.missing = r.missing || []; showMiss(me.missing); $('miss-sheet').hidden = true; toast('補好了，謝謝你'); } catch (e) { bad(ERR[e.message] || '沒存成功，請再試一次'); }
     $('ms-ok').disabled = false;
