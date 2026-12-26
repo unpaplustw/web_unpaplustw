@@ -4,38 +4,36 @@
 // 所有讀寫都走「會員閘道」member-gate（伺服器拿 LIFF access token 問 LINE 驗明正身），前端說了不算。
 //
 // 網址參數：?member=1＝一進來就打開自己的卡（官方帳號「開通會員」「會員卡」從舊會員中心轉過來用）；?oa=@團隊＝記來源官方帳號
-// 預覽（不用登入、不寫資料）：網址加 #preview-member=none｜0｜pending｜rejected｜1｜2（VVIP）
+// 預覽（不用登入、不寫資料）：網址加 #preview-member=none｜0｜pending｜rejected｜1
 //   none＝後台沒有這個人　0＝有列但沒申請過　1111111＝預覽裡「已有人登記」的編號　2712399＝預覽裡族譜登記成「陳大華」的編號（測提醒）
 import { MEMBER } from './data.js';
 
 const GATE = 'https://nsgqsopqlkhayuefdout.supabase.co/functions/v1/member-gate';
 const LATER_KEY = 'aplus-reg-later';   // 按過「先逛逛」：之後進站不再自動跳註冊表（右上角按鈕還在）
 const OTHER = '__other__';
-// 註冊新版（2026-12-26 Randoph 定）：電話與「平常是誰在帶你」必填、推薦人與 CFC 不必填、多「我換了 LINE」。上線前只在網址帶 v2 時出現
-const V2 = /[#&]v2\b/.test(location.hash);
+// 會員開通（2026-12-26 Randoph 定）：來填的人本來就是綠佳利會員，是「開通官網」不是入會。電話與「平常是誰在帶你」必填，推薦人與 CFC 不必填；送出後會員編號不能改
+
 const MSG = {
   bad_code: '會員編號是 7 位數字，請再檢查一次',
   bad_name: '請填姓名',
   name_not_zh: '姓名請用中文填寫（不能有英文字母或數字）',
   bad_birthday: '請選生日',
   bad_gender: '請選性別',
-  bad_cfc: '請選你的 CFC',
-  bad_peak: '請選或填離你最近的高峰或成就',
-  bad_sponsor_name: '請填推薦人的姓名',
+  disabled: '這個帳號暫停使用，請聯絡平常帶你的人',
   bad_phone: '請填手機號碼，09 開頭共 10 碼',
   bad_guide: '請填平常帶你的人的姓名',
   bad_sponsor_code: '推薦人會員編號是 7 位數字；不知道可以空著',
 };
-// 等級名稱（2026-11-17 Randoph 定）：level 0＝訪客、1＝VIP（綠佳利會員，其他團隊）、2＝VVIP（自己團隊 A Plus）。數字照舊，只改叫法
-const LV_LABEL = (lv) => V2 ? (lv >= 1 ? '會員' : '訪客') : (lv >= 2 ? 'VVIP' : lv >= 1 ? 'VIP' : '訪客');
+// 前台一律只寫「會員」；系統／合作／一般 三種關係只有後台看得到（2026-12-26 Randoph 定，取代 VIP／VVIP）
+const LV_LABEL = (lv) => (lv >= 1 ? '會員' : '訪客');
 const PREVIEW = {
   none: null,
   0: { name: 'LINE 暱稱', level: 0, ai_credits: 30, status: 'visitor' },
-  pending: { name: '王小明', level: 0, ai_credits: 30, status: 'pending', code: '2712345', cfc: '林甘霖、楊牧潔', peak_leader: '游育杰', sponsor_name: '游育杰' },
-  rejected: { name: '王小明', level: 0, ai_credits: 30, status: 'rejected', code: '2712345', birthday: '1968-03-09', gender: 'male',
-    cfc: '林甘霖、楊牧潔', peak_leader: '游育杰', sponsor_name: '游育杰' },
+  pending: { name: '範例會員', level: 0, ai_credits: 30, status: 'pending', code: '2712345', phone: '0912345678', guide: '範例帶領人' },
+  rejected: { name: '範例會員', level: 0, ai_credits: 30, status: 'rejected', code: '2712345', birthday: '1968-03-09', gender: 'male',
+    phone: '0912345678', guide: '範例帶領人', cfc: '林甘霖、楊牧潔' },
   1: { name: '預覽會員', level: 1, ai_credits: 80, status: 'member', code: '2712345' },
-  2: { name: '預覽會員', level: 2, ai_credits: 80, status: 'member', code: '2712345' },
+
 };
 
 function loadScript(src) {
@@ -65,12 +63,6 @@ export function initMember({ openCard, el }) {
     const a = body.args || {};
     if (body.fn === 'reg_options') return { ok: true, data: { cfcs: [{ label: '林甘霖、楊牧潔', leaders: ['張憶文', '林甘霖', '楊牧潔', '游育杰'] }, { label: '楊敬豪、林珊合', leaders: ['林珊合', '楊敬豪'] }] } };
     if (body.fn === 'reg_sponsor') return { ok: true, data: { name: { 2675630: '游育杰', 2712399: '陳大華' }[a.p_code] || null } };
-    if (body.fn === 'register_member2') {
-      if (a.p_code === '1111111' && !a.p_coop) return { ok: true, data: { ok: false, error: 'code_taken' } };
-      mockMember = { name: a.p_name, level: 0, ai_credits: 30, status: 'pending', code: a.p_code + (a.p_coop ? 'B' : ''),
-        cfc: a.p_cfc, peak_leader: a.p_peak, sponsor_name: a.p_sponsor_name, coop_pending: Boolean(a.p_coop) };
-      return { ok: true, data: { ok: true, coop: Boolean(a.p_coop) } };
-    }
     if (body.fn === 'register_member3') {
       if (a.p_code === '1111111' && !a.p_mode) return { ok: true, data: { ok: false, error: 'code_taken' } };
       mockMember = { name: a.p_name, level: 0, ai_credits: 30, status: 'pending', code: a.p_code, phone: a.p_phone, guide: a.p_guide, cfc: a.p_cfc,
@@ -117,7 +109,7 @@ export function initMember({ openCard, el }) {
       btn.append(el('span', 'member-name', member.name || profile?.displayName || '會員'),
         member.status === 'member' ? el('span', 'member-vip', LV_LABEL(member.level ?? 0)) : el('span', 'member-vip member-wait', '審核中'));
     } else if (logged() && member !== undefined) {
-      btn.append(el('span', 'member-name', '註冊成為會員'));
+      btn.append(el('span', 'member-name', '會員開通'));
     } else {
       btn.append(el('span', 'member-name', '會員登入'));
     }
@@ -147,24 +139,10 @@ export function initMember({ openCard, el }) {
   }
   function pendingCard() {
     const wrap = el('div', 'simple');
-    if (V2) {
-      wrap.append(el('h2', 'card-title', member.line_change ? '已收到，等我們確認' : '申請已送出'), el('p', 'simple-line', member.line_change
-        ? '我們會打你「原本留的電話」確認是本人。確認後，你原本的資料會全部移到這個 LINE，不用重填。' : '團隊確認後就會通過，這張卡會自動變成正式會員，不用再填一次。'));
-      const dl = el('dl', 'port');
-      for (const [k, v] of [['會員編號', String(member.code || '').slice(0, 7)], ['姓名', member.name], ['電話', member.phone], ['平常帶你的人', member.guide], ['推薦人', member.sponsor_name]]) if (v) dl.append(el('dt', '', k), el('dd', '', v));
-      wrap.append(dl);
-      if (member.coop_pending) wrap.append(el('p', 'note', '共同經營・待確認'));
-      if (canLogout()) { const row = el('div', 'card-buttons reg-actions'); row.append(logoutButton()); wrap.append(row); }
-      return wrap;
-    }
-    wrap.append(el('h2', 'card-title', '申請已送出'),
-      el('p', 'simple-line', '團隊確認後就會通過，這張卡會自動變成正式會員，不用再填一次。'));
+    wrap.append(el('h2', 'card-title', member.line_change ? '已收到，等我們確認' : '申請已送出'), el('p', 'simple-line', member.line_change
+      ? '我們會打你「原本留的電話」確認是本人。確認後，你原本的資料會全部移到這個 LINE，不用重填。' : '團隊確認後就會通過，這張卡會自動變成正式會員，不用再填一次。'));
     const dl = el('dl', 'port');
-    dl.append(el('dt', '', '會員編號'), el('dd', '', String(member.code || '').slice(0, 7)),
-      el('dt', '', '姓名'), el('dd', '', member.name || ''),
-      el('dt', '', 'CFC'), el('dd', '', member.cfc || ''),
-      el('dt', '', '最近的高峰或成就'), el('dd', '', member.peak_leader || ''),
-      el('dt', '', '推薦人'), el('dd', '', member.sponsor_name || ''));
+    for (const [k, v] of [['會員編號', String(member.code || '').slice(0, 7)], ['姓名', member.name], ['電話', member.phone], ['平常帶你的人', member.guide], ['推薦人', member.sponsor_name]]) if (v) dl.append(el('dt', '', k), el('dd', '', v));
     wrap.append(dl);
     if (member.coop_pending) wrap.append(el('p', 'note', '共同經營・待確認'));
     if (canLogout()) { const row = el('div', 'card-buttons reg-actions'); row.append(logoutButton()); wrap.append(row); }
@@ -193,8 +171,8 @@ export function initMember({ openCard, el }) {
     const peaks = await loadPeaks();
     const old = member?.status === 'rejected' ? member : {};   // 被退回：把上次填的帶回來改
     const form = el('form', 'simple reg'); form.noValidate = true;
-    form.append(el('h2', 'card-title', '註冊成為會員'),
-      el('p', 'simple-line', old.status ? '上次的申請被退回了。請檢查下面的資料，改好再送出一次。' : '填好送出，團隊確認後就會通過。'));
+    form.append(el('h2', 'card-title', '會員開通'),
+      el('p', 'simple-line', old.status ? '上次的申請被退回了。請檢查下面的資料，改好再送出一次。' : '你已經是綠佳利會員，照會員證上的資料填，確認後就能使用。'));
 
     // 會員編號、姓名
     const fCode = input('reg-code', { inputMode: 'numeric', maxLength: 7, placeholder: '7 位數字', autocomplete: 'off', value: String(old.code || '').slice(0, 7) });
@@ -221,46 +199,23 @@ export function initMember({ openCard, el }) {
       chips.append(b); return b;
     });
 
-    // 2026-12-13 改（Randoph）：選 CFC → 推薦人姓名 → 離你最近的高峰或成就；不問推薦人編號，後台用姓名＋最近那位交叉比對接族譜
+    // CFC 只當參考、可以跳過；帶他的人填姓名就好，後台用姓名對族譜
     const cfcs = peaks || [];
     const fCfcOther = input('reg-cfc-other', { maxLength: 40, placeholder: '你的 CFC 姓名' });
-    const fPeakOther = input('reg-peak-other', { maxLength: 40, placeholder: '高峰或成就的姓名' });
-    let fCfc = null, fPeak = null;
-    const cfcBox = el('div', 'reg-stack'), peakBox = el('div', 'reg-stack');
-    const leadersOf = () => (cfcs.find((c) => c.label === fCfc?.value)?.leaders || []);
-    function fillPeaks(keep) {
-      const list = leadersOf();
-      peakBox.replaceChildren();
-      if (V2 || !list.length) { fPeak = null; fPeakOther.hidden = false; if (keep) fPeakOther.value = keep; peakBox.append(fPeakOther); return; }
-      fPeak = select('reg-peak', '請選擇', [...list.map((n) => [n, n]), [OTHER, '不在名單上（自己填）']]);
-      fPeak.addEventListener('change', () => { fPeakOther.hidden = fPeak.value !== OTHER; if (fPeak.value === OTHER) fPeakOther.focus(); });
-      if (keep) { fPeak.value = list.includes(keep) ? keep : OTHER; if (fPeak.value === OTHER) fPeakOther.value = keep; }
-      fPeakOther.hidden = fPeak.value !== OTHER;
-      peakBox.append(fPeak, fPeakOther);
-    }
+    let fCfc = null; const cfcBox = el('div', 'reg-stack');
     if (cfcs.length) {
       fCfc = select('reg-cfc', '請選擇', [...cfcs.map((c) => [c.label, c.label]), [OTHER, '其他團隊（自己填）']]);
-      fCfc.addEventListener('change', () => {
-        fCfcOther.hidden = fCfc.value !== OTHER; if (fCfc.value === OTHER) fCfcOther.focus();
-        fillPeaks(fPeak && fPeak.value && fPeak.value !== OTHER ? fPeak.value : fPeakOther.value.trim());
-      });
+      fCfc.addEventListener('change', () => { fCfcOther.hidden = fCfc.value !== OTHER; if (fCfc.value === OTHER) fCfcOther.focus(); });
       if (old.cfc) { fCfc.value = cfcs.some((c) => c.label === old.cfc) ? old.cfc : OTHER; if (fCfc.value === OTHER) fCfcOther.value = old.cfc; }
       fCfcOther.hidden = fCfc.value !== OTHER;
       cfcBox.append(fCfc, fCfcOther);
-    } else {
-      fCfcOther.value = old.cfc || '';
-      cfcBox.append(fCfcOther);
-    }
-    fillPeaks(old.peak_leader || '');
-    if (V2) { fPeakOther.placeholder = '他的姓名'; fPeakOther.id = 'reg-peak'; }
-    const cField = field('您的 CFC', !V2, cfcBox, V2 ? '不知道可以跳過' : '不確定的話，問介紹你的人');
+    } else { fCfcOther.value = old.cfc || ''; cfcBox.append(fCfcOther); }
+    const cField = field('您的 CFC', false, cfcBox, '不知道可以跳過');
     cField.querySelector('.reg-label').htmlFor = fCfc ? 'reg-cfc' : 'reg-cfc-other';
-    const fSn = input('reg-sn', { maxLength: 40, placeholder: '推薦人的姓名', autocomplete: 'off', value: old.sponsor_name || '' });
     const fPhone = input('reg-phone', { type: 'tel', inputMode: 'numeric', maxLength: 13, placeholder: '09 開頭，共 10 碼', autocomplete: 'tel', value: old.phone || '' });
+    const fGuide = input('reg-guide', { maxLength: 40, placeholder: '他的姓名', autocomplete: 'off', value: old.guide || '' });
+    const fSn = input('reg-sn', { maxLength: 40, placeholder: '推薦人的姓名', autocomplete: 'off', value: old.sponsor_name || '' });
     const fSc = input('reg-sc', { inputMode: 'numeric', maxLength: 7, placeholder: '7 位數字', autocomplete: 'off', value: old.sponsor_code || '' });
-    const sField = field('推薦人姓名', !V2, fSn, V2 ? '介紹你加入的人' : '介紹你加入的人，填姓名就好');
-    const pField = V2 ? field('平常是誰在帶你？', true, peakBox, '填他的全名，不用加「老師」「姊」') : field('離你最近的高峰或成就', true, peakBox, '往上數，第一位是高峰或成就的人；推薦人自己就是的話選他');
-    pField.querySelector('.reg-label').htmlFor = 'reg-peak';
 
     // 自己的編號：族譜已有這個編號、名字卻不一樣 → 當場提醒（2026-12-13，防打錯編號）
     const codeMsg = el('p', 'reg-hint reg-warn'); codeMsg.hidden = true; codeMsg.setAttribute('aria-live', 'polite');
@@ -291,21 +246,18 @@ export function initMember({ openCard, el }) {
     const coopNo = el('button', 'button button-sub', '我再檢查一下編號'); coopNo.type = 'button';
     const coopRow = el('div', 'card-buttons'); coopRow.append(coopYes, coopNo);
     const lineYes = el('button', 'button', '我換了 LINE'); lineYes.type = 'button';
-    if (V2) {
-      coopYes.className = 'button button-sub'; coopRow.prepend(lineYes); coopRow.classList.add('reg-col');
-      coopBox.append(el('p', '', '這個會員編號已經有人登記了。你是哪一種？'), coopRow);
-    } else coopBox.append(el('p', '', '這個會員編號已經有人登記了。如果你們是共同經營（兩個人共用這個編號），請按下面按鈕，團隊確認後就會通過。'), coopRow);
+    coopYes.className = 'button button-sub'; coopRow.prepend(lineYes); coopRow.classList.add('reg-col');
+    coopBox.append(el('p', '', '這個會員編號已經有人登記了。你是哪一種？'), coopRow);
     const send = el('button', 'button', '送出'); send.type = 'submit';
-    const skip = el('button', 'button button-sub', '先逛逛'); skip.type = 'button';
+    const skip = el('button', 'button button-sub', '我還不是會員，先逛逛'); skip.type = 'button';
     const actions = el('div', 'card-buttons reg-actions'); actions.append(send, skip);
     if (canLogout()) actions.append(logoutButton());
 
-    const codeField = field('會員編號', true, fCode); codeField.append(codeMsg);
-    if (V2) {
-      const fast = el('div', 'reg-fast');
-      fast.append(el('p', 'reg-fast-h', '⚡ 下面填了，會加速通過'), sField, field('推薦人會員編號', false, fSc, '不知道可以空著'), cField);
-      form.append(codeField, field('姓名', true, fName), field('手機號碼', true, fPhone, '換手機或帳號有問題時，用來聯絡你'), bField, field('性別', true, chips), pField, fast, err, coopBox, actions);
-    } else form.append(codeField, field('姓名', true, fName), bField, field('性別', true, chips), cField, sField, pField, err, coopBox, actions);
+    const codeField = field('會員編號', true, fCode, '照會員證上的 7 位數字，送出後不能改'); codeField.append(codeMsg);
+    const fast = el('div', 'reg-fast');
+    fast.append(el('p', 'reg-fast-h', '⚡ 下面填了，會加速通過'), field('推薦人姓名', false, fSn, '介紹你加入的人'), field('推薦人會員編號', false, fSc, '不知道可以空著'), cField);
+    form.append(codeField, field('姓名', true, fName), field('手機號碼', true, fPhone, '換手機或帳號有問題時，用來聯絡你'), bField, field('性別', true, chips),
+      field('平常是誰在帶你？', true, fGuide, '填他的全名，不用加「老師」「姊」'), fast, err, coopBox, actions);
 
     const fail = (text, focus) => { err.textContent = text; err.hidden = false; (focus || err).scrollIntoView({ block: 'center' }); focus?.focus({ preventScroll: true }); };
     async function submit(coop) {
@@ -318,27 +270,13 @@ export function initMember({ openCard, el }) {
       const day = new Date(y, mo - 1, d);
       if (!y || !mo || !d || day.getMonth() !== mo - 1 || day > new Date()) return fail(MSG.bad_birthday, !y ? fY : !mo ? fM : fD);
       if (!gender) return fail(MSG.bad_gender, gBtn[0]);
-      if (V2) {
-        const phone = fPhone.value.replace(/\D/g, ''), guide = fPeakOther.value.trim(), sc = fSc.value.trim();
-        if (!/^09\d{8}$/.test(phone)) return fail(MSG.bad_phone, fPhone);
-        if (!guide) return fail(MSG.bad_guide, fPeakOther);
-        if (sc && !/^\d{7}$/.test(sc)) return fail(MSG.bad_sponsor_code, fSc);
-        const c = fCfc ? (fCfc.value === OTHER ? fCfcOther.value.trim() : fCfc.value) : fCfcOther.value.trim();
-        return post('register_member3', { p_code: code, p_name: name, p_phone: phone, p_birthday: `${y}-${pad(mo)}-${pad(d)}`, p_gender: gender, p_guide: guide,
-          p_sponsor_name: fSn.value.trim() || null, p_sponsor_code: sc || null, p_cfc: c || null, p_mode: coop === 'line' ? 'line' : coop ? 'coop' : null, p_oa: param('oa') });
-      }
-      let cfc = fCfc ? fCfc.value : OTHER;
-      if (!cfc) return fail(MSG.bad_cfc, fCfc);
-      if (cfc === OTHER) { cfc = fCfcOther.value.trim(); if (!cfc) return fail('請填你的 CFC 姓名', fCfcOther); }
-      const sn = fSn.value.trim();
-      if (!sn) return fail(MSG.bad_sponsor_name, fSn);
-      let peak = fPeak ? fPeak.value : OTHER;
-      if (!peak) return fail(MSG.bad_peak, fPeak);
-      if (peak === OTHER) { peak = fPeakOther.value.trim(); if (!peak) return fail('請填高峰或成就的姓名', fPeakOther); }
-
-      return post('register_member2', {
-          p_code: code, p_name: name, p_birthday: `${y}-${pad(mo)}-${pad(d)}`, p_gender: gender, p_cfc: cfc, p_peak: peak,
-          p_sponsor_name: sn, p_coop: Boolean(coop), p_oa: param('oa') });
+      const phone = fPhone.value.replace(/\D/g, ''), guide = fGuide.value.trim(), sc = fSc.value.trim();
+      if (!/^09\d{8}$/.test(phone)) return fail(MSG.bad_phone, fPhone);
+      if (!guide) return fail(MSG.bad_guide, fGuide);
+      if (sc && !/^\d{7}$/.test(sc)) return fail(MSG.bad_sponsor_code, fSc);
+      const c = fCfc ? (fCfc.value === OTHER ? fCfcOther.value.trim() : fCfc.value) : fCfcOther.value.trim();
+      post('register_member3', { p_code: code, p_name: name, p_phone: phone, p_birthday: `${y}-${pad(mo)}-${pad(d)}`, p_gender: gender, p_guide: guide,
+        p_sponsor_name: fSn.value.trim() || null, p_sponsor_code: sc || null, p_cfc: c || null, p_mode: coop === 'line' ? 'line' : coop ? 'coop' : null, p_oa: param('oa') });
     }
     async function post(fn, args) {
       send.disabled = coopYes.disabled = lineYes.disabled = true; send.textContent = '送出中…';
@@ -371,6 +309,7 @@ export function initMember({ openCard, el }) {
   async function openMine() {
     if (member?.status === 'member') return openCard(memberCard(), false);
     if (member?.status === 'pending') return openCard(pendingCard(), false);
+    if (member?.status === 'disabled') { const w = el('div', 'simple'); w.append(el('h2', 'card-title', '這個帳號暫停使用'), el('p', 'simple-line', '請聯絡平常帶你的人，確認後就會恢復，資料都還在。')); return openCard(w, false); }
     const tour = document.getElementById('tour'); if (tour) tour.hidden = true;   // 註冊表優先，導覽下次再看
     if (!regForm) regForm = regCard();                       // 同一張表只建一次（連按、關掉再開都不重建）
     const form = await regForm;

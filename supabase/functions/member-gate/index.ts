@@ -36,10 +36,13 @@ const ACADEMY: Record<string, Spec> = {
 // 會員中心後台（/members/admin/）：權限由 DB 的 admin_can() 照授權表判斷，這裡只負責「你是誰」
 const ADMIN: Record<string, Spec> = {
   admin_whoami:       { id: 'p_caller_line_id', args: [] },
-  admin_list_members: { id: 'p_caller_line_id', args: ['p_status'] },
-  admin_approve:      { id: 'p_caller_line_id', args: ['p_member_id'] },
+  admin_list_members2: { id: 'p_caller_line_id', args: ['p_status'] },            // 2026-12-26：三種關係、缺哪些資料、換 LINE 申請
+  admin_approve2:     { id: 'p_caller_line_id', args: ['p_member_id', 'p_team'] },
+  admin_line_change:  { id: 'p_caller_line_id', args: ['p_request_id', 'p_ok'] },       // 換 LINE：打電話確認後才按
+  admin_set_team:     { id: 'p_caller_line_id', args: ['p_member_id', 'p_team'] },
+  admin_set_leader_team: { id: 'p_caller_line_id', args: ['p_member_code', 'p_team'] }, // 他帶進來的新會員算哪一種
+  admin_set_disabled: { id: 'p_caller_line_id', args: ['p_member_id', 'p_on'] },        // 帳號被盜先停用
   admin_reject:       { id: 'p_caller_line_id', args: ['p_member_id'] },
-  admin_set_level:    { id: 'p_caller_line_id', args: ['p_member_id', 'p_level'] },
   admin_list_grants:  { id: 'p_caller_line_id', args: [] },
   admin_set_grant:    { id: 'p_caller_line_id', args: ['p_member_id', 'p_action', 'p_scope_type', 'p_scope_id', 'p_on'] },
   admin_list_lineage: { id: 'p_caller_line_id', args: ['p_filter'] },   // 族譜（中央／manage_peaks 權）
@@ -59,9 +62,9 @@ const ADMIN: Record<string, Spec> = {
 const REGISTER: Record<string, Spec> = {
   reg_options:     { id: 'p_line_user_id', args: [] },                 // CFC 各組＋各組領袖下拉（2026-12-13 起）
   reg_sponsor:     { id: 'p_line_user_id', args: ['p_code'] },         // 推薦人編號 → 族譜姓名
-  // 2026-12-13 新註冊表：選 CFC＋最近的高峰或成就（p_peak）＋推薦人姓名，不問推薦人編號；後台交叉比對接族譜
-  register_member2: { id: 'p_line_user_id', pic: 'p_picture_url',
-                     args: ['p_code', 'p_name', 'p_birthday', 'p_gender', 'p_cfc', 'p_peak', 'p_sponsor_name', 'p_coop', 'p_oa'] },
+  // 2026-12-26 會員開通：電話與帶領人必填、推薦人與 CFC 選填；p_mode＝null／coop（共同經營）／line（換了 LINE，送申請給管理員打電話確認）
+  register_member3: { id: 'p_line_user_id', pic: 'p_picture_url',
+                     args: ['p_code', 'p_name', 'p_phone', 'p_birthday', 'p_gender', 'p_guide', 'p_sponsor_name', 'p_sponsor_code', 'p_cfc', 'p_mode', 'p_oa'] },
 };
 // 藏經閣（/sutra/，2026-11-12）：心法內容只給 VIP1 以上；能不能看由 DB 的 get_sutra() 判斷（跟學院同一條規則）
 const SUTRA: Record<string, Spec> = {
@@ -82,6 +85,7 @@ const ZONE: Record<string, Spec> = {
   events_upcoming: { id: 'p_line_user_id', args: [] },                 // 近期活動：今天起 30 天（2026-11-23）
   zone_certs:     { id: 'p_line_user_id', args: ['p_member_id'] },     // 我的認證（2026-11-29；第一枚＝自我定位合格・銅）
   zone_honors:    { id: 'p_line_user_id', args: [] },                  // 我的榮譽（2026-12-11；12-18 補回，v21 漏掉）
+  zone_fill_profile: { id: 'p_line_user_id', args: ['p_birthday', 'p_gender', 'p_phone', 'p_guide'] },   // 補資料：只補空的（2026-12-26）
   sp_get:         { id: 'p_line_user_id', args: [] },                  // 我的自我定位：讀自己的（2026-12-09）
   sp_save:        { id: 'p_line_user_id', args: ['p_beats', 'p_submit'] },  // 存草稿／送出（審核中不能改）
   sp_answer:      { id: 'p_line_user_id', args: ['p_answers'] },       // 回答回問 → 回到審核中
@@ -129,6 +133,7 @@ Deno.serve(async (req) => {
         name: data.name, level: data.level ?? 0, ai_credits: data.ai_credits ?? 0, status: data.status,
         code: data.code, birthday: data.birthday, gender: data.gender, peak_leader: data.peak_leader,
         sponsor_code: data.sponsor_code, sponsor_name: data.sponsor_name, coop_pending: data.coop_pending, cfc: data.cfc,
+        phone: data.phone, guide: data.guide, line_change: data.line_change ?? false, missing: data.missing ?? [],
       } : null;
       return json(req, { ok: true, profile: { displayName: who.displayName, pictureUrl: who.pictureUrl }, member });
     }
@@ -140,6 +145,8 @@ Deno.serve(async (req) => {
       const list = CHANNELS[body.action], fn = body.fn ?? '';
       const spec = Object.hasOwn(list, fn) ? list[fn] : null;
       if (!spec) return json(req, { ok: false, error: 'unknown_fn' }, 400);
+      const { data: off } = await sb.from('members').select('disabled_at').eq('line_user_id', who.userId).maybeSingle();
+      if (off?.disabled_at) return json(req, { ok: false, error: 'disabled' }, 403);   // 停用中：什麼都不能做
       const params: Record<string, unknown> = { [spec.id]: who.userId };
       for (const k of spec.args) params[k] = body.args?.[k] ?? null;
       if (spec.pic) params[spec.pic] = who.pictureUrl;

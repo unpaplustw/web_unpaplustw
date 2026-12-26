@@ -102,6 +102,11 @@ input[type=date]{background:var(--bg2);color:#fff;border:1px solid var(--glass-b
 .ev.off .t,.ev.off .d{opacity:.55}
 .st{flex:none;border-radius:999px;border:1px solid var(--glass-bd);background:var(--glass);color:var(--muted);font-size:14px;font-weight:800;padding:8px 12px;cursor:pointer}
 .st.on{background:var(--green-bg);color:var(--green);border-color:rgba(52,211,153,.35)}
+.tm系統{background:var(--yellow-bg);color:var(--yellow)}.tm合作{background:rgba(0,210,255,.14);color:var(--accent)}.tm一般{background:rgba(148,163,184,.18);color:#cbd5e1}
+.pick{display:flex;gap:8px;margin:12px 0 0}.pick button{flex:1;padding:11px 4px;border-radius:10px;border:1px solid var(--glass-bd);background:var(--glass);color:var(--muted);font-size:15px;font-weight:800;cursor:pointer}
+.pick button[aria-pressed=true]{background:rgba(138,43,226,.4);color:#fff;border-color:#a855f7}
+.pl{font-size:14px;color:var(--muted);font-weight:700;margin-top:12px}
+.call{display:block;text-align:center;margin:12px 0 0;padding:13px;border-radius:12px;background:var(--green-bg);color:var(--green);font-size:18px;font-weight:800;text-decoration:none;border:1px solid rgba(52,211,153,.35)}
 </style>
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -130,7 +135,10 @@ const GATE = 'https://nsgqsopqlkhayuefdout.supabase.co/functions/v1/member-gate'
 
 const ACTION_NAME = {view:'調閱名單', confirm:'第一段確認', approve:'最終通過', set_level:'調整等級', manage_peaks:'維護族譜與高峰表', grant:'授權別人', proxy:'代填（作戰會議幫夥伴填）'};   // proxy 2026-11-22：會員專區幫組織裡的夥伴填月計劃表／名單本，只有中央能給
 const CORES = {'1':'顏妘臻','2':'顏麗玉、游天貴','5':'林甘霖、楊牧潔','6':'蔡依儒、尤竣億','7':'林姍嬅、凌翊迅','8':'楊敬豪、林珊合'};   // 1 號＝顏妘臻（2026-12-14 Randoph 定為核心）
-const LV_NAME = {0:'訪客（尚未入會）', 1:'VIP 綠佳利會員（其他團隊）', 2:'VVIP 自己團隊（A Plus）'}; // 2026-11-17 改名：數字照舊，VIP1→VIP、VIP2→VVIP
+// 關係（2026-12-26 Randoph 定）：後台才看得到，會員自己只看到「會員」。標籤取前兩個字
+const TEAMS = {'系統':'系統會員', '合作':'合作會員', '一般':'一般會員'};
+const TEAM_HINT = {'系統':'自己人，一起配合', '合作':'別的 CFC 底下，但有跟我們配合', '一般':'沒有一起配合，或自己看到分享來的'};
+const teamTag = (t) => t ? `<span class="lv tm${t}">${t}</span>` : '<span class="lv lvc">未分類</span>';
 const TABS = [   // 2026-12-23 八個分頁收成三個（Randoph：「有些根本沒有用到啊」）
   {k:'pending', nm:'待審'},
   {k:'people',  nm:'找會員'},
@@ -198,7 +206,7 @@ async function go(k){
   pane.innerHTML = '<div class="empty">載入中…</div>';
   if(k === 'people') return loadPeople();
   if(k === 'events') return loadEvents();
-  const d = await gate('admin_list_members', {p_status: k});
+  const d = await gate('admin_list_members2', {p_status: k});
   if(!d.ok){ pane.innerHTML = '<div class="empty">載入失敗</div>'; return; }
   rows = d.members || [];
   const n = document.getElementById('n-' + k); if(n) n.textContent = rows.length;
@@ -206,24 +214,40 @@ async function go(k){
 }
 
 // ========== 名單 ==========
+let picks = {};   // 待審：每個人選的關係（系統有把握的先幫忙選好）
 function renderMembers(){
-  document.getElementById('pane').innerHTML = rows.length ? rows.map(card).join('') + `<details class="fold"><summary>VIP、VVIP 是怎麼判的？</summary>
-    <div class="hint">系統用他填的推薦人和最近的高峰往上找：找得到 A Plus 核心就是 VVIP，途中是合作團隊或找不到就是 VIP。判錯了，通過後到「找會員」改。<br>寫「待確認」的人，請先看一下是不是真的自己團隊，再按通過。</div></details>`
+  document.getElementById('pane').innerHTML = rows.length ? rows.slice().sort((x, y) => !!y.line_change - !!x.line_change).map(m => m.line_change ? lineCard(m) : card(m)).join('') + `<details class="fold"><summary>三種關係怎麼分？</summary>
+    <div class="hint">${Object.entries(TEAMS).map(([k, v]) => `<b style="color:#fff">${v}</b>：${TEAM_HINT[k]}`).join('<br>')}<br><br>系統會從他往上找，第一位你設定過的經營者是什麼，他就是什麼。找不到就空著，由你決定。</div></details>`
     : '<div class="empty">🎉 都審完了，沒有人在等</div>';
 }
-function lvTag(l){ return `<span class="lv ${l===0?'lv0':l===1?'lv1':l===2?'lv2':'lvx'}">${l===0?'訪客':l===1?'VIP':l===2?'VVIP':'等級'+l}</span>`; }
-const LV_SHORT = (l) => (l === 2 ? 'VVIP' : 'VIP'); // 2026-11-19：通過後等級由負責高峰領袖決定（DB peak_level_of）
+function lineCard(m){
+  const c = m.line_change, ok = (v) => v === null || v === undefined ? '原本沒填，沒辦法比' : v ? '<b style="color:var(--green)">✓ 跟原本一樣</b>' : '<b style="color:var(--red)">✗ 跟原本不一樣</b>';
+  return `<div class="card" style="border-color:rgba(251,191,36,.45)"><div class="m-row">${avatar(m)}<div class="m-main"><div class="m-name">${esc(m.name)} <span class="lv lvc">換 LINE</span></div>
+      <div class="m-meta">${esc(m.code)} · ${fmt(m.applied_at)} 送出</div></div></div>
+    <div style="margin-top:10px"><div class="kv"><span>姓名</span><span>${ok(c.same_name)}</span></div><div class="kv"><span>生日</span><span>${ok(c.same_birthday)}</span></div></div>
+    ${c.old_phone ? `<a class="call" href="tel:${esc(c.old_phone)}">📞 打原本的電話 ${esc(c.old_phone)}</a>` : '<div class="note" style="margin:12px 0 0">他原本沒有留電話。請找他的上線，確認真的是本人。</div>'}
+    <div class="hint" style="margin-top:10px">請本人接電話確認後再按。按了以後，舊資料全部移到新的 LINE，舊的 LINE 就不能用了。</div>
+    <div class="acts"><button class="btn ok big" onclick="lineOk('${m.id}', this)">確認是本人，換過去</button><button class="btn no big" onclick="reject('${m.id}', this)">退回</button></div></div>`;
+}
+async function lineOk(id, btn){
+  const m = rows.find(x => x.id === id);
+  if(!confirm(`已經打電話跟「${m.name}」本人確認了嗎？\n確認後舊的 LINE 就不能用了。`)) return;
+  btn.disabled = true; const d = await gate('admin_line_change', {p_request_id: id, p_ok: true});
+  if(!d.ok){ toast(d.error === 'central_only' ? '他是管理員，要游育杰來按' : d.error === 'new_is_member' ? '這個新 LINE 已經是別的會員了' : '沒換成功，請再試一次'); btn.disabled = false; return; } toast('已換到新的 LINE'); go(cur);
+}
 // 註冊表填的資料（2026-11-12）：負責高峰領袖、推薦人；待審的再多列生日性別，並跟族譜裡同編號的那一筆比對
 // 交叉比對結果（2026-12-13，DB reg_match）：自動接上／待確認／接不到
 function matchLine(x){
-  if(x.status === 'auto') return `<span style="color:var(--green);font-weight:800">✓ 自動接上</span>　推薦人＝${esc(x.sponsor_found)}（${esc(x.sponsor_code)}）`;
-  if(x.status === 'confirm') return `<span style="color:#b26a00;font-weight:800">待確認</span>　推薦人對不到，通過後先掛在 ${esc(x.near_name)}（${esc(x.near_code)}）底下${x.near_found ? '' : '（最近那位找不到，先用 CFC）'}`;
-  return `<span style="color:var(--red);font-weight:800">接不到</span>　CFC 與最近的高峰都不在族譜，通過後族譜只記推薦人姓名`;
+  if(x.status === 'auto') return `<span style="color:var(--green);font-weight:800">✓ 推薦人對上了</span>　${esc(x.sponsor_found)}（${esc(x.sponsor_code)}）${x.team ? '' : '，但往上沒有設定，請你選'}`;
+  if(x.status === 'mismatch') return `<span style="color:var(--red);font-weight:800">推薦人編號和姓名對不起來</span>　這個編號登記的是：${esc(x.sponsor_found)}`;
+  if(x.team) return `<span style="color:var(--green);font-weight:800">✓ 帶他的人對上了</span>　${esc(x.near_name)}（${TEAMS[x.team]}）`;
+  return `<span style="color:var(--yellow);font-weight:800">系統找不到</span>　請你選他是哪一種`;
 }
 function regLines(m){
   const out = [];
   const sp = [m.sponsor_name, m.sponsor_code].filter(Boolean).map(esc).join(' ');
-  if(m.cfc) out.push(`CFC：${esc(m.cfc)} · 最近的高峰或成就：${esc(m.peak_leader || '-')} · 推薦人：${sp || '未填'}`);
+  if(m.guide) out.push(`平常帶他的人：<b style="color:#fff">${esc(m.guide)}</b> · 推薦人：${sp || '未填'}${m.cfc ? ' · CFC：' + esc(m.cfc) : ''}`);
+  else if(m.cfc) out.push(`CFC：${esc(m.cfc)} · 最近的高峰或成就：${esc(m.peak_leader || '-')} · 推薦人：${sp || '未填'}`);
   else if(m.peak_leader || sp) out.push(`負責高峰：${m.peak_leader ? esc(m.peak_leader) : '<span style="color:var(--red)">未填</span>'} · 推薦人：${sp || '未填'}`);
   const pending = m.level === 0 && m.code && !m.rejected_at;
   if(pending && (m.birthday || m.gender)) out.push(`生日 ${esc(m.birthday || '-')} · ${m.gender === 'male' ? '男' : m.gender === 'female' ? '女' : '-'}`);
@@ -239,24 +263,26 @@ function regLines(m){
 }
 const avatar = (m) => m.picture_url ? `<img class="av" src="${esc(m.picture_url)}" alt="">` : `<div class="av">${esc((m.name||'?').slice(0,1))}</div>`;
 function card(m){
-  const acts = [];
-  if(m.can_approve) acts.push(`<button class="btn ok big" onclick="approve('${m.id}', this)">通過 → ${LV_SHORT(m.approve_level)}</button>`);
+  const acts = [], pk = picks[m.id] ?? m.match?.team ?? '';
+  if(m.can_approve) acts.push(`<button class="btn ok big" ${pk ? '' : 'disabled'} onclick="approve('${m.id}', this)">${pk ? '通過，設為' + TEAMS[pk] : '先選上面一種'}</button>`);
   if(m.can_reject)  acts.push(`<button class="btn no big" onclick="reject('${m.id}', this)">退回</button>`);
   const bad = m.name && !isZh(m.name);
   return `<div class="card"><div class="m-row">${avatar(m)}<div class="m-main">
       <div class="m-name">${esc(m.name || '未填寫')}${m.coop_pending ? ' <span class="lv lvc">共同經營・待確認</span>' : ''}${bad ? ' <span class="lv lvc">不是中文名・請改</span>' : ''}</div>
       <div class="m-meta">${esc(m.code || '未填編號')} · ${fmt(m.applied_at || m.joined_at)} 送出</div>${regLines(m)}
-    </div></div>${acts.length ? `<div class="acts">${acts.join('')}</div>` : ''}
+    </div></div>${m.phone ? `<div class="m-meta" style="margin-top:8px">📞 <a href="tel:${esc(m.phone)}" style="color:var(--accent)">${esc(m.phone)}</a></div>` : ''}
+    ${m.can_approve ? `<div class="pick">${Object.entries(TEAMS).map(([k, v]) => `<button type="button" aria-pressed="${pk === k}" onclick="picks['${m.id}']='${k}';renderMembers()">${v}</button>`).join('')}</div>` : ''}
+    ${acts.length ? `<div class="acts">${acts.join('')}</div>` : ''}
     ${acts.length ? `<details class="fold" ${bad ? 'open' : ''}><summary>其他</summary><div class="acts" style="margin-top:6px"><button class="btn ev-b" onclick="renameM('${m.id}', this)">✏️ 改名</button></div></details>` : ''}</div>`;
 }
 async function approve(id, btn){
-  const m = rows.find(x => x.id === id);
-  const where = m?.match ? (m.match.status === 'auto' ? `接在推薦人 ${m.match.sponsor_found} 底下` : m.match.status === 'confirm' ? `先掛在 ${m.match.near_name} 底下（待確認）` : '族譜接不到') : `負責高峰：${m?.peak_leader || '（沒填）'}`;
-  if(!confirm(`確認通過「${m?.name || ''}」？\n${where}\n通過後成為 ${LV_SHORT(m?.approve_level)}${m?.approve_level === 2 ? '（自己團隊）' : '（綠佳利會員）'}，並加 50 點。`)) return;
+  const m = rows.find(x => x.id === id), t = picks[id] ?? m?.match?.team;
+  if(!t) return toast('先選他是哪一種會員');
+  if(!confirm(`確認通過「${m?.name || ''}」？\n設為${TEAMS[t]}（他自己只會看到「會員」），並加 50 點。`)) return;
   btn.disabled = true;
-  const d = await gate('admin_approve', {p_member_id: id});
+  const d = await gate('admin_approve2', {p_member_id: id, p_team: t});
   if(!d.ok){ toast(d.error === 'forbidden' ? '你沒有通過的權限' : '通過失敗'); btn.disabled = false; return; }
-  toast(d.level === 2 ? '已通過，成為 VVIP' : '已通過，成為 VIP'); go(cur);
+  delete picks[id]; toast('已通過'); go(cur);
 }
 // 姓名一律中文（2026-12-08 Randoph：沒有海外服務）：至少一個中文字、不能有英文字母或數字；DB name_is_zh() 同一條規則
 const isZh = (t) => /[\u4e00-\u9fff\u3400-\u4dbf]/.test(t) && !/[A-Za-z0-9Ａ-Ｚａ-ｚ０-９]/.test(t);
@@ -273,25 +299,22 @@ async function renameM(id, btn){
 }
 async function reject(id, btn){
   const m = rows.find(x => x.id === id);
+  if(m?.line_change){
+    if(!confirm(`退回「${m.name}」的換 LINE 申請？\n原本的帳號照常能用。`)) return;
+    btn.disabled = true; const d = await gate('admin_line_change', {p_request_id: id, p_ok: false});
+    if(!d.ok){ toast('退回失敗'); btn.disabled = false; return; } toast('已退回'); return go(cur);
+  }
   if(!confirm(`確認退回「${m?.name || ''}」？\n退回後對方可以重新提交。`)) return;
   btn.disabled = true;
   const d = await gate('admin_reject', {p_member_id: id});
   if(!d.ok){ toast(d.error === 'forbidden' ? '你沒有退回的權限' : '退回失敗'); btn.disabled = false; return; }
   toast('已退回'); go(cur);
 }
-async function setLevel(id, sel){
-  const m = ppl.find(x => x.id === id), to = Number(sel.value);
-  if(!confirm(`把「${m?.name || ''}」改成 ${LV_NAME[to]}？`)){ sel.value = m.level; return; }
-  const d = await gate('admin_set_level', {p_member_id: id, p_level: to});
-  if(!d.ok){ toast('修改失敗'); sel.value = m.level; return; }
-  toast('已修改'); reloadPeople();
-}
-
 // ========== 找會員：一個搜尋框，點開一個人，等級／推薦人／授權都在同一頁 ==========
 let ppl = [], lin = [], grants = [], pq = '', pf = '', who = null, linOpen = false;
 const CODE_RE = /^[0-9]{7}[A-Z]?$/;   // 共同經營帶英文字尾（例 2828004B）
 async function fetchPeople(){
-  const [a, l, g] = await Promise.all([gate('admin_list_members', {p_status:'all'}),
+  const [a, l, g] = await Promise.all([gate('admin_list_members2', {p_status:'all'}),
     canPeaks() ? gate('admin_list_lineage', {p_filter:'all'}) : {ok:true, rows:[]}, canGrant() ? gate('admin_list_grants') : {ok:true, grants:[]}]);
   if(!a.ok) return false;
   lin = l.rows || []; grants = g.grants || [];
@@ -304,10 +327,11 @@ async function loadPeople(){ who = null; if(!await fetchPeople()){ document.getE
 async function reloadPeople(){ const k = who; await fetchPeople(); who = k; linOpen = false; renderPeople(); }
 const PF = {
   admin:['管理員', m => m.is_admin || m.is_central],
+  missing:['資料有缺', m => m.level >= 1 && m.missing?.length], off:['停用中', m => m.disabled],
   confirm:['推薦人待確認', m => m.L && m.L.confirm_pending], visitor:['訪客', m => m.level === 0 && !m.code && !m.rejected_at],
   rejected:['已退回', m => !!m.rejected_at], granted:['有授權的人', m => grants.some(g => g.member_id === m.id)],
 };
-function pState(m){ return (m.is_admin ? '<span class="lv lvx">管理員</span> ' : '') + (m.level === null ? '<span class="lv lv0">還沒註冊</span>' : m.rejected_at ? '<span class="lv lv0">已退回</span>' : m.level === 0 && m.code ? '<span class="lv lvc">待審</span>' : lvTag(m.level)); }
+function pState(m){ return (m.is_admin ? '<span class="lv lvx">管理員</span> ' : '') + (m.level === null ? '<span class="lv lv0">還沒註冊</span>' : m.rejected_at ? '<span class="lv lv0">已退回</span>' : m.level === 0 && m.code ? '<span class="lv lvc">待審</span>' : teamTag(m.team) + (m.disabled ? ' <span class="lv lvc">停用中</span>' : '')); }
 function renderPeople(){
   const pane = document.getElementById('pane');
   if(who){ const m = ppl.find(x => x.key === who); if(m){ pane.innerHTML = personPage(m); return; } who = null; }
@@ -327,25 +351,35 @@ function personPage(m){
   let h = `<button class="back" onclick="who=null;renderPeople()">‹ 回搜尋</button>
     <div class="card"><div class="m-row">${avatar(m)}<div class="m-main"><div class="m-name" style="font-size:20px">${esc(m.name || '未填寫')} ${pState(m)}${m.is_central ? ' <span class="lv lvx">中央</span>' : ''}</div>
       <div class="m-meta">${esc(m.code || '未填編號')}</div></div></div></div>`;
-  if(m.level !== null) h += `<div class="card"><div class="sect">等級</div>${m.can_set_level && !m.is_central && m.level >= 1
-      ? `<select style="width:100%;font-size:16px;padding:11px" onchange="setLevel('${m.id}', this)" aria-label="調整等級">${[0,1,2].map(l => `<option value="${l}" ${l===m.level?'selected':''}>${LV_NAME[l]}</option>`).join('')}</select>`
-      : m.level === 0 && m.code && !m.rejected_at ? '<div class="hint">還在等審核，請到「待審」處理。</div>' : `<div>${LV_NAME[m.level] || '等級' + m.level}</div>`}</div>`;
+  if(m.level === 0 && m.code && !m.rejected_at) h += '<div class="card"><div class="hint">還在等審核，請到「待審」處理。</div></div>';
+  if(m.level >= 1) h += `<div class="card"><div class="sect">他是哪一種會員？</div><div class="pick" style="margin-top:0">${Object.entries(TEAMS).map(([k, v]) => `<button type="button" aria-pressed="${m.team === k}" onclick="setTeam('${m.id}','${k}')">${v}</button>`).join('')}</div>
+      <div class="hint" style="margin-top:8px">${m.team ? TEAM_HINT[m.team] + '。' : ''}他自己只會看到「會員」。</div>
+      <div class="kv" style="margin-top:8px;border-top:1px solid var(--border)"><span>資料</span><span>${m.missing?.length ? `<b style="color:var(--yellow)">會員 0</b>，還缺：${m.missing.map(esc).join('、')}` : '<b style="color:var(--green)">會員 1</b>，都齊了'}</span></div></div>`;
+  if(canPeaks() && m.code) h += `<div class="card"><div class="sect">他帶進來的新會員，算哪一種？</div><select style="width:100%;font-size:16px;padding:11px" onchange="setLead('${esc(m.code)}', this)" aria-label="他帶進來的新會員">
+      ${[['', '沒有設定（再往上找）'], ...Object.entries(TEAMS)].map(([k, v]) => `<option value="${k}" ${(m.L?.team || '') === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+      <div class="hint" style="margin-top:8px">有在帶人的經營者才需要設。只影響之後註冊的人，已經通過的不會變。</div></div>`;
   if(canPeaks() && m.code) h += `<div class="card"><div class="sect">推薦人</div>${linOpen ? linForm(L || {code: m.code, name: m.name}) :
       (L ? kv('推薦人', `${L.sponsor_name ? esc(L.sponsor_name) : '<span style="color:var(--red)">缺</span>'} ${esc(L.sponsor_code || '')}`) + kv('屬於', chainText(L)) + (L.confirm_pending ? `<div class="hint" style="color:var(--yellow)">註冊時對不到推薦人，先掛在 ${esc(L.receiver_code || '-')} 底下。補上編號就解除。</div>` : '')
          : '<div class="hint">族譜還沒有他</div>') + `<div class="acts"><button class="btn sec" onclick="linOpen=true;renderPeople()">修改</button></div>`}</div>`;
   if(me.is_central && !m.is_central && (m.level >= 1 || m.is_admin)) h += `<div class="card"><div class="sect">管理員</div>${m.is_admin
       ? `<div style="margin-bottom:12px">✅ 他是管理員，會員中心和實戰班後台都能用。</div><button class="btn no big" onclick="setAdmin('${m.id}', false, this)">取消管理員</button>`
-      : `<div class="hint" style="margin-bottom:12px">設了以後，會員中心和實戰班後台都能用：可以審核、找會員、改等級和推薦人、開放活動。不能再加別的管理員。</div><button class="btn ok big" onclick="setAdmin('${m.id}', true, this)">設為管理員</button>`}</div>`;
+      : `<div class="hint" style="margin-bottom:12px">設了以後，會員中心和實戰班後台都能用：可以審核、找會員、改是哪一種會員和推薦人、開放活動。不能再加別的管理員。</div><button class="btn ok big" onclick="setAdmin('${m.id}', true, this)">設為管理員</button>`}</div>`;
   if(canGrant() && m.level >= 1){
     const mine = grants.filter(g => g.member_id === m.id);
     h += `<div class="card"><div class="sect">授權</div>${m.is_central ? '<div class="hint">中央本來就有全部權限。</div>' : (mine.map(x => `<div class="g-row"><span>${ACTION_NAME[x.action] || x.action}｜${esc(scopeLabel(x))}</span>
         <button class="btn no" onclick="setGrant('${m.id}','${x.action}','${x.scope_type}','${esc(x.scope_id || '')}',false)">收回</button></div>`).join('') || '<div class="hint">沒有特別授權</div>')
       + `<details class="fold"><summary>給他授權</summary>${grantForm(m)}</details>`}</div>`;
   }
-  const info = [['生日', m.birthday], ['性別', m.gender === 'male' ? '男' : m.gender === 'female' ? '女' : ''], ['CFC', m.cfc], ['最近的高峰', m.peak_leader], ['團隊', m.tenant], ['加入', m.level === null ? '' : fmt(m.applied_at || m.joined_at)]].filter(x => x[1]);
+  if(m.level >= 1 && !m.is_central && isAdm()) h += `<div class="card"><div class="sect">帳號安全</div>${m.disabled ? `<div style="margin-bottom:12px">⛔ 停用中，這個 LINE 現在進不來。</div><button class="btn ok big" onclick="setOff('${m.id}', false)">恢復使用</button>`
+      : `<div class="hint" style="margin-bottom:12px">他的 LINE 被盜時先按停用，誰都進不去，資料會保留。</div><button class="btn no big" onclick="setOff('${m.id}', true)">停用</button>`}</div>`;
+  const info = [['電話', m.phone], ['平常帶他的人', m.guide], ['生日', m.birthday], ['性別', m.gender === 'male' ? '男' : m.gender === 'female' ? '女' : ''], ['CFC', m.cfc], ['最近的高峰', m.peak_leader], ['團隊', m.tenant], ['加入', m.level === null ? '' : fmt(m.applied_at || m.joined_at)]].filter(x => x[1]);
   if(info.length) h += `<div class="card"><div class="sect">他填的資料</div>${info.map(([a, b]) => kv(a, esc(b))).join('')}</div>`;
   return h;
 }
+async function doSet(fn, args, msg){ const d = await gate(fn, args); if(!d.ok){ toast(d.error === 'forbidden' ? '你沒有這個權限' : d.error === 'not_in_lineage' ? '族譜還沒有他，先補推薦人' : '沒存成功，請再試一次'); return reloadPeople(); } toast(msg); reloadPeople(); }
+function setTeam(id, t){ const m = ppl.find(x => x.id === id); if(m.team !== t && confirm(`把「${m.name}」改成${TEAMS[t]}？`)) doSet('admin_set_team', {p_member_id: id, p_team: t}, '已修改'); }
+function setLead(code, sel){ doSet('admin_set_leader_team', {p_member_code: code, p_team: sel.value || null}, '已設定'); }
+function setOff(id, on){ const m = ppl.find(x => x.id === id); if(confirm(on ? `停用「${m.name}」？\n這個 LINE 會馬上進不來，資料保留。` : `恢復「${m.name}」？`)) doSet('admin_set_disabled', {p_member_id: id, p_on: on}, on ? '已停用' : '已恢復'); }
 async function setAdmin(id, on, btn){
   const m = ppl.find(x => x.id === id);
   if(!confirm(on ? `把「${m.name}」設為管理員？\n他會看得到所有會員的資料。` : `取消「${m.name}」的管理員？\n會員中心和實戰班後台會一起收回。`)) return;
@@ -446,14 +480,15 @@ async function evFlip(id){
 function previewInit(){
   const T = [{id:'t1', name:'敬豪團隊', handle:'@809lipop'}, {id:'t2', name:'魷魚團隊', handle:'@453ajvfv'}];
   const M = [
-    {id:'m9', name:'範例一', code:'2712346', level:0, approve_level:2, tenant:null, joined_at:'2026-12-13', applied_at:'2026-12-13', birthday:'1965-04-02', gender:'female', cfc:'林甘霖、楊牧潔', peak_leader:'張憶文', sponsor_name:'蔡文賓', match:{status:'auto', sponsor_code:'2758223', sponsor_found:'蔡文賓', near_code:'2758221', near_name:'張憶文', near_found:true, level:2}, can_approve:true, can_reject:true, can_set_level:true},
-    {id:'m8', name:'範例二', code:'2712347', level:0, approve_level:2, tenant:null, joined_at:'2026-12-13', applied_at:'2026-12-13', birthday:'1960-08-08', gender:'male', cfc:'林甘霖、楊牧潔', peak_leader:'張憶文', sponsor_name:'範例推薦人', match:{status:'confirm', sponsor_code:null, sponsor_found:null, near_code:'2758221', near_name:'張憶文', near_found:true, level:2}, can_approve:true, can_reject:true, can_set_level:true},
-    {id:'m1', name:'範例三', code:'2712345', level:0, approve_level:2, tenant:'敬豪團隊', joined_at:'2026-11-05', applied_at:'2026-11-12', birthday:'1968-03-09', gender:'male', peak_leader:'游育杰', sponsor_code:'2675630', sponsor_name:'游育杰', lin:{name:'範例三', sponsor_code:'2675630', sponsor_name:'游育杰'}, can_approve:true, can_reject:true, can_set_level:true},
-    {id:'m2', name:'Chan Mei Ling', code:'2712345B', level:0, approve_level:1, tenant:null, joined_at:'2026-11-07', applied_at:'2026-11-12', birthday:'1970-12-25', gender:'female', coop_pending:true, peak_leader:'陳大文', sponsor_code:'2600001', sponsor_name:'林珊合', can_approve:true, can_reject:true, can_set_level:true},
-    {id:'m6', name:'範例四', code:'2700009', level:0, approve_level:2, tenant:'魷魚團隊', joined_at:'2026-11-08', applied_at:'2026-11-11', birthday:'1962-05-01', gender:'female', peak_leader:'黃舜心', sponsor_code:'2675630', sponsor_name:'游育杰', lin:{name:'範例肆', sponsor_code:'2600001', sponsor_name:'林珊合'}, can_approve:true, can_reject:true, can_set_level:true},
-    {id:'m3', name:'林珊合', code:'2600001', phone:'0933-000-111', level:1, tenant:'敬豪團隊', joined_at:'2026-06-26', can_set_level:true},
-    {id:'m4', name:'游育杰', code:'2675630', phone:'-', level:1, tenant:'Aplus', joined_at:'2026-06-26', is_central:true},
-    {id:'m5', name:'訪客', code:null, phone:'-', level:0, tenant:'魷魚團隊', joined_at:'2026-11-09', can_set_level:true},
+    {id:'m7', name:'範例換機', code:'2712340', level:0, applied_at:'2026-12-26', phone:'0922-000-000', line_change:{same_name:true, same_birthday:true, old_phone:'0911-000-000'}, can_approve:true, can_reject:true},
+    {id:'m9', name:'範例一', code:'2712346', level:0, applied_at:'2026-12-26', phone:'0912-000-001', birthday:'1965-04-02', gender:'female', guide:'張憶文', sponsor_name:'蔡文賓', sponsor_code:'2758223', match:{status:'auto', sponsor_code:'2758223', sponsor_found:'蔡文賓', near_name:'張憶文', team:'系統'}, can_approve:true, can_reject:true},
+    {id:'m8', name:'範例二', code:'2712347', level:0, applied_at:'2026-12-25', phone:'0912-000-002', birthday:'1960-08-08', gender:'male', guide:'黃致豪', match:{status:'guide', near_name:'黃致豪', team:'合作'}, can_approve:true, can_reject:true},
+    {id:'m1', name:'範例三', code:'2712345', level:0, applied_at:'2026-12-25', phone:'0912-000-003', birthday:'1968-03-09', gender:'male', guide:'範例帶領人', cfc:'其他團隊', match:{status:'none', team:null}, can_approve:true, can_reject:true},
+    {id:'m2', name:'Chan Mei Ling', code:'2712349', level:0, applied_at:'2026-12-24', phone:'0912-000-004', birthday:'1970-12-25', gender:'female', guide:'游育杰', match:{status:'guide', near_name:'游育杰', team:'系統'}, can_approve:true, can_reject:true},
+    {id:'m3', name:'林珊合', code:'2600001', phone:'0933-000-111', level:1, team:'系統', missing:[], birthday:'1980-01-01', gender:'female', guide:'楊敬豪', tenant:'敬豪團隊', joined_at:'2026-06-26'},
+    {id:'m6', name:'範例五', code:'2712399', level:1, team:'一般', missing:['生日','電話','平常帶他的人'], joined_at:'2026-06-26'},
+    {id:'m4', name:'游育杰', code:'2675630', level:1, team:'系統', missing:[], tenant:'Aplus', joined_at:'2026-06-26', is_central:true},
+    {id:'m5', name:'訪客', code:null, level:0, tenant:'魷魚團隊', joined_at:'2026-11-09'},
   ];
   const td = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10), ad = (n) => { const x = new Date(td + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
   const EVT = {today: td, open: {year: null, month: null}, list: [['year',4,null,'14:00','範例：表揚大會','台北',null],['year',12,14,null,'範例：兩天一夜研習','鹿港',null],['year',33,null,'12:30','範例：分享會','台北',null],['year',40,68,null,'範例：第 N 期實戰班',null,null],['year',75,null,'14:00','範例：大型動員','高雄',null],
@@ -463,17 +498,20 @@ function previewInit(){
   window.gate = async (fn, args) => {
     if(fn === 'admin_whoami') return {ok:true, is_central:true, me:{name:'🧪 這是預覽，名單和活動都是假資料'}, grants:[], tenants:T};
     if(fn === 'admin_rename'){ const x = M.find(m => m.id === args.p_member_id); x.name = args.p_name; return {ok:true, name: args.p_name}; }
-    if(fn === 'admin_approve'){ const x = M.find(m => m.id === args.p_member_id); x.level = x.approve_level || 1; return {ok:true, level: x.level}; }
+    if(fn === 'admin_approve2'){ const x = M.find(m => m.id === args.p_member_id); x.level = 1; x.team = args.p_team; x.missing = []; return {ok:true}; }
+    if(fn === 'admin_line_change'){ M.splice(M.findIndex(m => m.id === args.p_request_id), 1); return {ok:true}; }
+    if(fn === 'admin_set_team'){ M.find(m => m.id === args.p_member_id).team = args.p_team; return {ok:true}; }
+    if(fn === 'admin_set_disabled'){ M.find(m => m.id === args.p_member_id).disabled = args.p_on; return {ok:true}; }
     if(fn === 'admin_reject'){ M.find(m => m.id === args.p_member_id).rejected_at = td; return {ok:true}; }
     if(fn === 'admin_set_admin'){ M.find(m => m.id === args.p_member_id).is_admin = args.p_on; return {ok:true, on: args.p_on, combat: true}; }
-    if(fn === 'admin_set_level'){ M.find(m => m.id === args.p_member_id).level = args.p_level; return {ok:true}; }
-    if(fn === 'admin_list_members'){
+    if(fn === 'admin_list_members2'){
       const s = args.p_status;
       return {ok:true, members: M.filter(m => s === 'all' || (s === 'pending' ? m.level === 0 && m.code && !m.rejected_at
         : s === 'approved' ? m.level >= 1 : s === 'visitor' ? m.level === 0 && !m.code : s === 'rejected' ? !!m.rejected_at : true))};
     }
     if(fn === 'admin_list_lineage') return {ok:true, rows:[
-      {code:'2675630', name:'游育杰', sponsor_code:'1477169', sponsor_name:'林甘霖', rank:'高峰', peak_core:'5', in_hub:true, chain:{core:'5', via:'游育杰', depth:0}},
+      {code:'2600001', name:'林珊合', sponsor_code:'0880429', sponsor_name:'楊敬豪', team:'系統', in_hub:true, chain:{core:'8'}},
+      {code:'2675630', name:'游育杰', team:'系統', sponsor_code:'1477169', sponsor_name:'林甘霖', rank:'高峰', peak_core:'5', in_hub:true, chain:{core:'5', via:'游育杰', depth:0}},
       {code:'2828004B', name:'翟元菱', sponsor_code:'1490772', sponsor_name:null, rank:'高峰', peak_core:null, chain:{core:null, broken_at:'1490772', depth:1}},
       {code:'2712345', name:'範例三', sponsor_code:'2675630', sponsor_name:'游育杰', rank:null, peak_core:null, in_hub:true, chain:{core:'5', via:'游育杰', depth:1}}]};
     if(fn === 'admin_events_list') return {ok:true, today: EVT.today, open: {...EVT.open}, events: EVT.list.map(x => ({...x}))};

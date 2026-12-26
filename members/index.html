@@ -82,6 +82,16 @@
   details.how .q { background: #fff8e1; border: 1px dashed #e0c97a; border-radius: 12px; padding: 10px 12px; margin: 8px 0; font-size: 16.5px }
   details.how ul { margin: 4px 0 6px 22px; font-size: 16px }
   .tip { font-size: 15px; color: var(--muted); margin-top: 6px }
+  .ms p { margin: 14px 0 6px; font-size: 18px; font-weight: 800 }
+  .ms small { display: block; margin-top: 4px; color: var(--muted, #6b6558); font-size: 15px }
+  .ms input, .ms select { width: 100%; min-height: 50px; border: 1.5px solid var(--border); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 18px; background: #fff; color: inherit }
+  .ms-row { display: grid; grid-template-columns: 1.7fr 1fr 1fr; gap: 8px }
+  .ms-two { display: flex; gap: 10px }
+  .ms-two button { flex: 1; min-height: 50px; border: 1.5px solid var(--border); border-radius: 12px; background: #fff; font: inherit; font-size: 18px; font-weight: 700; color: inherit; cursor: pointer }
+  .ms-two button[aria-pressed=true] { background: var(--gold); color: #fff; border-color: var(--gold) }
+  .ms-err { margin: 14px 0 0; padding: 10px 12px; border-radius: 10px; background: #fdecea; color: #b3261e; font-weight: 700 }
+  .ms-ok { width: 100%; min-height: 54px; margin-top: 18px; border: 0; border-radius: 14px; background: var(--gold); color: #fff; font: inherit; font-size: 20px; font-weight: 800; cursor: pointer }
+  .ms-x { width: 100%; min-height: 46px; margin-top: 6px; border: 0; background: none; color: inherit; font: inherit; font-size: 17px; cursor: pointer }
   .miss { display: block; width: 100%; margin: 12px 0 14px; padding: 14px 16px; border: 2px solid #e0b100; border-radius: 14px; background: #fff8dc; color: #5c4600; font: inherit; font-size: 18px; line-height: 1.55; text-align: left; cursor: pointer }
   .miss b { display: block; font-size: 19px }
   .addrow { display: flex; gap: 8px }
@@ -220,8 +230,8 @@
 
   <section id="s-none" class="center" hidden>
     <h2>會員專區給綠佳利會員使用</h2>
-    <p class="muted">先到 A Plus 系統註冊，審核通過後就能用。</p>
-    <a class="cta" href="https://liff.line.me/2009692859-h2XfVyCT?member=1">前往註冊</a>
+    <p class="muted" id="none-msg">你有綠佳利會員編號的話，先開通，確認後就能用。</p>
+    <a class="cta" href="https://liff.line.me/2009692859-h2XfVyCT?member=1" id="none-btn">會員開通</a>
   </section>
 
   <section id="s-login" class="center" hidden>
@@ -324,6 +334,14 @@
   </section>
 </main>
 
+<div class="sheet" id="miss-sheet" hidden role="dialog" aria-modal="true" aria-labelledby="ms-title"><div class="box"><h3 id="ms-title">補資料</h3>
+  <div class="ms" id="ms-b" hidden><p>生日</p><div class="ms-row"><select id="ms-y" aria-label="年"></select><select id="ms-m" aria-label="月"></select><select id="ms-d" aria-label="日"></select></div></div>
+  <div class="ms" id="ms-s" hidden><p>性別</p><div class="ms-two"><button type="button" data-v="male" aria-pressed="false">男</button><button type="button" data-v="female" aria-pressed="false">女</button></div></div>
+  <div class="ms" id="ms-p" hidden><p>手機號碼</p><input id="ms-tel" type="tel" inputmode="numeric" maxlength="13" placeholder="09 開頭，共 10 碼" aria-label="手機號碼"><small>換手機或帳號有問題時，用來聯絡你</small></div>
+  <div class="ms" id="ms-g" hidden><p>平常是誰在帶你？</p><input id="ms-guide" maxlength="40" placeholder="他的姓名" aria-label="平常帶你的人"><small>填他的全名，不用加「老師」「姊」</small></div>
+  <p class="ms-err" id="ms-err" hidden role="alert"></p>
+  <button type="button" class="ms-ok" id="ms-ok">存起來</button><button type="button" class="ms-x" id="ms-x">之後再補</button></div></div>
+
 <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sh-title">
   <div class="box">
     <h2 id="sh-title">締結</h2>
@@ -360,7 +378,7 @@
   const addDays = (s, n) => { const d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
   const mon = (s) => { const d = new Date(s + 'T00:00:00Z'); return addDays(s, -((d.getUTCDay() + 6) % 7)); };
   const MOCK = {
-    me: { name: '王小美', level: 2, code: '2712345', status: 'member' },
+    me: { name: '範例會員', level: 1, code: '2712345', status: 'member', missing: ['生日', '性別', '電話', '平常帶你的人'] },
     days: [{ day: addDays(today, -1), meet: 3, invite: 2, present: 1, seminar: 0, act_pts: 12, close_pts: 100, close_n: 1, by: null }, { day: addDays(today, -2), meet: 1, invite: 1, present: 0, seminar: 1, act_pts: 8, close_pts: 0, close_n: 0, by: '游育杰' }],
     goal: 4, meeting: '每週二 晚上 8 點', id: 1,
     sp: { status: 'ask', draft: ['以前在銀行上班，每天加班到很晚', '換過兩次工作，收入還是卡住', '朋友林姐找我去聽說明會，一開始很懷疑', '看到這裡的人很真誠', '', '如果你也卡住了，來聽聽看'],
@@ -386,6 +404,7 @@
       { id: 4, bc: '001', honor: '1星鑽', ym: '2025/02' }, { id: 3, bc: '002', honor: '終身成就', ym: '2024/10' }, { id: 2, bc: null, honor: '百萬美金', ym: '2024/06' },
       { id: 7, bc: '001', honor: 'CFC', ym: '2024/03' }, { id: 1, bc: null, honor: '高峰', ym: '2022/12' }, { id: 8, bc: '001', honor: '成就', ym: '2019/03' }] };
     if (fn === 'zone_certs') return { ok: true, certs: [{ cert: 'self_positioning', tier: 1, day: '2026-11-19' }, { cert: 'system', tier: 1, day: '2026-12-11' }] };
+    if (fn === 'zone_fill_profile') return { ok: true, missing: [] };
     if (fn === 'events_upcoming') return location.search === '?noev' ? { ok: true, events: [] } : { ok: true, events: [{ day: addDays(today, 3), time: '19:30', kind: '說明會', title: '週三說明會', place: '台北中山', link: null },
                                                          { day: addDays(today, 10), time: '14:00', kind: '大型活動', title: '年終表揚大會', place: '台北國際會議中心', link: 'https://example.com' }] };
     if (fn === 'close_add') { const c = M.contacts.find((x) => x.id === a.p_contact_id); if (!c) return { ok: false, error: 'not_found' };
@@ -560,9 +579,36 @@
   async function act(fn, args, okMsg) {
     try { await zone(fn, args); await loadBook(); if (okMsg) toast(okMsg); } catch (e) { fail(e); }
   }
-  function showMiss(list) {   // 資料有缺（會員 0）：提醒補，功能照用；表單等新版上線一起開
-    const b = $('miss'); b.hidden = !list.length; b.replaceChildren(Object.assign(document.createElement('b'), { textContent: `📝 還差 ${list.length} 項資料` }), `${list.join('、')}。點這裡補一下，不影響你現在使用。`);
-    b.onclick = () => toast('預覽：點了會打開補資料的表');
+  // 補資料（會員 0 → 會員 1）：只問缺的那幾項，會員編號和姓名不在這裡；功能照用
+  function showMiss(list) {
+    const b = $('miss'); b.hidden = !list.length; if (!list.length) return;
+    b.replaceChildren(Object.assign(document.createElement('b'), { textContent: `📝 還差 ${list.length} 項資料` }), `${list.join('、')}。點這裡補一下，不影響你現在使用。`);
+    b.onclick = () => openMiss(list);
+  }
+  let missSex = '';
+  function openMiss(list) {
+    for (const [k, id] of [['生日', 'ms-b'], ['性別', 'ms-s'], ['電話', 'ms-p'], ['平常帶你的人', 'ms-g']]) $(id).hidden = !list.includes(k);
+    if (!$('ms-y').options.length) {
+      const add = (s, first, arr) => { s.append(new Option(first, '')); for (const [v, t] of arr) s.append(new Option(t, v)); };
+      const Y = new Date().getFullYear(); add($('ms-y'), '年', Array.from({ length: Y - 1924 }, (_, i) => [Y - i, `${Y - i}（民國 ${Y - i - 1911} 年）`]));
+      add($('ms-m'), '月', Array.from({ length: 12 }, (_, i) => [i + 1, `${i + 1} 月`])); add($('ms-d'), '日', Array.from({ length: 31 }, (_, i) => [i + 1, `${i + 1} 日`]));
+      document.querySelectorAll('#ms-s button').forEach((x) => x.addEventListener('click', () => { missSex = x.dataset.v; document.querySelectorAll('#ms-s button').forEach((y) => y.setAttribute('aria-pressed', String(y === x))); }));
+      $('ms-x').addEventListener('click', () => { $('miss-sheet').hidden = true; });
+      $('ms-ok').addEventListener('click', saveMiss);
+    }
+    $('ms-err').hidden = true; $('miss-sheet').hidden = false;
+  }
+  async function saveMiss() {
+    const bad = (t) => { $('ms-err').textContent = t; $('ms-err').hidden = false; };
+    const on = (id) => !$(id).hidden, a = { p_birthday: null, p_gender: null, p_phone: null, p_guide: null };
+    if (on('ms-b')) { const y = +$('ms-y').value, m = +$('ms-m').value, d = +$('ms-d').value, t = new Date(y, m - 1, d);
+      if (!y || !m || !d || t.getMonth() !== m - 1 || t > new Date()) return bad('請選生日'); a.p_birthday = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; }
+    if (on('ms-s')) { if (!missSex) return bad('請選性別'); a.p_gender = missSex; }
+    if (on('ms-p')) { const t = $('ms-tel').value.replace(/\D/g, ''); if (!/^09\d{8}$/.test(t)) return bad('請填手機號碼，09 開頭共 10 碼'); a.p_phone = t; }
+    if (on('ms-g')) { const g = $('ms-guide').value.trim(); if (!g) return bad('請填平常帶你的人'); a.p_guide = g; }
+    $('ms-ok').disabled = true;
+    try { const r = await zone('zone_fill_profile', a); me.missing = r.missing || []; showMiss(me.missing); $('miss-sheet').hidden = true; toast('補好了，謝謝你'); } catch (e) { bad(ERR[e.message] || '沒存成功，請再試一次'); }
+    $('ms-ok').disabled = false;
   }
   function renderBook() {
     const box = $('book'); box.replaceChildren();
@@ -898,9 +944,8 @@
 
   // ── 🪪 我的資料 ──
   function renderInfo() {
-    const V2 = /[?&]v2\b/.test(location.search);   // 2026-12-26 新版：不分 VIP／VVIP，只寫會員；上線時拿掉判斷
-    const lv = V2 ? '會員' : (me.level >= 2) ? 'VVIP' : 'VIP';
-    if (V2 && preview) showMiss(['生日', '電話', '平常帶你的人']);
+    const lv = '會員';   // 前台不分 VIP／VVIP，也不寫哪個團隊（2026-12-26）
+    showMiss(me.missing || []);
     $('me-name').textContent = me.name || ''; $('me-lv').textContent = lv;
     const dl = $('info'); dl.replaceChildren();
     for (const [k, v] of [['名字', me.name || ''], ['等級', lv], ['會員編號', String(me.code || '').slice(0, 7)]]) {
@@ -930,6 +975,7 @@
       const r = await gate('me');
       if (!r.ok) throw new Error(r.error || 'gate');
       me = r.member;
+      if (me && me.status === 'disabled') { $('none-msg').textContent = '這個帳號暫停使用，請聯絡平常帶你的人。資料都還在。'; $('none-btn').hidden = true; return show('s-none'); }
       if (!me || !(me.level >= 1)) return show('s-none');
       renderInfo();
       await loadPlan();
