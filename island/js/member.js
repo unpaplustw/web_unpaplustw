@@ -167,16 +167,28 @@ export function initMember({ openCard, el }) {
     return s;
   }
 
+  // 沒有會員證，資料都在綠佳利 App（2026-12-26 Randoph）：教他打開哪裡看
+  function whereBox() {
+    const box = el('div', 'reg-where'), ol = el('ol');
+    const step = (text, img) => { const li = el('li'); li.append(el('span', '', text)); if (img) { const m = el('img'); m.src = `/island/img/${img}`; m.alt = ''; m.width = m.height = 44; li.append(m); } ol.append(li); };
+    step('打開手機裡的「NaturallyPlus」App', 'np-app.png');
+    step('按右上角的 QR Code 圖示', 'np-qr.png');
+    step('會員編號、介紹人都在這一頁，照著填');
+    box.append(el('p', 'reg-fast-h', '📱 資料在哪裡看？'), ol);
+    return box;
+  }
+
   async function regCard() {
     const peaks = await loadPeaks();
     const old = member?.status === 'rejected' ? member : {};   // 被退回：把上次填的帶回來改
     const form = el('form', 'simple reg'); form.noValidate = true;
     form.append(el('h2', 'card-title', '會員開通'),
-      el('p', 'simple-line', old.status ? '上次的申請被退回了。請檢查下面的資料，改好再送出一次。' : '你已經是綠佳利會員，照會員證上的資料填，確認後就能使用。'));
+      el('p', 'simple-line', old.status ? '上次的申請被退回了。請檢查下面的資料，改好再送出一次。' : '你已經是綠佳利會員，照綠佳利 App 裡的資料填，確認後就能使用。'));
+    form.append(whereBox());
 
     // 會員編號、姓名
     const fCode = input('reg-code', { inputMode: 'numeric', maxLength: 7, placeholder: '7 位數字', autocomplete: 'off', value: String(old.code || '').slice(0, 7) });
-    const fName = input('reg-name', { maxLength: 40, placeholder: '中文姓名（跟會員證一樣）', autocomplete: 'name', value: old.name || '' });
+    const fName = input('reg-name', { maxLength: 40, placeholder: '中文姓名（跟 App 一樣）', autocomplete: 'name', value: old.name || '' });
 
     // 生日：年月日三格下拉（比月曆好選）
     const thisYear = new Date().getFullYear();
@@ -253,9 +265,9 @@ export function initMember({ openCard, el }) {
     const actions = el('div', 'card-buttons reg-actions'); actions.append(send, skip);
     if (canLogout()) actions.append(logoutButton());
 
-    const codeField = field('會員編號', true, fCode, '照會員證上的 7 位數字，送出後不能改'); codeField.append(codeMsg);
+    const codeField = field('會員編號', true, fCode, '照 App 上的 7 位數字，送出後不能改'); codeField.append(codeMsg);
     const fast = el('div', 'reg-fast');
-    fast.append(el('p', 'reg-fast-h', '⚡ 下面填了，會加速通過'), field('推薦人姓名', false, fSn, '介紹你加入的人'), field('推薦人會員編號', false, fSc, '不知道可以空著'), cField);
+    fast.append(el('p', 'reg-fast-h', '⚡ 介紹人請照 App 填，會更快通過'), field('推薦人姓名', false, fSn, '就是 App 上的「介紹人姓名」，寫公司名也照填'), field('推薦人會員編號', false, fSc, '就是 App 上的「介紹人會員 ID」'), cField);
     form.append(codeField, field('姓名', true, fName), field('手機號碼', true, fPhone, '換手機或帳號有問題時，用來聯絡你'), bField, field('性別', true, chips),
       field('平常是誰在帶你？', true, fGuide, '填他的全名，不用加「老師」「姊」'), fast, err, coopBox, actions);
 

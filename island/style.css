@@ -484,6 +484,12 @@ a.flight:hover, a.flight:focus-visible { background: #212a3a; }
 .reg-col .button { width: 100%; min-height: 50px; font-size: 18px; }
 .reg-fast { display: flex; flex-direction: column; gap: 16px; padding: 14px; border: 1px dashed var(--gold); border-radius: 10px; background: #fffdf5; }
 .reg-fast-h { margin: 0; font-size: 17px; font-weight: 700; }
+.reg-where { padding: 14px; border-radius: 10px; background: #f3f8ec; }
+.reg-where ol { margin: 8px 0 0; padding: 0; list-style: none; counter-reset: w; display: grid; gap: 10px; }
+.reg-where li { counter-increment: w; display: flex; align-items: center; gap: 10px; font-size: 17px; line-height: 1.5; }
+.reg-where li::before { content: counter(w); flex: 0 0 28px; height: 28px; border-radius: 50%; background: #2f7d12; color: #fff; font-weight: 700; text-align: center; line-height: 28px; }
+.reg-where li span { flex: 1; min-width: 0; }
+.reg-where img { flex: 0 0 44px; border-radius: 10px; }
 .reg-actions { margin-top: 4px; }
 .reg-actions .button[type="submit"] { flex: 1 1 100%; min-height: 52px; font-size: 19px; }
 .reg-actions .button:disabled, .reg-coop .button:disabled { opacity: .6; cursor: default; }
