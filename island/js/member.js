@@ -11,7 +11,7 @@ import { MEMBER } from './data.js';
 const GATE = 'https://nsgqsopqlkhayuefdout.supabase.co/functions/v1/member-gate';
 const LATER_KEY = 'aplus-reg-later';   // 按過「先逛逛」：之後進站不再自動跳註冊表（右上角按鈕還在）
 const OTHER = '__other__';
-// 會員開通（2026-12-26 Randoph 定）：來填的人本來就是綠佳利會員，是「開通官網」不是入會。電話與「平常是誰在帶你」必填，推薦人與 CFC 不必填；送出後會員編號不能改
+// 會員開通（2026-12-26 Randoph 定）：來填的人本來就是綠佳利會員，是「開通官網」不是入會。電話、「平常是誰在帶你」、CFC 必填（CFC 同日改必填），推薦人選填；送出後會員編號不能改
 
 const MSG = {
   bad_code: '會員編號是 7 位數字，請再檢查一次',
@@ -22,6 +22,7 @@ const MSG = {
   disabled: '這個帳號暫停使用，請聯絡平常帶你的人',
   bad_phone: '請填手機號碼，09 開頭共 10 碼',
   bad_guide: '請填平常帶你的人的姓名',
+  bad_cfc: '請選您的 CFC；不知道就問平常帶你的人',
   bad_sponsor_code: '推薦人會員編號是 7 位數字；不知道可以空著',
 };
 // 前台一律只寫「會員」；系統／合作／一般 三種關係只有後台看得到（2026-12-26 Randoph 定，取代 VIP／VVIP）
@@ -211,7 +212,7 @@ export function initMember({ openCard, el }) {
       chips.append(b); return b;
     });
 
-    // CFC 只當參考、可以跳過；帶他的人填姓名就好，後台用姓名對族譜
+    // CFC 必填（2026-12-26 Randoph）；帶他的人填姓名就好，後台用姓名對族譜
     const cfcs = peaks || [];
     const fCfcOther = input('reg-cfc-other', { maxLength: 40, placeholder: '你的 CFC 姓名' });
     let fCfc = null; const cfcBox = el('div', 'reg-stack');
@@ -222,7 +223,7 @@ export function initMember({ openCard, el }) {
       fCfcOther.hidden = fCfc.value !== OTHER;
       cfcBox.append(fCfc, fCfcOther);
     } else { fCfcOther.value = old.cfc || ''; cfcBox.append(fCfcOther); }
-    const cField = field('您的 CFC', false, cfcBox, '不知道可以跳過');
+    const cField = field('您的 CFC', true, cfcBox, '不知道就問平常帶你的人');
     cField.querySelector('.reg-label').htmlFor = fCfc ? 'reg-cfc' : 'reg-cfc-other';
     const fPhone = input('reg-phone', { type: 'tel', inputMode: 'numeric', maxLength: 13, placeholder: '09 開頭，共 10 碼', autocomplete: 'tel', value: old.phone || '' });
     const fGuide = input('reg-guide', { maxLength: 40, placeholder: '他的姓名', autocomplete: 'off', value: old.guide || '' });
@@ -267,9 +268,9 @@ export function initMember({ openCard, el }) {
 
     const codeField = field('會員編號', true, fCode, '照 App 上的 7 位數字，送出後不能改'); codeField.append(codeMsg);
     const fast = el('div', 'reg-fast');
-    fast.append(el('p', 'reg-fast-h', '⚡ 介紹人請照 App 填，會更快通過'), field('推薦人姓名', false, fSn, '就是 App 上的「介紹人姓名」，寫公司名也照填'), field('推薦人會員編號', false, fSc, '就是 App 上的「介紹人會員 ID」'), cField);
+    fast.append(el('p', 'reg-fast-h', '⚡ 介紹人請照 App 填，會更快通過'), field('推薦人姓名', false, fSn, '就是 App 上的「介紹人姓名」，寫公司名也照填'), field('推薦人會員編號', false, fSc, '就是 App 上的「介紹人會員 ID」'));
     form.append(codeField, field('姓名', true, fName), field('手機號碼', true, fPhone, '換手機或帳號有問題時，用來聯絡你'), bField, field('性別', true, chips),
-      field('平常是誰在帶你？', true, fGuide, '填他的全名，不用加「老師」「姊」'), fast, err, coopBox, actions);
+      field('平常是誰在帶你？', true, fGuide, '填他的全名，不用加「老師」「姊」'), cField, fast, err, coopBox, actions);
 
     const fail = (text, focus) => { err.textContent = text; err.hidden = false; (focus || err).scrollIntoView({ block: 'center' }); focus?.focus({ preventScroll: true }); };
     async function submit(coop) {
@@ -287,6 +288,7 @@ export function initMember({ openCard, el }) {
       if (!guide) return fail(MSG.bad_guide, fGuide);
       if (sc && !/^\d{7}$/.test(sc)) return fail(MSG.bad_sponsor_code, fSc);
       const c = fCfc ? (fCfc.value === OTHER ? fCfcOther.value.trim() : fCfc.value) : fCfcOther.value.trim();
+      if (!c) return fail(MSG.bad_cfc, fCfc && fCfc.value !== OTHER ? fCfc : fCfcOther);
       post('register_member3', { p_code: code, p_name: name, p_phone: phone, p_birthday: `${y}-${pad(mo)}-${pad(d)}`, p_gender: gender, p_guide: guide,
         p_sponsor_name: fSn.value.trim() || null, p_sponsor_code: sc || null, p_cfc: c || null, p_mode: coop === 'line' ? 'line' : coop ? 'coop' : null, p_oa: param('oa') });
     }
