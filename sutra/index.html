@@ -300,13 +300,24 @@
   }
 
   // 註冊完滑回來 → 自動重查
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && !preview && !$('s-none').hidden && !$('none-btn').hidden) open(); });
+  let needLogin = false;   // 停在登入按鈕時不要自動重查
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !preview && !needLogin && !$('s-none').hidden && !$('none-btn').hidden) open(); });
 
   (async () => {
     if (preview) return open();
     try {
       await liff.init({ liffId: LIFF_ID });
-      if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href.split('#')[0] }); return; }
+      if (!liff.isLoggedIn()) {
+        // 自動登入只試一次；沒成功（或這支手機不給記）就停下來讓他按，絕不來回跳（2026-12-26）
+        let tried = true; try { tried = sessionStorage.getItem('sutra-login-tried') === '1'; sessionStorage.setItem('sutra-login-tried', '1'); } catch { /* 記不住：不自動登入 */ }
+        const login = () => liff.login({ redirectUri: location.href.split('#')[0] });
+        if (!tried) { login(); return; }
+        needLogin = true;
+        $('none-title').textContent = '還沒登入'; $('none-text').textContent = '請按這裡用 LINE 登入。如果一直登不進去，請關掉無痕模式再試一次。';
+        const b = $('none-btn'); b.textContent = '用 LINE 登入'; b.href = '#'; b.onclick = (e) => { e.preventDefault(); login(); };
+        $('s-loading').hidden = true; $('s-none').hidden = false; return;
+      }
+      try { sessionStorage.removeItem('sutra-login-tried'); } catch { /* 沒得記就算了 */ }
     } catch (e) {
       console.error('liff', e);
       return fail('開啟失敗', '請從 LINE 開啟這個頁面。若持續失敗，請聯繫團隊負責人。');

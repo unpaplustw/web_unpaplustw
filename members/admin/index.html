@@ -170,7 +170,14 @@ async function init(){
   if(!LIFF_ID){ msg('⏳', '後台還沒接上 LINE', '「會員中心後台」的 LIFF 尚未建立。'); return; }
   try{
     await liff.init({liffId: LIFF_ID});
-    if(!liff.isLoggedIn()){ liff.login(); return; }
+    if(!liff.isLoggedIn()){
+      // 自動登入只試一次；沒成功（或不給記）就停下來讓他按，絕不來回跳（2026-12-26）
+      let tried = true; try{ tried = sessionStorage.getItem('admin-login-tried') === '1'; sessionStorage.setItem('admin-login-tried', '1'); }catch(e){}
+      if(!tried){ liff.login(); return; }
+      msg('🔑', '還沒登入', '請按這裡用 LINE 登入。如果一直登不進去，請關掉無痕模式再試一次。<br><button class="btn ok big" style="margin-top:18px" onclick="liff.login()">用 LINE 登入</button>');
+      return;
+    }
+    try{ sessionStorage.removeItem('admin-login-tried'); }catch(e){}
   }catch(e){ msg('⚠️', '開啟失敗', '請從 LINE 開啟這個頁面。'); return; }
   const d = await gate('admin_whoami');
   if(!d.ok){
