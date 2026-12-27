@@ -65,7 +65,7 @@ export function initMember({ openCard, el }) {
   function mock(body) {
     if (body.action === 'me') return { ok: true, member: mockMember };
     const a = body.args || {};
-    if (body.fn === 'reg_options') return { ok: true, data: { cfcs: [{ label: '林甘霖、楊牧潔', leaders: ['張憶文', '林甘霖', '楊牧潔', '游育杰'] }, { label: '楊敬豪、林珊合', leaders: ['林珊合', '楊敬豪'] }], others: ['黃致豪'] } };
+    if (body.fn === 'reg_options') return { ok: true, data: { cfcs: [{ label: '顏麗玉、游天貴', leaders: ['顏麗玉、游天貴', '李宥妍'] }, { label: '楊敬豪、林珊合', leaders: ['楊敬豪、林珊合'] }, { label: '林甘霖、楊牧潔', leaders: ['林甘霖、楊牧潔', '張憶文', '游育杰'] }], others: ['黃致豪'], other_cfc: { 黃致豪: '李美潤' } } };
     if (body.fn === 'reg_sponsor') return { ok: true, data: { name: { 2675630: '游育杰', 2712399: '陳大華' }[a.p_code] || null } };
     if (body.fn === 'register_member3') {
       if (a.p_code === '1111111' && !a.p_mode) return { ok: true, data: { ok: false, error: 'code_taken' } };
@@ -93,7 +93,7 @@ export function initMember({ openCard, el }) {
   }
   function loadPeaks() {
     if (!peaksReq) {
-      peaksReq = gate({ action: 'register', fn: 'reg_options' }).then((d) => Object.assign(d.data?.cfcs || [], { others: d.data?.others || [] }))
+      peaksReq = gate({ action: 'register', fn: 'reg_options' }).then((d) => Object.assign(d.data?.cfcs || [], { others: d.data?.others || [], otherCfc: d.data?.other_cfc || {} }))
         .catch(() => { peaksReq = null; return null; });   // 沒載到：CFC 與最近的高峰都讓他自己填
     }
     return peaksReq;
@@ -222,15 +222,16 @@ export function initMember({ openCard, el }) {
       chips.append(b); return b;
     });
 
-    // 最近的高峰領袖：照 CFC 分組、CFC 本人排最前面；選了就知道 CFC。不在名單上才自己寫、另外問 CFC
+    // 最近的高峰領袖：名單與順序照資料庫 reg_leader（Randoph 核定，夫妻一格）；選了就知道 CFC。不在名單上才自己寫、另外問 CFC
     const cfcs = peaks || [], others = peaks?.others || [], cfcOf = new Map();
     const fGuide = input('reg-guide', { maxLength: 40, placeholder: '領袖的姓名', autocomplete: 'off' });
     let fLead = null; const leadBox = el('div', 'reg-stack');
     if (cfcs.length) {
       fLead = select('reg-lead', '請選擇', []);
       const group = (label, names, cfc) => { const g = el('optgroup'); g.label = label; for (const n of names) { if (cfcOf.has(n)) continue; cfcOf.set(n, cfc); const o = el('option', '', n); o.value = n; g.append(o); } if (g.children.length) fLead.append(g); };
-      for (const c of cfcs) group(`${c.label} 團隊`, [...c.label.split('、'), ...(c.leaders || [])], c.label);
+      for (const c of cfcs) group(`${c.label} 團隊`, c.leaders || [], c.label);
       group('其他團隊', others, '其他團隊');
+      for (const n of others) if (peaks.otherCfc[n]) cfcOf.set(n, peaks.otherCfc[n]);
       const g = el('optgroup'); g.label = '找不到'; const o = el('option', '', '不在名單上（自己寫）'); o.value = OTHER; g.append(o); fLead.append(g);
       leadBox.append(fLead);
     }
@@ -249,7 +250,7 @@ export function initMember({ openCard, el }) {
     cField.querySelector('.reg-label').htmlFor = fCfc ? 'reg-cfc' : 'reg-cfc-other';
     const written = () => !fLead || fLead.value === OTHER;
     function showLead() { fGuide.hidden = !written(); cField.hidden = !written(); fCfcOther.hidden = Boolean(fCfc) && fCfc.value !== OTHER; }
-    if (old.guide) { if (fLead) fLead.value = cfcOf.has(old.guide) ? old.guide : OTHER; if (written()) fGuide.value = old.guide; }
+    if (old.guide) { if (fLead) fLead.value = [...cfcOf.keys()].find((k) => k === old.guide || k.split('、').includes(old.guide)) || OTHER; if (written()) fGuide.value = old.guide; }
     if (old.cfc && written()) { if (fCfc) fCfc.value = cfcs.some((c) => c.label === old.cfc) ? old.cfc : OTHER; if (!fCfc || fCfc.value === OTHER) fCfcOther.value = old.cfc; }
     if (fLead) fLead.addEventListener('change', () => { showLead(); if (written()) fGuide.focus(); });
     showLead();
