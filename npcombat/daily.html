@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>每日回報｜實戰班</title>
+<link rel="preconnect" href="https://nsgqsopqlkhayuefdout.supabase.co" crossorigin>
+<!-- 字型不擋畫面（2026-12-29）：先用手機內建字，載好再換 -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&amp;family=Noto+Serif+TC:wght@700;900&amp;display=swap" media="print" onload="this.media='all'">
 <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="auth.js?v=20261218b"></script>
@@ -11,7 +14,6 @@
 <script src="score.js?v=20261112"></script>
 <script src="commit.js?v=20261222"></script>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap');
   :root {
     --bg:#f7f5f0; --card:#ffffff; --gold:#b8960c; --gold-lt:#f5ecd5;
     --text:#2d2a24; --muted:#8c8577; --border:#e8e2d6;
@@ -444,6 +446,7 @@
   </div>
 </div>
 
+<script src="octoload.js?v=20261229"></script>   <!-- 🐙 載入畫面，墊在宣言下面 -->
 <div class="hd">
   <div class="hd-name" id="userName">載入中…</div>
   <div class="hd-grp" id="grpText" style="display:none"></div>   <!-- 第幾組・教練是誰（2026-12-17） -->
@@ -648,7 +651,8 @@ let BATCH_ID = null;
 let actionOpenDate = null;   // 七大行動的開放日；此日之前鎖住（締結不受影響）
 let studyEnd = null;         // 保留備用（教練端切「作業繳交／小組關懷」用；學員端目前不靠它鎖）
 async function resolveBatchId() {
-  const { data } = await sb.from('batches').select('id, action_open_date, study_end').eq('is_active', true).maybeSingle();
+  const { data } = await sb.from('batches').select('id, action_open_date, study_end, name, event_name, start_date, challenge_start, earlybird_score, earlybird_month, single_month_score, cross_month_score, end_date').eq('is_active', true).maybeSingle();
+  batchInfo = data || null;   // 2026-12-29 一次拿齊，後面不再問第二次
   if (data) { actionOpenDate = data.action_open_date; studyEnd = data.study_end; }
   return data ? data.id : null;
 }
@@ -1413,6 +1417,7 @@ function distM(lat1, lng1, lat2, lng2) {
 function closeDecl(didRead) {
   declRead = didRead;
   document.getElementById('declOverlay').style.display = 'none';
+  OctoLoad.seen();   // 資料還沒到就看小章魚；已經到了就什麼都不演
 }
 
 // 🔴 2026-09-13「我已經小組回報」勾選拿掉（Randoph）：現在都是教練在審核，學員自述不再計分、不再免記點。
@@ -1425,6 +1430,7 @@ let memberName = '', batchInfo = null;
 // o（2026-09-23 加，可省略）：{ emoji, title, sub } —— 載入失敗要的語氣跟「沒資格」不一樣
 function showBlock(msg, o) {
   o = o || {};
+  OctoLoad.hide();
   document.getElementById('declOverlay').style.display = 'none';
   document.getElementById('formArea').style.display = 'none';
   document.getElementById('warReport').style.display = 'none';
@@ -1672,30 +1678,35 @@ async function init() {
     document.getElementById('dayCount').textContent = '第 8 天';
     accumData = { meet:23, invite:15, present:8, seminar:3, ghosted:5, rejected:4, close_count:3, close_pts:590, sub_count:2, total_pts:712, report_days:7, streak:5 };
     renderTodayCard();
+    OctoLoad.done();
     return;
   }
 
   try {
-    // 當期批次（換屆只改 DB）
-    BATCH_ID = await resolveBatchId();
+    // 🔴 2026-12-29 開頁加速：原本 15 步排隊（前一步回來才做下一步），改成不相干的一起問 → 5 段。
+    //    新增查詢請加進下面的 Promise.all，不要再單獨 await 一行。
+    // ① 班期 ＋ LINE 初始化
+    //    身份一律走 LIFF 登入（天神視角後門已於 2026-09-10 移除）
+    const [bid] = await Promise.all([
+      resolveBatchId().then(x => { OctoLoad.step(); return x; }),
+      liff.init({ liffId: LIFF_ID }).then(() => OctoLoad.step()) ]);
+    BATCH_ID = bid;
     if (!BATCH_ID) { showBlock('目前沒有進行中的班期。'); return; }
-
-    // 身份取得：一律走 LIFF 登入（天神視角後門已於 2026-09-10 移除）
-    await liff.init({ liffId: LIFF_ID });
     // 🔴 2026-09-23 指定不帶查詢字串的 redirectUri：不指定時 LIFF 用 location.href，
     //    若網址還掛著上一輪的 ?code=… 回來就會兩個授權碼疊在一起。
     if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.origin + location.pathname }); return; }
-    const profile = await liff.getProfile();
-    await combatSignIn(sb);   // 🔴 2026-12-18 換資料庫身分證（auth.js）
+    // ② LINE 個人資料 ＋ 換資料庫身分證（🔴 2026-12-18，auth.js）
+    const [profile] = await Promise.all([
+      liff.getProfile().then(x => { OctoLoad.step(); return x; }),
+      combatSignIn(sb).then(() => OctoLoad.step()) ]);
     sessionStorage.removeItem('liffRetried');   // 登入成功，下次憑證過期還能再自動重登一次
-    const { data: member } = await sb.from('members_master').select('id, name, member_code')
-      .eq('line_user_id', profile.userId).single();
+    // ③ 是誰＋本期學員身份＋哪一組，一次問完（batch_students 有兩條線連到 batch_coaches，要指明走 coach_id）
+    const { data: member } = await sb.from('members_master')
+      .select('id, name, member_code, batch_students!member_id(id, status, dropped_at, track, coach_id, batch_coaches!coach_id(track, group_name, members_master(name)))')
+      .eq('line_user_id', profile.userId).eq('batch_students.batch_id', BATCH_ID).single();
     if (!member) { showBlock('查無會員資料，請先完成報名。'); return; }
     memberId = member.id;
-
-    // 查本期學員身份
-    const { data: stu } = await sb.from('batch_students').select('id, status, dropped_at, track, coach_id')
-      .eq('batch_id', BATCH_ID).eq('member_id', memberId).single();
+    const stu = (member.batch_students || []).length === 1 ? member.batch_students[0] : null;
     if (!stu || stu.status !== 'approved') { showBlock(member.name + '，你尚未被批准參加本期實戰班。'); return; }
     // 🔴 已退班（2026-08-25）：資料全部保留，只是不能再填。
     //    status 維持 approved——那是白名單，一改所有查詢都會漏；用 dropped_at 控制。
@@ -1706,34 +1717,42 @@ async function init() {
       return;
     }
     studentId = stu.id;
+    OctoLoad.step(`🐙 是你！${member.name}，今天也來了`);
     loadCommit(sb, BATCH_ID, [studentId]).then(m => { if (m[studentId]) document.getElementById('commitArea').innerHTML = commitCard(m[studentId]); }).catch(() => {});   // ⭐ 自己的承諾：不擋主流程，算不出來就不顯示
     // 班別以「組」為準（組的 track），組還沒設才退回學員自己報名的 track。
     // 2026-09-13：原本不分班別，行動組／精英組 9/14 起一打開也停在學習頁籤看到作業——他們不用上課。
     myTrack = stu.track || 'learn';
-    if (stu.coach_id) {
-      const { data: grp } = await sb.from('batch_coaches').select('track, group_name, members_master(name)').eq('id', stu.coach_id).maybeSingle();
+    { const grp = stu.batch_coaches;
       if (grp?.track) myTrack = grp.track;
       if (grp?.group_name) { const el = document.getElementById('grpText');
-        el.textContent = `${grp.group_name}・教練 ${grp.members_master?.name || ''}`; el.style.display = ''; }
-    }
-    { const { data: adm } = await sb.from('admin_users').select('id, allowed_tabs').eq('member_id', memberId).maybeSingle();
-      testerBypass = !!adm?.allowed_tabs?.length && !!actionOpenDate && today() < actionOpenDate;
-      if (testerBypass) setTimeout(() => toast('🧪 管理員測試：行動提前開放（只有你，其他學員照常）'), 800); }
-    await loadContacts(); setupNameRows();   // 名單本＋選人列（要在帶回今天已填之前建好）
+        el.textContent = `${grp.group_name}・教練 ${grp.members_master?.name || ''}`; el.style.display = ''; } }
+    document.getElementById('userName').textContent = member.name;   // 🔴 9/10 移除天神視角時漏刪這裡的 _isGodView → ReferenceError，整頁「載入失敗」（9/13 開班日才發現）
+    document.getElementById('declName1').textContent = ' ' + member.name + ' ';
+    document.getElementById('declName2').textContent = ' ' + member.name + ' ';
+    // ④ 剩下的一起問：管理員、名單本、所有回報（含今天）、所有締結（含今天）
+    const [{ data: adm }, , { data: logs, error: logsErr }, { data: closesAll, error: closesErr }] = await Promise.all([
+      sb.from('admin_users').select('id, allowed_tabs').eq('member_id', memberId).maybeSingle(),
+      loadContacts().then(() => OctoLoad.step('🐙 八隻手一起幫你搬課程…')),
+      sb.from('action_logs').select('id, name_list, meet, invite, present, seminar, ghosted, rejected, attended, names, log_date, confirmed')
+        .eq('batch_id', BATCH_ID).eq('student_id', studentId).then(r => { OctoLoad.step('🐙 名單本有點重，等我一下'); return r; }),
+      // ⚠️ 必須帶 batch_id：closing_records.member_id 指向跨期共用的 members_master，
+      // 少了 batch_id 會把學員在其他期的締結算進本期累積（2026-08-09 修）
+      sb.from('closing_records').select('plan, size, badge, points, target_code, target_sub, target_name, is_new, is_org, org_via, close_date, source, verified')
+        .eq('member_id', memberId).eq('batch_id', BATCH_ID) ]);
+    // 🔴 2026-12-29 讀不到就停：送出是「先刪今天的締結再重建」，沒讀到舊的還讓人送，會把今天填過的洗掉
+    if (logsErr || closesErr) throw new Error('今天的紀錄沒有讀到（' + (logsErr || closesErr).message + '）');
+    testerBypass = !!adm?.allowed_tabs?.length && !!actionOpenDate && today() < actionOpenDate;
+    if (testerBypass) setTimeout(() => toast('🧪 管理員測試：行動提前開放（只有你，其他學員照常）'), 800);
+    setupNameRows();   // 名單本＋選人列（要在帶回今天已填之前建好）
     applyActionLock();   // 確認是本期學員後才套用鎖定（被擋的人不該看到班內資訊）
     renderTodayCard();   // 學習組有排課的日子才畫；行動／精英組目前不出卡
     setupPageTabs();     // 整頁頁籤（要在 myTrack 確定之後）
     memberName = member.name;
     myCode = (member.member_code || '').replace(/\D/g,'').slice(0,7) || null;
     loadGoals();         // 目標完成率（背景載入；要在 myCode 之後，組織延伸要用）
-    document.getElementById('userName').textContent = member.name;   // 🔴 9/10 移除天神視角時漏刪這裡的 _isGodView → ReferenceError，整頁「載入失敗」（9/13 開班日才發現）
-    document.getElementById('declName1').textContent = ' ' + member.name + ' ';
-    document.getElementById('declName2').textContent = ' ' + member.name + ' ';
 
     // 檢查今天是否已填
-    const { data: existing } = await sb.from('action_logs')
-      .select('id, names, meet, invite, present, seminar, ghosted, rejected, attended')
-      .eq('batch_id', BATCH_ID).eq('student_id', studentId).eq('log_date', d).single();
+    const existing = (logs || []).find(l => l.log_date === d) || null;
     if (existing) {
       existingId = existing.id;
       // 帶回今天已填的行動數值
@@ -1748,10 +1767,7 @@ async function init() {
     // 為什麼必要：送出時是「先刪今天的 daily 締結再重建」，如果重開頁面沒把舊的載回來，
     // 學員晚上補填行動再送一次，早上填的締結就會被刪掉而且補不回來。
     // 以前做不到是因為只存 points（方案反推不出來），有了 plan／size 才能精確還原。
-    const { data: todayCloses } = await sb.from('closing_records')
-      .select('plan, size, badge, points, target_code, target_sub, target_name, is_new, is_org, org_via')
-      .eq('member_id', memberId).eq('batch_id', BATCH_ID)
-      .eq('close_date', d).eq('source', 'daily');
+    const todayCloses = (closesAll || []).filter(c => c.close_date === d && c.source === 'daily');
     if (todayCloses && todayCloses.length) {
       closeEntries = todayCloses.map(c => ({ plan: c.plan, size: c.size, badge: c.badge || null,
         tcode: c.target_code || '', tsub: c.target_sub || '', tname: c.target_name || '',
@@ -1767,22 +1783,17 @@ async function init() {
       renderCloseEntries();
     }
 
-    // 載入累積資料
-    const { data: logs } = await sb.from('action_logs').select('name_list, meet, invite, present, seminar, ghosted, rejected, attended, names, log_date, confirmed')
-      .eq('batch_id', BATCH_ID).eq('student_id', studentId);
-    // 🔴 2026-09-20：原本還加 .eq('confirmed', true)——那是 26 期「教練逐項審核」留下的欄位，
+    // 累積資料（同一份 logs／closesAll，不再重問）
+    // 🔴 2026-09-20：不要加 confirmed 條件——那是 26 期「教練逐項審核」留下的欄位，
     //    27 期起改信任制（教練標 coach_engagement），這欄再也沒人寫 → 28 期 151 筆全是 false，
     //    學員的累積永遠空白、天數永遠「第 1 天」（徐皓綸 9/19 回報）。排行榜從來沒看這欄，所以分數是對的。
-    // ⚠️ 必須帶 batch_id：closing_records.member_id 指向跨期共用的 members_master，
-    // 少了 batch_id 會把學員在其他期的締結算進本期累積（2026-08-09 修）
     // 🔴 上線退回的締結不計入學員自己的累積畫面（2026-08-23）
-    const { data: closes } = await sb.from('closing_records').select('points, close_date')
-      .eq('member_id', memberId).eq('batch_id', BATCH_ID).not('verified', 'is', false);
+    const closes = (closesAll || []).filter(c => c.verified !== false);
+    OctoLoad.done();   // 課程、名單本、今天已填的都帶回來了，可以進去
 
-    // 查活動起迄算天數 + 門檻
-    const { data: batch } = await sb.from('batches').select('name, event_name, start_date, challenge_start, earlybird_score, earlybird_month, single_month_score, cross_month_score, end_date').eq('id', BATCH_ID).single();
+    // 活動起迄算天數 + 門檻（① 已經拿到）
+    const batch = batchInfo;
     const startDate = batch?.challenge_start || batch?.start_date || d;
-    batchInfo = batch;
 
     // 結果頁的累積是「以前的累積 ＋ 今天剛填的」，所以底數不能含今天，否則今天會算兩次
     const allLogs = (logs || []).filter(l => l.log_date < d);
