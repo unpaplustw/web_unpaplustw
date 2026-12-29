@@ -1,6 +1,6 @@
 {
   "note": "榮譽獎盃的徽章。badges＝已開放（人數由 member_certs 重算，同步認證後更新）；slots＝格子總數，不足的補預留徽章（灰色問號）。公開只放人數，不放名字。",
-  "updated": "2026-12-11",
+  "updated": "2026-12-29",
   "badges": [
     {
       "id": "self_positioning",
@@ -8,7 +8,7 @@
       "name": "自我定位・銅",
       "img": "/members/badges/selfpos_1.svg?v=20261211b",
       "how": "依「六拍框架」寫出自己的故事，經過審核通過，呈現在「優秀會員歷程」。",
-      "count": 16
+      "count": 23
     },
     {
       "id": "system",
