@@ -158,7 +158,11 @@ const LIFF_ID = '2009692859-wevHkClh';
 // 保留來源參數（?oa=@handle 決定歸屬哪個團隊 OA；還不是會員的人會一路帶到會員中心）
 (function () {
   const qs = window.location.search || '';
-  document.getElementById('applyBtn').href = 'https://liff.line.me/' + LIFF_ID + qs;
+  const b = document.getElementById('applyBtn');
+  b.href = 'https://liff.line.me/' + LIFF_ID + qs;
+  // 瀏覽器裡登入過的留在瀏覽器，不跳去 LINE（2026-12-29）；記號由首頁與學院寫
+  let web = false; try { web = localStorage.getItem('aplus-web-login') === '1'; } catch (e) {}
+  if (web && !/\bLine\//i.test(navigator.userAgent)) { b.href = '/academy/app.html' + qs; b.textContent = '進入學院'; }
 })();
 </script>
 </body>

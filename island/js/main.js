@@ -1,6 +1,6 @@
 import { TILES, PORTS, SATELLITES, COMPANY, TRAVEL, TOUR } from './data.js';
 import { loadAplus, loadPorts, loadCharity, loadOverseas } from './content.js';
-import { initMember } from './member.js';
+import { initMember, zoneButton } from './member.js';
 
 const $ = (selector) => document.querySelector(selector);
 const SCENE_TIMEOUT_MS = 15000;
@@ -136,9 +136,9 @@ function simpleCard(tile) {
   if (tile.line) wrap.append(el('p', 'simple-line', tile.line));
   const links = tile.links || [{ label: tile.cta || '前往', href: tile.link }];
   const row = el('div', 'card-buttons');
-  for (const { label, href } of links) {
+  for (const { label, href, zone } of links) {
     const button = el('a', 'button', label);
-    button.href = href;
+    if (zone) zoneButton(button, zone, label); else button.href = href;
     button.target = '_blank';
     button.rel = 'noopener';
     row.append(button);

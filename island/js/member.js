@@ -45,6 +45,21 @@ function loadScript(src) {
 }
 const pad = (n) => String(n).padStart(2, '0');
 
+// 進學院／會員專區的按鈕（2026-12-29 Randoph：平板瀏覽器按了竟然跳到 LINE）：
+// 在 LINE 裡 → LIFF 網址，免登入；瀏覽器已登入 → 站內網址，留在原地；瀏覽器沒登入 → LIFF 網址，按鈕先寫明會用 LINE 打開
+const WEB_KEY = 'aplus-web-login';   // 瀏覽器登入過的記號，給沒載 LIFF 的介紹頁用
+const ZONES = { academy: { web: '/academy/app.html', liff: 'https://liff.line.me/2009692859-wevHkClh', ask: '用 LINE 打開學院' },
+  members: { web: '/members/', liff: 'https://liff.line.me/2009692859-os7J0TTa', ask: '用 LINE 打開會員專區' } };
+const zoneBtns = new Set();
+const inLine = () => { try { if (window.liff?.isInClient()) return true; } catch { /* 還沒載好 */ } return /\bLine\//i.test(navigator.userAgent); };
+const webLogged = () => { try { return Boolean(window.liff?.isLoggedIn()); } catch { return false; } };
+export function zoneButton(a, key, label) {
+  const z = ZONES[key];
+  const set = () => { const line = inLine(), ok = webLogged(); a.href = !line && ok ? z.web : z.liff; a.textContent = line || ok ? label : z.ask; };
+  set(); a.addEventListener('click', set); zoneBtns.add(set);
+  return a;
+}
+
 export function initMember({ openCard, el }) {
   const btn = document.getElementById('member-btn');
   const preview = (location.hash.match(/preview-member=(none|pending|rejected|\d)/) || [])[1];
@@ -106,6 +121,8 @@ export function initMember({ openCard, el }) {
 
   /* ---------- 右上角按鈕 ---------- */
   function paint() {
+    if (!preview) { try { if (webLogged()) localStorage.setItem(WEB_KEY, '1'); else localStorage.removeItem(WEB_KEY); } catch { /* 記不住就算了 */ } }
+    zoneBtns.forEach((f) => f());
     btn.replaceChildren();
     const known = member && (member.status === 'member' || member.status === 'pending');
     if (known) {
@@ -141,8 +158,8 @@ export function initMember({ openCard, el }) {
     dl.append(el('dt', '', '等級'), el('dd', '', LV_LABEL(member.level ?? 0)), el('dt', '', 'AI 點數'), el('dd', '', `${member.ai_credits ?? 0} 點`));
     if (member.code) dl.append(el('dt', '', '會員編號'), el('dd', '', String(member.code).slice(0, 7)));
     wrap.append(dl);
-    if ((member.level ?? 0) >= 1) {   // 會員專區入口（2026-11-22 補：月計劃表、名單本、我的組織）；用 liff.line.me 讓 LINE 裡點了留在 LINE、不用再登入
-      const go = el('a', 'button zone-go', '📅 進入會員專區'); go.href = 'https://liff.line.me/2009692859-os7J0TTa';
+    if ((member.level ?? 0) >= 1) {   // 會員專區入口（2026-11-22 補：月計劃表、名單本、我的組織）；網址看人在哪裡決定，見 zoneButton
+      const go = zoneButton(el('a', 'button zone-go'), 'members', '📅 進入會員專區');
       wrap.append(el('p', 'simple-line', '計劃表、名單本、我的組織都在這裡。'), go);
     }
     if (canLogout()) { const row = el('div', 'card-buttons reg-actions'); row.append(logoutButton()); wrap.append(row); }

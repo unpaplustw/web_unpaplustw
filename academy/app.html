@@ -255,7 +255,7 @@ async function init(){
       const b = document.getElementById('hub-btn'); b.textContent = '用 LINE 登入'; b.href = '#'; b.onclick = (e) => { e.preventDefault(); login(); };
       return;
     }
-    try{ sessionStorage.removeItem('academy-login-tried'); }catch(e){}
+    try{ sessionStorage.removeItem('academy-login-tried'); if(!liff.isInClient()) localStorage.setItem('aplus-web-login', '1'); }catch(e){}
     const p = await liff.getProfile();
     lineUserId = p.userId;
     await loadContext();
@@ -347,7 +347,7 @@ function renderTopic(id, name, courses){
 // ========== 初階小考（2026-12-11 Randoph：「是不是要有個考試會比較有儀式感」）==========
 // 題庫正本：知識庫 專案庫/致富學院/題庫_制度介紹初階.md（40 題，題目只出影片旁白講過的）
 // 每次每集抽 2 題＝20 題、選項打亂；一題一畫面，點下去馬上對答案（答過就鎖）；16 題過關，DB 自動發徽章「制度通・銅」（銅＝初階、銀＝進階、金＝高階；只升不降）
-const EXAM = 'system-basic', ZONE_URL = 'https://liff.line.me/2009692859-os7J0TTa';
+const EXAM = 'system-basic', ZONE_URL = () => liff.isInClient() || /\bLine\//i.test(navigator.userAgent) ? 'https://liff.line.me/2009692859-os7J0TTa' : '/members/';   // 瀏覽器裡留在瀏覽器（2026-12-29）
 let examSt = null, ex = null;
 async function loadExamStatus(){
   const {data} = await gate('academy_exam_status', {p_exam: EXAM});
@@ -407,7 +407,7 @@ async function finishExam(){
     ? `<div class="ex-res"><div class="sc">${data.score}<small>／${data.total}</small></div>
         <img src="/members/badges/system_1.svg?v=20261211c" alt=""><h2>🎉 恭喜過關！</h2>
         <p>徽章「制度通・銅」已經放進你的會員專區。</p>
-        <a class="btn" href="${ZONE_URL}">去會員專區看徽章</a>
+        <a class="btn" href="${ZONE_URL()}">去會員專區看徽章</a>
         <button class="btn sec" onclick="leaveExam()">回制度介紹</button>
         ${miss ? `<div class="ex-miss"><p>答錯的這幾集，可以再複習：</p>${miss}</div>` : ''}</div>`
     : `<div class="ex-res"><div class="sc">${data.score}<small>／${data.total}</small></div>
