@@ -47,8 +47,7 @@ body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
 .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:13px;box-shadow:var(--shadow)}
 
 /* 學院首頁兩個頁籤：培訓計劃｜制度介紹（2026-12-11） */
-.atabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}   /* 五個頁籤：手機一排三個、寬螢幕一排（2026-12-27） */
-@media (min-width:700px){.atabs{grid-template-columns:repeat(5,1fr)}}
+.atabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}   /* 六個頁籤：兩排各三個（2026-12-29） */
 .atabs button{padding:12px 4px;border-radius:14px;border:1.5px solid var(--border-hl);background:var(--card);font-size:18px;font-weight:900;color:var(--txt2);cursor:pointer}
 .atabs button.on{border-color:var(--gold);background:var(--gold-lt);color:var(--gold3)}
 .lv{font-size:19px;font-weight:900;color:var(--gold3);margin:4px 2px 10px}
@@ -163,14 +162,14 @@ body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
     <a class="btn" id="hub-btn" style="max-width:400px;margin-top:20px;text-decoration:none;text-align:center" href="https://liff.line.me/2009692859-h2XfVyCT?member=1">會員開通</a>
   </div>
 
-  <!-- 學院首頁：五個頁籤＝真人講解 17 堂（原培訓計劃、新手村）｜制度介紹（初階…）2026-12-11｜自我定位（寫作教學 5 支）2026-12-26｜列名單（4 支）2026-12-27｜會場運作（9 支）2026-12-27；頁籤＝主題，每個主題自己一條進度 -->
+  <!-- 學院首頁：六個頁籤＝真人講解 17 堂（原培訓計劃、新手村）｜制度介紹（初階…）2026-12-11｜自我定位（寫作教學 5 支）2026-12-26｜列名單（4 支）2026-12-27｜邀約邀請（5 支）2026-12-29｜會場運作（9 支）2026-12-27；頁籤＝主題，每個主題自己一條進度 -->
   <div id="screen-home" class="screen">
     <div class="hd">
       <div class="hd-icon">🎓</div>
       <div class="hd-title">環球致富學院</div>
       <div class="hd-sub" id="home-sub">歡迎回來</div>
     </div>
-    <div class="atabs" id="atabs"><button type="button" data-t="plan" class="on">真人講解</button><button type="button" data-t="sys">制度介紹</button><button type="button" data-t="mini">自我定位</button><button type="button" data-t="names">列名單</button><button type="button" data-t="venue">會場運作</button></div>
+    <div class="atabs" id="atabs"><button type="button" data-t="plan" class="on">真人講解</button><button type="button" data-t="sys">制度介紹</button><button type="button" data-t="mini">自我定位</button><button type="button" data-t="names">列名單</button><button type="button" data-t="invite">邀約邀請</button><button type="button" data-t="venue">會場運作</button></div>
     <div id="tab-plan">
       <div class="vprog" id="vprog"></div>
       <div class="village" id="village"><div class="card">載入中…</div></div>
@@ -178,6 +177,7 @@ body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
     <div id="tab-sys" hidden><div id="sys"><div class="card">載入中…</div></div></div>
     <div id="tab-mini" hidden><div id="mini"><div class="card">載入中…</div></div></div>
     <div id="tab-names" hidden><div id="names"><div class="card">載入中…</div></div></div>
+    <div id="tab-invite" hidden><div id="invite"><div class="card">載入中…</div></div></div>
     <div id="tab-venue" hidden><div id="venue"><div class="card">載入中…</div></div></div>
   </div>
 
@@ -291,7 +291,7 @@ document.addEventListener('visibilitychange', () => {
 // ========== 學院首頁 ==========
 
 // 頁籤：培訓計劃｜制度介紹（2026-12-11 Randoph：開一個制度介紹，進去裡面的初階；新手村改名培訓計劃）
-let curTab = 'plan', sys = [], mini = [], names = [], venue = [], sysLoaded = false;
+let curTab = 'plan', sys = [], mini = [], names = [], invite = [], venue = [], sysLoaded = false;
 function setTab(t){
   curTab = t;
   document.querySelectorAll('#atabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
@@ -299,6 +299,7 @@ function setTab(t){
   document.getElementById('tab-sys').hidden = t !== 'sys';
   document.getElementById('tab-mini').hidden = t !== 'mini';
   document.getElementById('tab-names').hidden = t !== 'names';
+  document.getElementById('tab-invite').hidden = t !== 'invite';
   document.getElementById('tab-venue').hidden = t !== 'venue';
   if(t !== 'plan' && !sysLoaded){ loadSystem(); loadExamStatus(); }
 }
@@ -306,14 +307,14 @@ document.getElementById('atabs').addEventListener('click', e => { const b = e.ta
 // 制度介紹：一階一個小標（初階，之後進階／高階），每支一分多鐘、沒有練習題
 async function loadSystem(){
   const {data, error} = await gate('get_academy_system', {});
-  if(error || !data?.ok){ ['sys', 'mini', 'names', 'venue'].forEach(k => document.getElementById(k).innerHTML = '<div class="card">影片載入失敗，請重新整理</div>'); return; }
+  if(error || !data?.ok){ ['sys', 'mini', 'names', 'invite', 'venue'].forEach(k => document.getElementById(k).innerHTML = '<div class="card">影片載入失敗，請重新整理</div>'); return; }
   // 同一支查詢帶出制度介紹與小課（2026-12-26），照 category 分開
   const all = data.levels || [];
   sys = all.filter(x => x.category !== '小課'); splitMini(all.filter(x => x.category === '小課'));
-  sysLoaded = true; renderSystem(); renderMini(); renderNames(); renderVenue();
+  sysLoaded = true; renderSystem(); renderMini(); renderNames(); renderInvite(); renderVenue();
 }
-// 小課一科一個頁籤，照科名分（2026-12-27 加會場運作、列名單）
-function splitMini(list){ venue = list.filter(x => x.title === '會場運作'); names = list.filter(x => x.title === '列名單'); mini = list.filter(x => !['會場運作', '列名單'].includes(x.title)); }
+// 小課一科一個頁籤，照科名分（2026-12-27 加會場運作、列名單；2026-12-29 加邀約邀請）
+function splitMini(list){ venue = list.filter(x => x.title === '會場運作'); names = list.filter(x => x.title === '列名單'); invite = list.filter(x => x.title === '邀約邀請'); mini = list.filter(x => !['會場運作', '列名單', '邀約邀請'].includes(x.title)); }
 const lessonCard = (x, label) => {
   const st = x.done ? '<span class="st done">✓ 已看</span>' : x.pct > 0 ? '<span class="st half">看到一半</span>' : '';
   const du = x.duration_sec ? (x.duration_sec < 120 ? '1 分多鐘' : `${Math.round(x.duration_sec/60)} 分鐘`) : '';
@@ -334,6 +335,7 @@ function renderSystem(){
 // 自我定位頁籤（DB category＝小課）：寫作教學 5 支，橫式；不編號、不放小標，標題自己帶「前導／寫以前…」（2026-12-26）
 function renderMini(){ renderTopic('mini', '自我定位', mini); }
 function renderNames(){ renderTopic('names', '列名單', names); }
+function renderInvite(){ renderTopic('invite', '邀約邀請', invite); }
 function renderVenue(){ renderTopic('venue', '會場運作', venue); }
 function renderTopic(id, name, courses){
   const list = courses.flatMap(c => c.lessons);
@@ -423,6 +425,7 @@ function findRow(id){
   for(const lv of sys){ const b = lv.lessons.find(x => x.id === id); if(b) return {row: b, kind: 'sys', list: lv.lessons, label: 'EP' + b.no, lv}; }
   for(const lv of mini){ const c = lv.lessons.find(x => x.id === id); if(c) return {row: c, kind: 'mini', list: lv.lessons, label: '', lv}; }
   for(const lv of names){ const d = lv.lessons.find(x => x.id === id); if(d) return {row: d, kind: 'names', list: lv.lessons, label: '', lv}; }
+  for(const lv of invite){ const d = lv.lessons.find(x => x.id === id); if(d) return {row: d, kind: 'invite', list: lv.lessons, label: '', lv}; }
   for(const lv of venue){ const d = lv.lessons.find(x => x.id === id); if(d) return {row: d, kind: 'venue', list: lv.lessons, label: '', lv}; }
   return null;
 }
@@ -491,11 +494,11 @@ function renderNext(lessonId){
   const i = f.list.findIndex(x => x.id === lessonId), nx = f.list[i+1];
   const home = HOME[f.kind];
   el.innerHTML = nx
-    ? `<button class="btn" onclick="openLesson('${nx.id}')">${['mini', 'names', 'venue'].includes(f.kind) ? `下一支：${esc(nx.title)}` : `下一${f.kind === 'sys' ? '集' : '堂'}：${f.kind === 'sys' ? 'EP' + nx.no : pad2(nx.no)} ${esc(nx.title)}`} →</button>`
+    ? `<button class="btn" onclick="openLesson('${nx.id}')">${['mini', 'names', 'invite', 'venue'].includes(f.kind) ? `下一支：${esc(nx.title)}` : `下一${f.kind === 'sys' ? '集' : '堂'}：${f.kind === 'sys' ? 'EP' + nx.no : pad2(nx.no)} ${esc(nx.title)}`} →</button>`
     : `<button class="btn sec" onclick="goVillage()">← ${home}</button>`;
 }
-const HOME = {plan: '回真人講解', sys: '回制度介紹', mini: '回自我定位', names: '回列名單', venue: '回會場運作'};
-function goVillage(){ if(curTab === 'sys') renderSystem(); else if(curTab === 'mini') renderMini(); else if(curTab === 'names') renderNames(); else if(curTab === 'venue') renderVenue(); else renderVillage(); go('home'); }
+const HOME = {plan: '回真人講解', sys: '回制度介紹', mini: '回自我定位', names: '回列名單', invite: '回邀約邀請', venue: '回會場運作'};
+function goVillage(){ if(curTab === 'sys') renderSystem(); else if(curTab === 'mini') renderMini(); else if(curTab === 'names') renderNames(); else if(curTab === 'invite') renderInvite(); else if(curTab === 'venue') renderVenue(); else renderVillage(); go('home'); }
 // 第 6 堂「確信制度」下面接制度介紹（Randoph 2026-12-11「可以」）
 function renderTip(f){
   const el = document.getElementById('lesson-tip');
@@ -563,7 +566,7 @@ async function openLesson(id){
   const hw = Array.isArray(l.homework) ? l.homework : [];
   renderHw(hw);
   document.querySelector('#screen-lesson .hw-intro').style.display = hw.length ? '' : 'none';
-  document.getElementById('hw-box').hidden = ['sys', 'mini', 'names', 'venue'].includes(f?.kind) && !hw.length;   // 制度介紹、小課沒有練習題：整塊不顯示
+  document.getElementById('hw-box').hidden = ['sys', 'mini', 'names', 'invite', 'venue'].includes(f?.kind) && !hw.length;   // 制度介紹、小課沒有練習題：整塊不顯示
 
   // 看過紀錄：Vimeo 播到 9 成算看過；沒有影片的單元點進來就算
   if(l.video_id && l.video_platform === 'vimeo'){
@@ -608,12 +611,18 @@ function previewInit(){
     {id: 'n2', no: 2, title: '心裡的四道關', cover_url: 'https://i.vimeocdn.com/video/2242067572-973b25af768fcfdafc1c03eb2328e5bf0bb93d44bdb3da942f95fb7c25a16477-d_640x360?&r=pad&region=us', duration_sec: 184, pct: 0, done: false},
     {id: 'n3', no: 3, title: '算命的遺憾', cover_url: 'https://i.vimeocdn.com/video/2242067658-6fdc338fe9ae83ec02e59c7b773d113d90988a02dadc5bd92d9862422de2b0c7-d_640x360?&r=pad&region=us', duration_sec: 189, pct: 0, done: false},
     {id: 'n4', no: 4, title: '把名字寫出來，找領袖一起看', cover_url: 'https://i.vimeocdn.com/video/2242067728-892363f36728bd1c5563850c6c4a110f8e966a679cb3ce701b41b4a043f249e8-d_640x360?&r=pad&region=us', duration_sec: 308, pct: 0, done: false}]}];
+    invite = [{id: 'i', title: '邀約邀請', category: '小課', lessons: [
+    {id: 'i1', no: 1, title: '前導：為什麼要邀約', cover_url: 'https://i.vimeocdn.com/video/2242554921-553758196a92b7da7a8d905cb9bbb80249f33eaadf5e5e160e9ae6d5667d0fd4-d_640x360?&r=pad&region=us', duration_sec: 115, pct: 0, done: false},
+    {id: 'i2', no: 2, title: '電話拿起來又放下', cover_url: 'https://i.vimeocdn.com/video/2242555008-849346aeb60e553efe640d70cac6543c8bf3dfa93633508bdb58b22378eb1247-d_640x360?&r=pad&region=us', duration_sec: 144, pct: 0, done: false},
+    {id: 'i3', no: 3, title: '為什麼約不出來', cover_url: 'https://i.vimeocdn.com/video/2242555100-1d5f3c667ec6be1834d14eefbe1b4365cff003c8713b6e79cbd9915a209cbe1f-d_640x360?&r=pad&region=us', duration_sec: 176, pct: 0, done: false},
+    {id: 'i4', no: 4, title: '一通電話，約到見面', cover_url: 'https://i.vimeocdn.com/video/2242555165-7d655bc597330a87334bd0dd909a21c64993924e8b98da66a43364ca8cc91540-d_640x360?&r=pad&region=us', duration_sec: 187, pct: 0, done: false},
+    {id: 'i5', no: 5, title: '見面與邀請', cover_url: 'https://i.vimeocdn.com/video/2242555249-660ac49287aff225728bfa01274aac18c377d4c241c28ebb271f69f5ded09ae6-d_640x360?&r=pad&region=us', duration_sec: 176, pct: 0, done: false}]}];
     venue = [{id: 'v', title: '會場運作', category: '小課', lessons: [
     {id: 'v1', no: 1, title: '前導：為什麼要會場運作', cover_url: 'https://i.vimeocdn.com/video/2242023855-3389f4b2bbd87ad75441164af4fb99824a0f9a8dbddbbc2ed7f5a5b394a3292b-d_640x360?&r=pad&region=us', duration_sec: 84, pct: 0, done: false},
     {id: 'v2', no: 2, title: 'T-UP：先把領袖架高', cover_url: 'https://i.vimeocdn.com/video/2242023951-4e629479b7defcd20a0773af264ba6c0551f3ee654c57dbef4b0c54ca4712928-d_640x360?&r=pad&region=us', duration_sec: 137, pct: 0, done: false},
     {id: 'v4', no: 4, title: '大爛 B：會前', cover_url: 'https://i.vimeocdn.com/video/2242024102-9029170d1f0d4d42f880764990521d10614d150db3de0c94e92a63179818d29d-d_640x360?&r=pad&region=us', duration_sec: 85, pct: 0, done: false},
     {id: 'v9', no: 9, title: '無敵 B：會後成功關鍵點', cover_url: 'https://i.vimeocdn.com/video/2242024563-b54953128b083ea45455cd432c8051e9aaecde6e210a3085f903f679f6b3aba5-d_640x360?&r=pad&region=us', duration_sec: 126, pct: 0, done: false}]}];
-    sysLoaded = true; renderSystem(); renderMini(); renderNames(); renderVenue(); };
+    sysLoaded = true; renderSystem(); renderMini(); renderNames(); renderInvite(); renderVenue(); };
   renderHome();
   window.openLesson = (id) => {
     const f = findRow(id);
