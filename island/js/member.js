@@ -160,7 +160,7 @@ export function initMember({ openCard, el }) {
     wrap.append(dl);
     if ((member.level ?? 0) >= 1) {   // 會員專區入口（2026-11-22 補：月計劃表、名單本、我的組織）；網址看人在哪裡決定，見 zoneButton
       const go = zoneButton(el('a', 'button zone-go'), 'members', '📅 進入會員專區');
-      wrap.append(el('p', 'simple-line', '計劃表、名單本、我的組織都在這裡。'), go);
+      wrap.append(el('p', 'simple-line', '近期活動和你的資料都在這裡。'), go);
     }
     if (canLogout()) { const row = el('div', 'card-buttons reg-actions'); row.append(logoutButton()); wrap.append(row); }
     return wrap;

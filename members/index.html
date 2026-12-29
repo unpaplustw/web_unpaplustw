@@ -379,7 +379,7 @@
 (function () {
   const LIFF_ID = '2009692859-os7J0TTa';   // 會員專區 LIFF（Endpoint https://unpaplus.com.tw/members/，Randoph 2026-11-22 建）
   const GATE = 'https://nsgqsopqlkhayuefdout.supabase.co/functions/v1/member-gate';
-  const preview = (location.hash.match(/^#preview(-none|-spdone)?$/) || [null])[0];   // #preview-spdone：自我定位「已上線」狀態的預覽
+  const preview = (location.hash.match(/^#preview(-none|-spdone|-lite)?$/) || [null])[0];   // #preview-spdone：自我定位「已上線」狀態的預覽
   const $ = (id) => document.getElementById(id);
   const STAGES = ['該約', '該邀請', '等締結', '已締結'];
   const NEXT = { '該約': '約到了', '該邀請': '講過了', '等締結': '締結了' };   // 每一步只有一顆主要按鈕
@@ -415,6 +415,7 @@
   };
   if (preview === '#preview-spdone') Object.assign(MOCK.sp, { status: 'done', questions: [], draft: ['', '', '', '', '', ''] });
   async function mockZone(fn, a) {
+    if (preview === '#preview-lite' && fn !== 'events_upcoming' && fn !== 'zone_fill_profile') return { ok: false, error: 'limited' };
     await new Promise((r) => setTimeout(r, 120));
     const M = MOCK;
     if (fn === 'sp_get') return { ok: true, ...JSON.parse(JSON.stringify(M.sp)) };
@@ -1038,6 +1039,16 @@
     }
   }
 
+  // 只開放近期活動＋我的資料的會員（2026-12-29 Randoph：一般會員）。鎖在伺服器（zone_limited），這裡只把用不到的收起來，不寫會員種類
+  async function lite() {
+    document.querySelectorAll('.tab').forEach((b) => { b.parentElement.hidden = true; });
+    for (const id of ['hn-card', 'cert-card', 'sp-card']) $(id).hidden = true;
+    $('t-info').prepend($('ev-card'));
+    await loadEvents();
+    if ($('ev-card').hidden) { $('ev-list').innerHTML = '<p class="muted">目前沒有公告的活動。</p>'; $('ev-card').hidden = false; }
+    setTab('info');
+  }
+
   // ── 開始 ──
   async function boot() {
     try {
@@ -1063,7 +1074,7 @@
       if (me && me.status === 'disabled') { $('none-msg').textContent = '這個帳號暫停使用，請聯絡平常帶你的人。資料都還在。'; $('none-btn').hidden = true; return show('s-none'); }
       if (!me || !(me.level >= 1)) return show('s-none');
       renderInfo();
-      await loadPlan();
+      try { await loadPlan(); } catch (e) { if (e.message === 'limited') return lite(); throw e; }
       loadEvents();
       loadCerts();
       // loadHonors();   // 2026-12-24 位階先收起（還沒有人登記）；要用時打開這行、拿掉 #hn-card 的 hidden

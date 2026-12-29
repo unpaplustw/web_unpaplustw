@@ -277,6 +277,13 @@ async function loadContext(){
 
 function route(){
   if(ctx.access){ renderHome(); return; }
+  // 是會員、但學院沒開放給他（2026-12-29 一般會員）：不寫會員種類，也不叫他再去開通
+  if((ctx.member?.level ?? 0) >= 1){
+    document.querySelector('#screen-notmember h2').textContent = '目前沒有可以看的內容';
+    document.querySelector('#screen-notmember p').textContent = '近期活動在會員專區，可以到那邊看。';
+    const b = document.getElementById('hub-btn'); b.textContent = '去會員專區'; b.href = ZONE_URL();
+    show('screen-notmember'); return;
+  }
   // 不是會員：學院不分「查不到／訪客／審核中／被退回」，一律請他去首頁註冊（帶 ?oa= 進來的一起帶過去）
   const oa = new URLSearchParams(location.search).get('oa');
   if(oa) document.getElementById('hub-btn').href = HUB_URL + '&oa=' + encodeURIComponent(oa);
