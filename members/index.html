@@ -131,6 +131,8 @@
   .cert b { display: block; font-size: 20px } .cert small { color: var(--muted); font-size: 15px }
   /* 自我定位的數據圖＋AI 建議（2026-12-27 Randoph：桿子、六題亮幾題、三條故事線；數字由審稿時填，不自動評分） */
   .sg { display: grid; gap: 16px; margin: 6px 0 12px }
+  .sg-ai { display: flex; gap: 12px; align-items: center; background: #fff3e6; border: 1.5px solid #f6cfa6; border-radius: 14px; padding: 12px } .sg .sg-ai svg { flex: none; width: 62px; height: auto } .sg-ai div { min-width: 0 }
+  .sg-ai b { display: block; font-size: 19px; line-height: 1.35 } .sg-ai span { display: block; font-size: 16px; line-height: 1.5; color: #5f584b }
   .sg-bar { position: relative; height: 16px; border-radius: 99px; margin: 20px 24px 16px; background: #ece6d9 }
   .sg-fill { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: linear-gradient(90deg, #efdfae, var(--gold)); overflow: hidden }
   .sg-fill::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.75) 50%, transparent 70%); background-size: 220% 100%; animation: sgshine 2.4s linear infinite }
@@ -851,13 +853,17 @@
   const SG_NAMES = ['卡在哪', '試過', '誰分享', '願意去', '加入理由', '對自己說'], SG_LIT = 80;
   const sgOk = (a) => a && Array.isArray(a.v) && a.v.length === 6 && Array.isArray(a.th) && a.th.length === 3;
   const sgLit = (v) => v.filter((x) => Number(x) >= SG_LIT - .01).length;
+  // 小章魚（2026-12-30 Randoph：「要註明小章魚AI自動化分析，避免以為是我故意的」）；像素圖與實戰班 octoload.js 同一隻
+  const OCTO = (() => { const B = ['.....RRRRRRR.....', '....RRRRRRRRR....', '...RRRRYYYRRRR...', '..RRRRRRRRRRRRRRR', '..OOOOOOOOOOOOO..', '.OOOOOOOOOOOOOOO.', '.OOOOOOOOOOOOOOO.', '.OOOWKOOOOOWKOOO.', '.OOOKKOOOOOKKOOO.', '.OPPOOOKOKOOOPPO.', '.OOOOOOOKOOOOOOO.', '..OOOOOOOOOOOOO..', '.O.O.O.O.O.O.O.O.', '.O.O.O.O.O.O.O.O.', 'O.O.O.O.O.O.O.O..'];
+    const C = { R: '#c8232c', Y: '#ffd23f', O: '#f28334', K: '#2b1a12', W: '#fff', P: '#ff9f8f' };
+    return `<svg viewBox="-.5 -.5 18 16" shape-rendering="crispEdges" aria-hidden="true">${B.map((r, y) => [...r].map((c, x) => c === '.' ? '' : `<rect x="${x}" y="${y}" width="1.03" height="1.03" fill="${C[c]}"/>`).join('')).join('')}</svg>`; })();
   function sgHtml(a) {
     const up = Array.isArray(a.old) ? sgLit(a.v) - sgLit(a.old) : 0;
-    return `<div class="sg"><div><div class="sg-bar"><div class="sg-fill"></div><div class="sg-squid" aria-hidden="true">🦑</div></div><div class="sg-ends"><span>還不建議上線</span><span>推薦上線</span></div><div class="sg-head">${spEsc(a.head)}</div></div>`
+    return `<div class="sg"><div class="sg-ai">${OCTO}<div><b>小章魚 AI 自動化分析</b><span>建議和題目都是 AI 自動產生的，不是哪個人寫給你的，難免會看錯。</span></div></div><div><div class="sg-bar"><div class="sg-fill"></div><div class="sg-squid" aria-hidden="true">🦑</div></div><div class="sg-ends"><span>還不建議上線</span><span>推薦上線</span></div><div class="sg-head">${spEsc(a.head)}</div></div>`
       + `<div class="sg-sec"><div class="sg-row"><div><h3>六題亮了幾題</h3><div class="sg-sub">看故事完不完整，不是打成績</div></div><div class="sg-big"><span class="sg-lit">0</span><small>／6</small></div></div><svg class="sg-hex" viewBox="0 0 360 326" role="img" aria-label="六題完成度"></svg>`
       + (Array.isArray(a.old) ? `<div class="sg-sub">虛線是上一版${up > 0 ? `，這一版多亮了 ${up} 題` : '，金色是這一版'}</div>` : '') + '</div>'
       + '<div class="sg-sec"><h3>三條故事線，接上了嗎</h3><div class="sg-sub">前面講的難處，後面要有交代</div><svg class="sg-lines" viewBox="0 0 360 206" role="img" aria-label="健康、財富、時間三條故事線"></svg></div>'
-      + `<div class="sg-sec"><h3>AI 建議</h3><div class="sg-sub">魷魚管理師審查過，給你這些建議</div><p class="sg-tip"><b>寫得好</b>${spEsc(a.good)}</p><p class="sg-tip"><b>${spEsc(a.more_title || '可以更好')}</b>${spEsc(a.more)}</p></div></div>`;
+      + `<div class="sg-sec"><h3>AI 建議</h3><p class="sg-tip"><b>寫得好</b>${spEsc(a.good)}</p><p class="sg-tip"><b>${spEsc(a.more_title || '可以更好')}</b>${spEsc(a.more)}</p></div></div>`;
   }
   function sgDraw(el, a, t) {
     const C = [180, 163], R = 98, pt = (i, r) => { const g = (-90 + 60 * i) * Math.PI / 180; return [C[0] + r * Math.cos(g), C[1] + r * Math.sin(g)]; };
@@ -910,9 +916,9 @@
     const d = SP, live = Array.isArray(d.published), box = $('sp'), fb = d.status === 'review' || (d.feedback === 'keep' && (d.status !== 'ask' || spBack)) ? null : d.feedback,   // 會員回饋（2026-12-30）：keep 不想改／hurt 不舒服 → 建議和題目收起來
       adv = d.status !== 'review' && !fb && sgOk(d.advice) ? d.advice : null;
     let h = '';
-    if (fb === 'hurt') h += '<div class="sp-st">🙏 對不起，讓你不舒服了<small>這些建議已經收起來，不會再出現。你的意思，魷魚管理師會看到。</small></div>';
+    if (fb === 'hurt') h += '<div class="sp-st">🙏 對不起，讓你不舒服了<small>那是小章魚 AI 自動產生的，不是有人故意這樣寫。建議已經收起來，不會再出現。你的意思，魷魚管理師會看到。</small></div>';
     if (fb === 'keep') h += '<div class="sp-st">👌 好，就先這樣<small>不會再問你問題。哪天想補，再按下面接著寫就好。</small></div><div class="sp-acts"><button type="button" id="sp-back">我想接著寫</button></div>';
-    if (d.status === 'review') h += '<div class="sp-st rev">⏳ 審核中<small>魷魚管理師看過後，會在這裡回覆。審核中先不能修改。</small></div>';
+    if (d.status === 'review') h += '<div class="sp-st rev">⏳ 審核中<small>小章魚 AI 分析後，會在這裡回覆。審核中先不能修改。</small></div>';
     else if (d.status === 'ask' && (adv || fb)) h += '';   // 有建議時，桿子就是狀態
     else if (d.status === 'ask') h += '<div class="sp-st ask">✍️ 要補充<small>請回答下面的問題，打字就可以，送出後再審一次。</small></div>';
     else if (live && d.status === 'done') h += `<div class="sp-st live">✅ 已上線<small>${(d.published_at || '').replaceAll('-', '/')} 審核通過，已經放上優秀會員歷程。</small></div>`;
@@ -978,12 +984,12 @@
       const a = [...box.querySelectorAll('textarea[data-a]')].map((t) => t.value.trim());
       if (a.some((t) => !t)) { toast('每一題都要回答'); return; }
       $('sp-ans').disabled = true;
-      try { await zone('sp_answer', { p_answers: a }); toast('已送出回答，等魷魚管理師再看一次'); await loadSP(); } catch (e) { fail(e); $('sp-ans').disabled = false; }
+      try { await zone('sp_answer', { p_answers: a }); toast('已送出回答，等小章魚 AI 再分析一次'); await loadSP(); } catch (e) { fail(e); $('sp-ans').disabled = false; }
     };
   }
   async function spSave(b, submit) {
     const btn = $(submit ? 'sp-send' : 'sp-keep'); if (btn) btn.disabled = true;
-    try { await zone('sp_save', { p_beats: b, p_submit: submit }); toast(submit ? '已送出，等魷魚管理師審核' : '草稿存好了'); spEdit = false; await loadSP(); }
+    try { await zone('sp_save', { p_beats: b, p_submit: submit }); toast(submit ? '已送出，等小章魚 AI 分析' : '草稿存好了'); spEdit = false; await loadSP(); }
     catch (e) { fail(e); if (btn) btn.disabled = false; }
   }
 
