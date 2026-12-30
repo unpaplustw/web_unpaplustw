@@ -159,6 +159,8 @@
   .sp-acts button { flex: 1; border-radius: 14px; padding: 13px; font-size: 18px; font-weight: 800; cursor: pointer; border: 1.5px solid var(--gold); background: #fff; color: var(--gold) }
   .sp-acts button.go { background: var(--gold); color: #fff }
   .sp-acts button:disabled { opacity: .5 }
+  .sp-fb { margin-top: 22px; padding-top: 14px; border-top: 1.5px dashed var(--border) } .sp-fb > b { display: block; font-size: 18px }
+  .sp-fb button.fb { display: block; width: 100%; margin-top: 10px; border-radius: 14px; padding: 13px; font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; border: 1.5px solid var(--border); background: #fff; color: #555 }
   .sp-pub p { margin: 6px 0 0; font-size: 17px; line-height: 1.75 } .sp-pub p i { font-style: normal; font-weight: 800; color: var(--gold); margin-right: 4px }
   .sp-link { display: inline-block; margin-top: 10px; font-weight: 800; color: var(--gold) }
   details.sp-more { margin-top: 10px } details.sp-more summary { cursor: pointer; font-weight: 800; color: var(--gold); font-size: 17px; padding: 6px 0 }
@@ -420,7 +422,8 @@
     const M = MOCK;
     if (fn === 'sp_get') return { ok: true, ...JSON.parse(JSON.stringify(M.sp)) };
     if (fn === 'sp_save') { M.sp.draft = a.p_beats; M.sp.status = a.p_submit ? 'review' : (M.sp.status === 'ask' ? 'ask' : (a.p_beats.every((t) => !t) && M.sp.published ? 'done' : 'draft')); if (a.p_submit) { M.sp.questions = []; M.sp.answers = []; } return { ok: true, status: M.sp.status }; }
-    if (fn === 'sp_answer') { M.sp.answers = a.p_answers; M.sp.status = 'review'; return { ok: true, status: 'review' }; }
+    if (fn === 'sp_answer' && !Array.isArray(a.p_answers)) { M.sp.feedback = a.p_answers.feedback; if (M.sp.feedback === 'hurt') { M.sp.advice = null; M.sp.questions = []; } return { ok: true }; }
+    if (fn === 'sp_answer') { M.sp.feedback = null; M.sp.answers = a.p_answers; M.sp.status = 'review'; return { ok: true, status: 'review' }; }
     if (fn === 'zone_honors') return { ok: true, code: '2712345', honors: [{ id: 6, bc: '001', honor: '5星鑽', ym: '2026/05' }, { id: 5, bc: '003', honor: '1星鑽', ym: '2025/09' },
       { id: 4, bc: '001', honor: '1星鑽', ym: '2025/02' }, { id: 3, bc: '002', honor: '終身成就', ym: '2024/10' }, { id: 2, bc: null, honor: '百萬美金', ym: '2024/06' },
       { id: 7, bc: '001', honor: 'CFC', ym: '2024/03' }, { id: 1, bc: null, honor: '高峰', ym: '2022/12' }, { id: 8, bc: '001', honor: '成就', ym: '2019/03' }] };
@@ -897,19 +900,29 @@
     return SPQ.map(([q, h], i) => `<div class="sp-q"><b>${q}</b><small>${h}</small><textarea data-b="${i}" maxlength="2000" ${ro ? 'readonly' : ''}>${spEsc(SP.draft[i])}</textarea></div>`).join('')
       + (ro ? '' : '<div class="sp-acts">' + (SP.pubText && (spEdit || SP.status === 'draft') ? '<button type="button" id="sp-cancel">不改了</button>' : '') + '<button type="button" id="sp-keep">存草稿</button><button type="button" class="go" id="sp-send">送出審核</button></div>');
   }
+  let spBack = false;   // 按過「不想改」又說「我想接著寫」
+  function spFb(ask) {
+    return `<div class="sp-fb"><b>${ask ? '不想回答也沒關係' : '看了不舒服嗎？'}</b>` + (ask ? '<button type="button" class="fb" id="sp-asis">先這樣就好，我不改了</button>' : '')
+      + '<button type="button" class="fb" id="sp-hurt">這些話讓我不舒服</button>'
+      + '<div class="sp-q" id="sp-hurtbox" hidden><b>哪一句讓你不舒服？</b><small>可以不寫，直接按送出。</small><textarea id="sp-hurtmsg" maxlength="2000"></textarea><div class="sp-acts"><button type="button" id="sp-hurtno">取消</button><button type="button" class="go" id="sp-hurtok">送出</button></div></div></div>';
+  }
   function renderSP() {
-    const d = SP, live = Array.isArray(d.published), box = $('sp'), adv = d.status !== 'review' && sgOk(d.advice) ? d.advice : null;
+    const d = SP, live = Array.isArray(d.published), box = $('sp'), fb = d.status === 'review' || (d.feedback === 'keep' && (d.status !== 'ask' || spBack)) ? null : d.feedback,   // 會員回饋（2026-12-30）：keep 不想改／hurt 不舒服 → 建議和題目收起來
+      adv = d.status !== 'review' && !fb && sgOk(d.advice) ? d.advice : null;
     let h = '';
+    if (fb === 'hurt') h += '<div class="sp-st">🙏 對不起，讓你不舒服了<small>這些建議已經收起來，不會再出現。你的意思，魷魚管理師會看到。</small></div>';
+    if (fb === 'keep') h += '<div class="sp-st">👌 好，就先這樣<small>不會再問你問題。哪天想補，再按下面接著寫就好。</small></div><div class="sp-acts"><button type="button" id="sp-back">我想接著寫</button></div>';
     if (d.status === 'review') h += '<div class="sp-st rev">⏳ 審核中<small>魷魚管理師看過後，會在這裡回覆。審核中先不能修改。</small></div>';
-    else if (d.status === 'ask' && adv) h += '';   // 有建議時，桿子就是狀態
+    else if (d.status === 'ask' && (adv || fb)) h += '';   // 有建議時，桿子就是狀態
     else if (d.status === 'ask') h += '<div class="sp-st ask">✍️ 要補充<small>請回答下面的問題，打字就可以，送出後再審一次。</small></div>';
     else if (live && d.status === 'done') h += `<div class="sp-st live">✅ 已上線<small>${(d.published_at || '').replaceAll('-', '/')} 審核通過，已經放上優秀會員歷程。</small></div>`;
     else if (live) h += '<div class="sp-st live">✅ 已上線<small>你正在修改新版（還沒送出），網頁上照樣是舊版。</small></div>';
     else h += '<div class="sp-st">還沒交<small>照下面六題寫你自己的故事，寫好按「送出審核」。可以先存草稿，慢慢寫。</small></div>';
     if (adv) h += sgHtml(adv);
-    if (d.status === 'ask') {
+    if (adv && d.status !== 'ask' && !spEdit) h += spFb(false);
+    if (d.status === 'ask' && !fb) {
       h += d.questions.map((q, i) => `<div class="sp-q"><b>問題 ${i + 1}：${spEsc(q)}</b><textarea data-a="${i}" maxlength="2000">${spEsc((d.answers || [])[i])}</textarea></div>`).join('')
-        + '<div class="sp-acts"><button type="button" class="go" id="sp-ans">送出回答</button></div>';
+        + '<div class="sp-acts"><button type="button" class="go" id="sp-ans">送出回答</button></div>' + spFb(true);
     }
     if (live && d.hero_code) {   // 2026-12-16 Randoph：實戰班學員自我定位上線後，貼連結到小組群＝交作業 → 一鍵複製
       h += `<div class="sp-acts"><button type="button" class="go" id="sp-copy">📋 複製我的故事連結</button></div>`
@@ -950,6 +963,17 @@
       if (same(b)) { toast('內容沒有改，不用送出'); return; }
       spSave(b, true);
     };
+    const sendFb = async (kind, note, btn) => {
+      const typed = [...box.querySelectorAll('textarea[data-a]')].map((t) => t.value);   // 寫到一半的回答留著，接著寫時還在
+      btn.disabled = true;
+      try { await zone('sp_answer', { p_answers: { feedback: kind, note } }); spBack = false; await loadSP(); if (kind === 'keep') SP.answers = typed; $('sp-card').scrollIntoView({ block: 'start' }); }
+      catch (e) { fail(e); btn.disabled = false; }
+    };
+    if ($('sp-asis')) $('sp-asis').onclick = () => sendFb('keep', '', $('sp-asis'));
+    if ($('sp-back')) $('sp-back').onclick = () => { spBack = true; renderSP(); };
+    if ($('sp-hurt')) $('sp-hurt').onclick = () => { $('sp-hurt').hidden = true; $('sp-hurtbox').hidden = false; $('sp-hurtmsg').focus(); };
+    if ($('sp-hurtno')) $('sp-hurtno').onclick = () => { $('sp-hurt').hidden = false; $('sp-hurtbox').hidden = true; };
+    if ($('sp-hurtok')) $('sp-hurtok').onclick = () => sendFb('hurt', $('sp-hurtmsg').value.trim(), $('sp-hurtok'));
     if ($('sp-ans')) $('sp-ans').onclick = async () => {
       const a = [...box.querySelectorAll('textarea[data-a]')].map((t) => t.value.trim());
       if (a.some((t) => !t)) { toast('每一題都要回答'); return; }
