@@ -131,8 +131,8 @@
   .cert b { display: block; font-size: 20px } .cert small { color: var(--muted); font-size: 15px }
   /* 自我定位的數據圖＋AI 建議（2026-12-27 Randoph：桿子、六題亮幾題、三條故事線；數字由審稿時填，不自動評分） */
   .sg { display: grid; gap: 16px; margin: 6px 0 12px }
-  .sg-ai { display: flex; gap: 12px; align-items: center; background: #fff3e6; border: 1.5px solid #f6cfa6; border-radius: 14px; padding: 12px } .sg .sg-ai svg { flex: none; width: 62px; height: auto } .sg-ai div { min-width: 0 }
-  .sg .sg-ai svg { animation: sgHop .9s steps(2) 8 } @keyframes sgHop { 0%, 100% { transform: none } 50% { transform: translateY(-5px) } } @media (prefers-reduced-motion: reduce) { .sg .sg-ai svg { animation: none } }
+  .sg-ai { display: flex; gap: 12px; align-items: center; background: #fff3e6; border: 1.5px solid #f6cfa6; border-radius: 14px; padding: 12px } .sg .sg-ai svg, .sp-fin .sg-ai svg { flex: none; width: 62px; height: auto } .sg-ai div { min-width: 0 }
+  .sg .sg-ai svg, .sp-fin .sg-ai svg { animation: sgHop .9s steps(2) 8 } @keyframes sgHop { 0%, 100% { transform: none } 50% { transform: translateY(-5px) } } @media (prefers-reduced-motion: reduce) { .sg .sg-ai svg, .sp-fin .sg-ai svg { animation: none } }
   .sg-ai b { display: block; font-size: 19px; line-height: 1.35 } .sg-ai span { display: block; font-size: 16px; line-height: 1.5; color: #5f584b }
   .sg-bar { position: relative; height: 16px; border-radius: 99px; margin: 20px 24px 16px; background: #ece6d9 }
   .sg-fill { position: absolute; inset: 0 auto 0 0; border-radius: 99px; background: linear-gradient(90deg, #efdfae, var(--gold)); overflow: hidden }
@@ -165,6 +165,8 @@
   .sp-fb { margin-top: 22px; padding-top: 14px; border-top: 1.5px dashed var(--border) } .sp-fb > b { display: block; font-size: 18px }
   .sp-fb button.fb { display: block; width: 100%; margin-top: 10px; border-radius: 14px; padding: 13px; font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; border: 1.5px solid var(--border); background: #fff; color: #555 }
   .sp-pub p { margin: 6px 0 0; font-size: 17px; line-height: 1.75 } .sp-pub p i { font-style: normal; font-weight: 800; color: var(--gold); margin-right: 4px }
+  .sp-fin h3 { font-size: 20px; color: var(--gold); margin: 20px 0 2px } .sp-fin dl { margin: 0 } .sp-fin dt { font-size: 15.5px; color: #756e60; margin-top: 10px } .sp-fin dd { margin: 0; font-size: 18px; line-height: 1.7 }
+  .sp-fin .sp-st { margin-top: 20px } .sp-fin .sp-acts button { font-size: 20px; padding: 16px } .sp-fin .sp-acts + .sp-acts { margin-top: 10px }
   .sp-link { display: inline-block; margin-top: 10px; font-weight: 800; color: var(--gold) }
   details.sp-more { margin-top: 10px } details.sp-more summary { cursor: pointer; font-weight: 800; color: var(--gold); font-size: 17px; padding: 6px 0 }
   .viewing { max-width: 640px; margin: 6px auto 0; display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -384,7 +386,7 @@
 (function () {
   const LIFF_ID = '2009692859-os7J0TTa';   // 會員專區 LIFF（Endpoint https://unpaplus.com.tw/members/，Randoph 2026-11-22 建）
   const GATE = 'https://nsgqsopqlkhayuefdout.supabase.co/functions/v1/member-gate';
-  const preview = (location.hash.match(/^#preview(-none|-spdone|-lite)?$/) || [null])[0];   // #preview-spdone：自我定位「已上線」狀態的預覽
+  const preview = (location.hash.match(/^#preview(-none|-spdone|-spfinal|-lite)?$/) || [null])[0];   // #preview-spdone：自我定位「已上線」狀態的預覽
   const $ = (id) => document.getElementById(id);
   const STAGES = ['該約', '該邀請', '等締結', '已締結'];
   const NEXT = { '該約': '約到了', '該邀請': '講過了', '等締結': '締結了' };   // 每一步只有一顆主要按鈕
@@ -418,14 +420,17 @@
     contacts: [{ id: 1, name: '陳大姐', stage: '該邀請', fails: 1, idle: 14, by: null }, { id: 2, name: '林先生', stage: '該約', fails: 0, idle: 3, by: '游育杰' },
                { id: 3, name: '黃老師', stage: '等締結', fails: 0, idle: 1, by: null }, { id: 4, name: '李太太', stage: '已締結', fails: 0, idle: 20, by: null }],
   };
+  if (preview === '#preview-spfinal') Object.assign(MOCK.sp, { questions: [], published: null, published_at: null, hero_code: null, final: { at: 't1', job: '退休', q: '最想多陪陪家人。', tup: '範例會員以前在銀行，每天加班到很晚。後來發生什麼事，讓這個人願意重新開始？',
+    six: ['我以前在銀行上班，每天加班到很晚，回到家小孩都睡了。', '我換過兩次工作，收入還是卡住，時間也沒有比較多。', '後來朋友林姐跟我分享綠佳利。一開始我很懷疑。', '林姐以前跟我一樣忙，現在可以接小孩下課，所以我願意去了解。', '我看懂了：收入可以累積，時間可以自己安排。所以我決定加入。', '如果能回到加班的那個晚上，我會跟自己說：你不用一直這樣過，還有別條路。'] } });
   if (preview === '#preview-spdone') Object.assign(MOCK.sp, { status: 'done', questions: [], draft: ['', '', '', '', '', ''] });
   async function mockZone(fn, a) {
     if (preview === '#preview-lite' && fn !== 'events_upcoming' && fn !== 'zone_fill_profile') return { ok: false, error: 'limited' };
     await new Promise((r) => setTimeout(r, 120));
     const M = MOCK;
     if (fn === 'sp_get') return { ok: true, ...JSON.parse(JSON.stringify(M.sp)) };
-    if (fn === 'sp_save') { M.sp.draft = a.p_beats; M.sp.status = a.p_submit ? 'review' : (M.sp.status === 'ask' ? 'ask' : (a.p_beats.every((t) => !t) && M.sp.published ? 'done' : 'draft')); if (a.p_submit) { M.sp.questions = []; M.sp.answers = []; } return { ok: true, status: M.sp.status }; }
-    if (fn === 'sp_answer' && !Array.isArray(a.p_answers)) { M.sp.feedback = a.p_answers.feedback; if (M.sp.feedback === 'hurt') { M.sp.advice = null; M.sp.questions = []; } return { ok: true }; }
+    if (fn === 'sp_save') { M.sp.draft = a.p_beats; M.sp.status = a.p_submit ? 'review' : (M.sp.status === 'ask' ? 'ask' : (a.p_beats.every((t) => !t) && M.sp.published ? 'done' : 'draft')); if (a.p_submit) { M.sp.final = null; M.sp.questions = []; M.sp.answers = []; } return { ok: true, status: M.sp.status }; }
+    if (fn === 'sp_answer' && a.p_answers.final) { if (a.p_answers.final === 'ok') { M.sp.final.ok_at = 'x'; M.sp.status = 'review'; M.sp.feedback = null; } else { delete M.sp.final.ok_at; M.sp.status = 'ask'; } return { ok: true }; }
+    if (fn === 'sp_answer' && !Array.isArray(a.p_answers)) { M.sp.feedback = a.p_answers.feedback; if (M.sp.feedback === 'hurt') { M.sp.final = null; M.sp.advice = null; M.sp.questions = []; } return { ok: true }; }
     if (fn === 'sp_answer') { M.sp.feedback = null; M.sp.answers = a.p_answers; M.sp.status = 'review'; return { ok: true, status: 'review' }; }
     if (fn === 'zone_honors') return { ok: true, code: '2712345', honors: [{ id: 6, bc: '001', honor: '5星鑽', ym: '2026/05' }, { id: 5, bc: '003', honor: '1星鑽', ym: '2025/09' },
       { id: 4, bc: '001', honor: '1星鑽', ym: '2025/02' }, { id: 3, bc: '002', honor: '終身成就', ym: '2024/10' }, { id: 2, bc: null, honor: '百萬美金', ym: '2024/06' },
@@ -479,7 +484,7 @@
     if (!r.data || !r.data.ok) throw new Error((r.data && r.data.error) || 'db');
     return r.data;
   }
-  const ERR = { in_review: '審核中，審完才能修改', need_beat: '還有題目沒寫（第 5 題可以先空著）', need_answer: '每一題都要回答', too_long: '一題最多 2000 字', not_asked: '目前沒有要補充的問題', bad_code: '會員編號要 7 碼數字', bad_sponsor: '夥伴的會員編號要 7 碼數字', bad_plan: '方案或份量沒選好', bad_product: '這個方案沒有這個商品', not_member: '會員專區給綠佳利會員使用', forbidden: '這位夥伴的資料你不能改', exists: '名單本已經有這個名字了', bad_name: '名字要 1～30 個字',
+  const ERR = { in_review: '審核中，審完才能修改', need_beat: '還有題目沒寫（第 5 題可以先空著）', need_answer: '每一題都要回答', too_long: '一題最多 2000 字', not_asked: '目前沒有要補充的問題', final_changed: '稿子剛剛更新了，請再看一次', bad_code: '會員編號要 7 碼數字', bad_sponsor: '夥伴的會員編號要 7 碼數字', bad_plan: '方案或份量沒選好', bad_product: '這個方案沒有這個商品', not_member: '會員專區給綠佳利會員使用', forbidden: '這位夥伴的資料你不能改', exists: '名單本已經有這個名字了', bad_name: '名字要 1～30 個字',
                 bad_day: '只能填今天以前、兩個月內的日子', bad_value: '數字不對，請再看一下', invalid_token: '登入過期了，請關掉這一頁再打開', no_token: '登入過期了，請關掉這一頁再打開' };
   let toastTimer = null;   // 一次只顯示一則，新的取代舊的（連按時不會疊字）
   function toast(msg) { let t = document.getElementById('toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; document.body.append(t); }
@@ -905,11 +910,26 @@
   }
   function spEditor(ro) {
     return SPQ.map(([q, h], i) => `<div class="sp-q"><b>${q}</b><small>${h}</small><textarea data-b="${i}" maxlength="2000" ${ro ? 'readonly' : ''}>${spEsc(SP.draft[i])}</textarea></div>`).join('')
-      + (ro ? '' : '<div class="sp-acts">' + (SP.pubText && (spEdit || SP.status === 'draft') ? '<button type="button" id="sp-cancel">不改了</button>' : '') + '<button type="button" id="sp-keep">存草稿</button><button type="button" class="go" id="sp-send">送出審核</button></div>');
+      + (ro ? '' : SP.final ? '<div class="sp-acts"><button type="button" id="sp-cancel">不改了</button><button type="button" class="go" id="sp-send">送出修改</button></div>' : '<div class="sp-acts">' + (SP.pubText && (spEdit || SP.status === 'draft') ? '<button type="button" id="sp-cancel">不改了</button>' : '') + '<button type="button" id="sp-keep">存草稿</button><button type="button" class="go" id="sp-send">送出審核</button></div>');
+  }
+  // 本人確認定稿（2026-12-30 Randoph 同意：本人按「可以上線」就上線，不用等他看）；final＝{six[6],job,tup,q,at,ok_at?}
+  function spFinText(f) {
+    return `<h3>會公開的資料</h3><dl><dt>姓名</dt><dd>${spEsc(me && me.name)}</dd><dt>本業</dt><dd>${spEsc(f.job)}</dd><dt>你說過的一句話</dt><dd>${spEsc(f.q)}</dd><dt>別人這樣介紹你</dt><dd>${spEsc(f.tup)}</dd></dl>`
+      + `<h3>你的故事</h3><div class="sp-pub">${f.six.map((t, i) => t ? `<p><i>${'①②③④⑤⑥'[i]}</i>${spEsc(t)}</p>` : '').join('')}</div>`;
+  }
+  function spFinHtml(d, f, fb, adv) {
+    const old = Array.isArray(d.published) ? '網頁上現在還是舊版，你按了才會換成這一版。' : '';
+    if (d.status === 'review') return `<div class="sp-fin"><div class="sp-st live">🎉 收到，排隊上線中<small>上線之後，這裡會變成「已上線」。</small></div><details class="sp-more"><summary>看我同意的版本</summary>${spFinText(f)}</details><div class="sp-acts"><button type="button" id="sp-finundo">等一下，先不要上線</button></div></div>`;
+    if (fb === 'keep') return '<div class="sp-fin"><div class="sp-st">👌 好，先不放上去<small>稿子幫你留著，不會公開。哪天想好了，再按下面看一次。</small></div><div class="sp-acts"><button type="button" id="sp-back">再看一次我的稿子</button></div></div>';
+    if (spEdit) return '<div class="sp-st">✏️ 改你自己的稿子<small>改好按「送出修改」，小章魚 AI 會再看一次，再請你確認。</small></div>' + spEditor(false);
+    return `<div class="sp-fin"><div class="sg-ai">${OCTO}<div><b>小章魚 AI 整理好了</b><span>這是用你自己寫的話排成的，有幾句是小章魚加上去接順的。請從頭看一遍，像不像你會說的？</span></div></div>${spFinText(f)}`
+      + `<div class="sp-st">按了「可以上線」，上面這些就會放上「優秀會員歷程」，網路上誰都看得到<small>${old}上線後想改，隨時可以回來改。</small></div>`
+      + '<div class="sp-acts"><button type="button" class="go" id="sp-finok">✅ 可以上線</button></div><div class="sp-acts"><button type="button" id="sp-finedit">✏️ 我要改幾個字</button></div></div>'
+      + (adv ? `<details class="sp-more"><summary>看小章魚的分析</summary>${sgHtml(adv)}</details>` : '') + spFb(true, true);
   }
   let spBack = false;   // 按過「不想改」又說「我想接著寫」
-  function spFb(ask) {
-    return `<div class="sp-fb"><b>${ask ? '不想回答也沒關係' : '看了不舒服嗎？'}</b>` + (ask ? '<button type="button" class="fb" id="sp-asis">先這樣就好，我不改了</button>' : '')
+  function spFb(ask, fin) {
+    return `<div class="sp-fb"><b>${fin ? '還沒想好也沒關係' : ask ? '不想回答也沒關係' : '看了不舒服嗎？'}</b>` + (fin ? '<button type="button" class="fb" id="sp-asis">先不要放上去</button>' : ask ? '<button type="button" class="fb" id="sp-asis">先這樣就好，我不改了</button>' : '')
       + '<button type="button" class="fb" id="sp-hurt">這些話讓我不舒服</button>'
       + '<div class="sp-q" id="sp-hurtbox" hidden><b>哪一句讓你不舒服？</b><small>可以不寫，直接按送出。</small><textarea id="sp-hurtmsg" maxlength="2000"></textarea><div class="sp-acts"><button type="button" id="sp-hurtno">取消</button><button type="button" class="go" id="sp-hurtok">送出</button></div></div></div>';
   }
@@ -917,6 +937,9 @@
     const d = SP, live = Array.isArray(d.published), box = $('sp'), fb = d.status === 'review' || (d.feedback === 'keep' && (d.status !== 'ask' || spBack)) ? null : d.feedback,   // 會員回饋（2026-12-30）：keep 不想改／hurt 不舒服 → 建議和題目收起來
       adv = d.status !== 'review' && !fb && sgOk(d.advice) ? d.advice : null;
     let h = '';
+    const fin = d.final && (d.status === 'ask' || (d.status === 'review' && d.final.ok_at)) ? d.final : null;
+    if (fin) h = spFinHtml(d, fin, fb, adv);
+    else {
     if (fb === 'hurt') h += '<div class="sp-st">🙏 對不起，讓你不舒服了<small>那是小章魚 AI 自動產生的，不是有人故意這樣寫。建議已經收起來，不會再出現。你的意思，魷魚管理師會看到。</small></div>';
     if (fb === 'keep') h += '<div class="sp-st">👌 好，就先這樣<small>小章魚不吵你了，不會再問問題。哪天想補，再按下面接著寫就好。</small></div><div class="sp-acts"><button type="button" id="sp-back">我想接著寫</button></div>';
     if (d.status === 'review') h += '<div class="sp-st rev">⏳ 審核中<small>小章魚 AI 排隊讀稿中，八隻腳都洗好了，看完會在這裡回覆。審核中先不能修改。</small></div>';
@@ -944,8 +967,9 @@
     else if (d.status === 'ask') h += `<details class="sp-more"><summary>看／修改我的原稿</summary>${spEditor(false)}</details>`;
     else if (live && d.status === 'done' && !spEdit) h += '<div class="sp-acts"><button type="button" id="sp-open">我要修改</button></div>';
     else h += spEditor(false);
+    }
     box.innerHTML = h;
-    if (adv) sgStart(box.querySelector('.sg'), adv);
+    const sg = box.querySelector('.sg'); if (adv && sg) sgStart(sg, adv);
     const beats = () => [...box.querySelectorAll('textarea[data-b]')].map((t) => t.value.trim());
     if ($('sp-copy')) $('sp-copy').onclick = () => {
       const url = 'https://unpaplus.com.tw/heroes/#' + encodeURIComponent(SP.hero_code);
@@ -967,6 +991,7 @@
     if ($('sp-send')) $('sp-send').onclick = () => {
       const b = beats(), miss = b.map((t, i) => (!t && i !== 4 ? i + 1 : 0)).filter(Boolean);
       if (miss.length) { toast(`第 ${miss.join('、')} 題還沒寫（第 5 題可以先空著）`); return; }
+      if (SP.final && b.every((t, i) => t === (SP.final.six[i] || '').trim())) { toast('字沒有改，直接按「可以上線」就好'); return; }
       if (same(b)) { toast('內容沒有改，不用送出'); return; }
       spSave(b, true);
     };
@@ -976,6 +1001,14 @@
       try { await zone('sp_answer', { p_answers: { feedback: kind, note } }); spBack = false; await loadSP(); if (kind === 'keep') SP.answers = typed; $('sp-card').scrollIntoView({ block: 'start' }); }
       catch (e) { fail(e); btn.disabled = false; }
     };
+    const sendFin = async (v, btn) => {
+      btn.disabled = true;
+      try { await zone('sp_answer', { p_answers: { final: v, at: SP.final.at } }); spBack = false; await loadSP(); $('sp-card').scrollIntoView({ block: 'start' }); }
+      catch (e) { fail(e); btn.disabled = false; if (e.message === 'final_changed') { await loadSP(); $('sp-card').scrollIntoView({ block: 'start' }); } }
+    };
+    if ($('sp-finok')) $('sp-finok').onclick = () => sendFin('ok', $('sp-finok'));
+    if ($('sp-finundo')) $('sp-finundo').onclick = () => sendFin('undo', $('sp-finundo'));
+    if ($('sp-finedit')) $('sp-finedit').onclick = () => { spEdit = true; SP.draft = SP.final.six.slice(); renderSP(); $('sp-card').scrollIntoView({ block: 'start' }); };
     if ($('sp-asis')) $('sp-asis').onclick = () => sendFb('keep', '', $('sp-asis'));
     if ($('sp-back')) $('sp-back').onclick = () => { spBack = true; renderSP(); };
     if ($('sp-hurt')) $('sp-hurt').onclick = () => { $('sp-hurt').hidden = true; $('sp-hurtbox').hidden = false; $('sp-hurtmsg').focus(); };
