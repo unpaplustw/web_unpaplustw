@@ -1346,7 +1346,9 @@ function renderCard(d){
   document.getElementById('mcHead').innerHTML=
     `<div style="font-size:20px;font-weight:700">${esc(b.name)} ${dead?'<span style="color:var(--bad);font-size:13px">已解約</span>':''}</div>
      <div class="mut">${esc(b.member_id)}${b.verify_status?' <span style="background:#3a2f18;color:var(--warn);border-radius:5px;padding:1px 7px;font-size:12px;font-weight:700">⚠️ 待核對</span>':''}｜<b>${esc(b.leg||'?')}線</b>｜入會 ${esc(b.registered_at)}（${b.tenure_months} 個月）｜歸戶 <b>${esc(b.route_leader)}</b>｜推薦人 ${b.sponsor_member_id?(isBC?'本人分店':esc(b.sponsor_name||'')):'—'}</div>`;
-  const dot=v=>v==='1'?'<span style="color:var(--ok)">●</span>':'<span style="color:#484f58">○</span>';
+  // 公司頁給「上月／本月／下月」三欄，月份照採集日推
+  const M0=+String(d.orders_as_of||'').slice(5,7)||1, MO=[(M0+10)%12+1,M0,M0%12+1];
+  const dot=v=>v==='△'?'<span style="color:var(--warn,#ffb020)" title="未滿 10,000 點，或有效期間在登錄日之後才產生">△</span>':v==='1'?'<span style="color:var(--ok)">●</span>':'<span style="color:#484f58">○</span>';
   const cd=b.auto_cancel_days?`<div style="background:#3d1418;border:1px solid var(--bad);border-radius:8px;padding:9px;margin-bottom:10px">
      🚨 <b style="color:var(--bad)">自動解約倒數 ${esc(b.auto_cancel_days)}</b>　<span class="mut">歸零後位置永久消失、編號不可回收</span></div>`:'';
   let hope='<div class="mut">底下目前沒有明顯好切入的人。</div>';
@@ -1364,19 +1366,19 @@ function renderCard(d){
   if(d.dir_hidden)dir+=`<div class="mut" style="font-size:13px;margin-top:5px">另有 ${d.dir_hidden} 位已解約，不顯示</div>`;
   let hs='<div class="mut">此人沒有其他還在的位置</div>';
   if((d.household||[]).length){
-    hs='<div class="scroll"><table><thead><tr><th>分號</th><th>狀態</th><th>方案</th><th>9月</th><th>倒數</th></tr></thead><tbody>'+
+    hs='<div class="scroll"><table><thead><tr><th>分號</th><th>狀態</th><th>方案</th><th>'+MO[1]+'月</th><th>倒數</th></tr></thead><tbody>'+
       d.household.map(h=>`<tr><td><a href="javascript:openCard('${esc(h.member_id)}')" style="color:var(--acc)">${esc(h.member_id)}</a></td>
       <td>${h.is_valid?'✅有效':'⚠️未達'}</td>
-      <td>${esc(h.plan_code||'—')}</td><td>${dot(h.m9)}</td>
+      <td>${esc(h.plan_code||'—')}</td><td>${dot(h.buy_cur)}</td>
       <td>${h.auto_cancel_days?'<span style="color:var(--bad)">'+esc(h.auto_cancel_days)+'</span>':'—'}</td></tr>`).join('')+'</tbody></table></div>'
       +(d.house_hidden?'<div class="mut" style="font-size:13px;margin-top:4px">另有 '+d.house_hidden+' 個已解約分號，不顯示</div>':'');
   }
   let tsum='<div class="mut">此位置底下無安置人員（末端位置）</div>';
   if((d.tree||[]).length){
     const dTot=d.tree.reduce((a,t)=>a+(t.dead||0),0);
-    tsum='<div class="scroll"><table><thead><tr><th>子樹</th><th>人數</th><th>方案還有效</th><th>9月有買</th><th>最深</th></tr></thead><tbody>'+
+    tsum='<div class="scroll"><table><thead><tr><th>子樹</th><th>人數</th><th>方案還有效</th><th>'+MO[1]+'月有買</th><th>最深</th></tr></thead><tbody>'+
       d.tree.map(t=>`<tr><td><b>${esc(t.side||'?')}</b></td><td>${t.active}</td>
-      <td>${t.plan_ok?'<b style="color:var(--ok)">'+t.plan_ok+'</b>':0}</td><td>${t.bought_m9}</td>
+      <td>${t.plan_ok?'<b style="color:var(--ok)">'+t.plan_ok+'</b>':0}</td><td>${t.bought_cur}</td>
       <td>${t.max_depth?t.max_depth+' 代':'—'}</td></tr>`).join('')+'</tbody></table></div>'
       +(dTot?'<div class="mut" style="font-size:13px;margin-top:4px">另有 '+dTot+' 個已解約位置，不列入計算</div>':'');
   }
@@ -1408,7 +1410,8 @@ function renderCard(d){
       <tr><td class="mut" style="width:36%">付款別</td><td>${esc(pm(b.payment_method))}</td></tr>
       <tr><td class="mut">方案</td><td>${esc(b.plan_code||'—')}${b.plan_until?'（至 '+esc(b.plan_until)+'）'+(b.plan_ok?' <span style="color:var(--ok)">仍有效</span>':' <span style="color:var(--bad)">已過期</span>'):''}</td></tr>
       <tr><td class="mut">商品</td><td>${esc(b.goods_name||'—')}</td></tr>
-      <tr><td class="mut">7／8／9 月購買</td><td>${dot(b.m7)} ${dot(b.m8)} ${dot(b.m9)}</td></tr>
+      <tr><td class="mut">${MO.join('／')} 月購買</td><td>${dot(b.buy_prev)} ${dot(b.buy_cur)} ${dot(b.buy_next)}</td></tr>
+      ${b.stop_flag?'<tr><td class="mut">停止出貨</td><td style="color:var(--bad)">'+esc(b.stop_flag)+' <span class="mut">（終止、退貨等）</span></td></tr>':''}
       <tr><td class="mut">最後購買</td><td>${esc(b.last_purchase_month||'—')}</td></tr>
       <tr><td class="mut">本期有效資格</td><td>${b.is_valid?'✅ 有效':'⚠️ 未達 10,000 點'}</td></tr>
       <tr><td class="mut">🌀 11–12 月考核</td><td id="mcGates"><span class="mut">載入中…</span></td></tr>
@@ -1569,7 +1572,7 @@ function drawDepth(id,n){CARD_ID=id;openCard(id,n);}
 function nodeColor(n){
   if(n.cancelled)return {bg:'#21262d',bd:'#484f58',fg:'#6e7681'};
   if(n.auto_cancel_days)return {bg:'#3d1418',bd:'#ff5d5d',fg:'#ffa198'};
-  if(n.m9)return {bg:'#0f2e17',bd:'#3fb950',fg:'#7ee787'};
+  if(n.buy_cur)return {bg:'#0f2e17',bd:'#3fb950',fg:'#7ee787'};
   if(n.plan_ok)return {bg:'#2d2411',bd:'#d29922',fg:'#e3b341'};
   return {bg:'#161b22',bd:'#30363d',fg:'#8b949e'};
 }
@@ -1632,7 +1635,7 @@ function treeSVG(root,nodes){
     }
     const c=isRoot?{bg:'#1f6feb',bd:'#58a6ff',fg:'#fff'}:nodeColor(n);
     const label=isRoot?root.name:n.name;
-    const tag=isRoot?'':(n.auto_cancel_days?'⏳'+n.auto_cancel_days:(n.plan_ok&&!n.m9?'待領':(n.m9?'✔':'')));
+    const tag=isRoot?'':(n.auto_cancel_days?'⏳'+n.auto_cancel_days:(n.plan_ok&&!n.buy_cur?'待領':(n.buy_cur?'✔':'')));
     boxes+=`<g style="cursor:pointer" onclick="openCard('${id}')">
       <rect x="${X(p)}" y="${Y(p)}" width="${BW}" height="${BH}" rx="6" fill="${c.bg}" stroke="${c.bd}" stroke-width="${isRoot?2:1}"/>
       <text x="${X(p)+BW/2}" y="${Y(p)+15}" text-anchor="middle" font-size="12" fill="${c.fg}">${esc(String(label).slice(0,5))}</text>
@@ -1652,10 +1655,10 @@ function switchSide(sd){TREE_SIDE=sd;
 
 /* ===== 解讀：把數字翻成人話 ===== */
 function readOut(b,d){
-  const L=(d.tree||[]).find(t=>t.side==='左')||{active:0,bought_m9:0,plan_ok:0},
-        R=(d.tree||[]).find(t=>t.side==='右')||{active:0,bought_m9:0,plan_ok:0};
+  const L=(d.tree||[]).find(t=>t.side==='左')||{active:0,bought_cur:0,plan_ok:0},
+        R=(d.tree||[]).find(t=>t.side==='右')||{active:0,bought_cur:0,plan_ok:0};
   const Lc=L.active||0, Rc=R.active||0;           // 只算還在的人
-  const tot=Lc+Rc, m9=(L.bought_m9||0)+(R.bought_m9||0),
+  const tot=Lc+Rc, m9=(L.bought_cur||0)+(R.bought_cur||0),
         planOk=(L.plan_ok||0)+(R.plan_ok||0);
   const dirOk=(d.directs||[]).filter(x=>!x.cancelled&&x.is_valid).length;
   const hopes=d.hopes||[];
