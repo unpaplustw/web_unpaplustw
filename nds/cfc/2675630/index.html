@@ -114,7 +114,7 @@ a{text-decoration:none}
   </div>
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-      <b>🏛 將的計分板（11–12 月）</b><span class="mut" id="bdAsof"></span>
+      <b>🏛 將的計分板<span id="bdPer"></span></b><span class="mut" id="bdAsof"></span>
     </div>
     <div id="bdStar" style="margin-top:10px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:#12171d"></div>
     <div id="bdTop" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"></div>
@@ -432,6 +432,7 @@ async function loadBoard(){
   const d=await boardApi({});
   if(!d||d.success!==true){box.innerHTML='<div class="mut">'+esc((d&&d.message)||'讀取失敗')+'</div>';return;}
   const T=d.top||{};
+  document.getElementById('bdPer').textContent='（'+plab(T.period)+'）';
   document.getElementById('bdAsof').textContent='（訂單 '+(T.as_of||'')+' ・ CSV '+(T.snap||'')+' ・ 今天 '+(T.today||'')+'）';
   const S=T.star||{}, myp=S.my_pairs||0;
   const al=S.ach_l??0, ar=S.ach_r??0;
@@ -732,7 +733,7 @@ async function poolApi(extra){
     body:JSON.stringify({p:{...CRED,...(extra||{})}})});
   return r.json();
 }
-const POOL_LAB={'只差一張單':['簽方案','直推已 ≥2，簽一張涵蓋到 12/31 的方案就過閘'],'只差續約':['續約','方案 11–12 月內到期，續到期末'],'只差直推':['補直推','方案已涵蓋，直推不足 2（自己開分店也算）'],'啟動優先':['補弱邊','三閘全過、已有一邊 ≥25 萬，另一邊排人就有循環'],'確認付款':['確認付款','有方案但不是自動扣款，每月確認有扣到']};
+const POOL_LAB={'只差一張單':['簽方案','直推已 ≥2，簽一張涵蓋到期末的方案就過閘'],'只差續約':['續約','方案在這一期中間到期，續到期末'],'只差直推':['補直推','方案已涵蓋，直推不足 2（自己開分店也算）'],'啟動優先':['補弱邊','三閘全過、已有一邊 ≥25 萬，另一邊排人就有循環'],'確認付款':['確認付款','有方案但不是自動扣款，每月確認有扣到']};
 function poolFunnelHtml(F){
   const step=(k,v,sub)=>'<div style="flex:1;min-width:110px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;text-align:center"><div class="mut" style="font-size:12px">'+k+'</div><div style="font-size:22px;font-weight:700">'+(v??0)+'</div>'+(sub?'<div class="mut" style="font-size:11px">'+sub+'</div>':'')+'</div>';
   const gap=Math.max(0,(F.target||160)-(F.g12||0));
@@ -821,7 +822,7 @@ async function loadWar(){
   const pct=(l,r)=>Math.round(((l||0)+(r||0))/24*100)+'%';
   const cell=(v,hope)=>'<b style="font-size:20px">'+(v||0)+'</b><span class="mut">/12</span>'+(hope?' <span class="mut" style="font-size:12px">＋有希望 '+hope+'</span>':'');
   document.getElementById('warBoard').innerHTML=
-    '<thead><tr><th></th><th>本期 '+mrange(c.start,c.end)+'<br><span class="mut">剩 '+(c.days_left??'—')+' 天</span></th><th>下期 11–12 月<br><span class="mut">CFC 挑戰期（推估）</span></th><th>下下期 1–2 月<br><span class="mut">（推估上限）</span></th></tr></thead>'
+    '<thead><tr><th></th><th>本期 '+mrange(c.start,c.end)+'<br><span class="mut">剩 '+(c.days_left??'—')+' 天</span></th><th>下期 '+plab(n.label)+'<br><span class="mut">CFC 挑戰期（推估）</span></th><th>下下期 '+plab(n2.label)+'<br><span class="mut">（推估上限）</span></th></tr></thead>'
     +'<tbody><tr><th>左 成就位置</th><td>'+cell(c.l_done,c.l_hope)+'</td><td>'+cell(n.l_est)+' <span class="mut" style="font-size:12px">骨架 '+(n.l_picked||0)+' 格</span></td><td>'+cell(n2.l_est)+'</td></tr>'
     +'<tr><th>右 成就位置</th><td>'+cell(c.r_done,c.r_hope)+'</td><td>'+cell(n.r_est)+' <span class="mut" style="font-size:12px">骨架 '+(n.r_picked||0)+' 格</span></td><td>'+cell(n2.r_est)+'</td></tr>'
     +'<tr><th>達標率</th><td><b>'+pct(c.l_done,c.r_done)+'</b></td><td><b>'+pct(n.l_est,n.r_est)+'</b></td><td><b>'+pct(n2.l_est,n2.r_est)+'</b></td></tr></tbody>';
@@ -1030,6 +1031,7 @@ function wan(v){return v==null?'—':(Math.round(v/10000)+'萬');}
 // 期間一律寫「9–10 月」，不寫完整日期
 function mrange(s,e){const a=+String(s||'').slice(5,7), b=+String(e||'').slice(5,7);
   return (a&&b)?(a+'–'+b+' 月'):(esc(s||'')+'～'+esc(e||''));}
+function plab(p){const a=+String(p||'').slice(5,7), b=+String(p||'').slice(8,10); return (a&&b)?(a+'–'+b+' 月'):'本期';}  // '2027-01-02' → 1–2 月
 
 let WATER=null, WATER_SORT='weak';
 function waterSort(k){WATER_SORT=k;renderLevels();}
@@ -1414,7 +1416,7 @@ function renderCard(d){
       ${b.stop_flag?'<tr><td class="mut">停止出貨</td><td style="color:var(--bad)">'+esc(b.stop_flag)+' <span class="mut">（終止、退貨等）</span></td></tr>':''}
       <tr><td class="mut">最後購買</td><td>${esc(b.last_purchase_month||'—')}</td></tr>
       <tr><td class="mut">本期有效資格</td><td>${b.is_valid?'✅ 有效':'⚠️ 未達 10,000 點'}</td></tr>
-      <tr><td class="mut">🌀 11–12 月考核</td><td id="mcGates"><span class="mut">載入中…</span></td></tr>
+      <tr><td class="mut">🌀 <span id="mcPer">本期</span>考核</td><td id="mcGates"><span class="mut">載入中…</span></td></tr>
      </tbody></table></div>`);
   // ⑨
   mcFill('mcB9',`<b>🎯 機會名單（先打這些）</b><div style="margin-top:6px">${hope}</div>
@@ -1435,6 +1437,7 @@ async function loadGates(id){
   const el=document.getElementById('mcGates'); if(!el)return;
   const d=await boardApi({action:'gates',member_id:id}); const g=d&&d.gates;
   if(!d||d.success!==true){el.innerHTML='<span class="mut">'+esc((d&&d.message)||'讀取失敗')+'</span>'; mcEmpty('mcB3','讀取失敗'); return;}
+  const per=document.getElementById('mcPer'); if(per) per.textContent=plab(d.period);
   const u2=document.querySelector('#mcB2 .mcu'); if(u2) u2.textContent='　最後更新 訂單 '+(d.as_of||'—')+'・CSV '+(d.snap||'—');
   const u1=document.querySelector('#mcB1 .mcu'); if(u1) u1.textContent='　最後更新 CSV '+(d.snap||'—');
   if(!g){ el.innerHTML='<span class="mut">不在活位置名單（已解約或資格失效且無方案）</span>'; }
@@ -1707,7 +1710,6 @@ function readOut(b,d){
 let CFC=null, CFC_F='all';
 const STAR=[[1,'一星鑽 ★'],[3,'三星鑽 ★★★'],[5,'五星鑽'],[7,'七星鑽'],[9,'九星鑽'],[12,'CFC MASTER']];
 /* ===== 點將 ===== */
-const PERIOD='2026-11-12';
 function intentBox(d){
   const i=d.intent, n=(d.intent_history||[]).length;
   if(!i) return `<div class="card" style="background:#0d1116;margin-bottom:12px;border-color:#3a2f18">
