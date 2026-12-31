@@ -102,6 +102,14 @@ a{text-decoration:none}
   <div class="card" id="hmHero"><span class="mut">載入中…</span></div>
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+      <b style="font-size:17px">損失點數</b><span class="mut" id="lsAsof" style="font-size:13px"></span>
+    </div>
+    <div id="lsSay" style="margin-top:6px;font-size:17px"><span class="mut">載入中…</span></div>
+    <div id="lsChart" style="position:relative;margin-top:10px"></div>
+    <div id="lsMore" style="margin-top:8px"></div>
+  </div>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
       <b style="font-size:17px">每月進點</b><span class="mut" id="infAsof" style="font-size:13px"></span>
     </div>
     <div id="infSay" style="margin-top:6px;font-size:17px"></div>
@@ -349,7 +357,7 @@ async function login(){
 function enterApp(d){
   document.getElementById('login').classList.add('hidden');
   document.getElementById('app').classList.remove('hidden');
-  renderTasks(d.rows); loadHome(); loadInflow();   // 舊的區塊等打開「更多」才載
+  renderTasks(d.rows); loadHome(); loadLoss(); loadInflow();   // 舊的區塊等打開「更多」才載
 }
 // 鎖關掉的時候（資料庫 admin_lock=off）不用登入，打開就進去；鎖回去後這裡會失敗，照舊顯示登入框
 window.addEventListener('load',async()=>{ try{ const d=await api({action:'list_tasks'}); if(d&&d.success) enterApp(d); }catch(e){} });
@@ -363,7 +371,7 @@ function sw(el){
   document.getElementById('dataSub').classList.toggle('hidden',v!=='data');
   if(v==='data'){ swData(DATA_SUB); return; }
   showPanes(GROUPS[v]);
-  if(v==='home'){loadHome(); loadInflow();} if(v==='war'){loadBoard(); loadWar();} if(v==='ppl')loadPpl(); if(v==='feed')loadWar();
+  if(v==='home'){loadHome(); loadLoss(); loadInflow();} if(v==='war'){loadBoard(); loadWar();} if(v==='ppl')loadPpl(); if(v==='feed')loadWar();
   if(v==='ch')loadCh(); if(v==='work')loadTasks();
 }
 // ===== 人員設定：候選名單＋點將（與戰術板 ③ 寫同一張 cfc_roster）=====
@@ -910,6 +918,52 @@ function toggleMore(){
   document.getElementById('moreBtn').textContent=open?'收起':'更多';
   if(!open) sw(t.querySelector('[data-v=home]'));
 }
+// ===== 損失點數（2026-12-31）：左線滿上限後被砍掉的點數，逐日明細加總 =====
+let LOSS=null;
+async function loadLoss(){
+  const say=document.getElementById('lsSay'); if(!say)return;
+  const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/nds_loss',{method:'POST',
+    headers:{'Content-Type':'application/json','apikey':SUPABASE_ANON,'Authorization':'Bearer '+SUPABASE_ANON},
+    body:JSON.stringify({p:{...CRED}})});
+  const d=await r.json();
+  if(!d||d.success!==true){say.innerHTML='<span class="mut">'+esc((d&&d.message)||'讀取失敗')+'</span>';return;}
+  LOSS=d; renderLoss();
+}
+function wan0(v){return Math.round((v||0)/10000).toLocaleString();}
+function renderLoss(){
+  const d=LOSS, M=d.months||[], pct=d.gen_l?Math.round(d.cut_l/d.gen_l*10):0;
+  document.getElementById('lsAsof').textContent='資料到 '+String(d.to||'').slice(5).replace('-','/');
+  document.getElementById('lsSay').innerHTML='近一年左線被砍 <b>'+wan0(d.cut_l)+' 萬</b>點 <span class="mut" style="font-size:14px">進來的 '+pct+' 成</span>';
+  drawLoss();
+  const o=(d.others||[]).map(x=>esc(x.bc)+'：'+[x.cut_l?'左 '+wn(x.cut_l):'',x.cut_r?'右 '+wn(x.cut_r):''].filter(Boolean).join('、')).join('　');
+  document.getElementById('lsMore').innerHTML='<details><summary style="cursor:pointer;padding:6px 0">每個月的數字</summary><table><thead><tr><th>月份</th><th>左線進來</th><th>被砍掉</th><th>有算到</th></tr></thead><tbody>'
+    +M.map(m=>'<tr><td>'+esc(m.month.replace('-','/'))+'</td><td>'+wn(m.gen_l)+'</td><td><b>'+wn(m.cut_l)+'</b></td><td>'+wn(Math.max(0,m.gen_l-m.cut_l))+'</td></tr>').join('')+'</tbody></table>'
+    +(o?'<div style="margin-top:8px">其他位置一年被砍：'+o+'</div>':'')
+    +'<div class="mut" style="margin-top:6px;font-size:13px">左邊滿上限後，再進來的都不算；右邊補上來才留得住。直推人數掉了，上限也會跟著降。</div></details>';
+}
+function drawLoss(){
+  const box=document.getElementById('lsChart'); if(!box||!LOSS)return;
+  const W=Math.max(280,box.clientWidth||900), narrow=W<620, H=narrow?230:250, T=22, B=30, Lm=narrow?4:50, R=4, C='#3987e5', TX='#e8ecf1', MU='#8b96a5';
+  let M=LOSS.months||[]; if(narrow) M=M.slice(-7);
+  const top=Math.max(...M.map(m=>Math.max(m.gen_l,m.cut_l)),1), step=top>2500000?1000000:500000, max=Math.ceil(top/step)*step;
+  const y=v=>T+(H-T-B)*(1-v/max), gw=(W-Lm-R)/M.length, bw=Math.min(24,Math.floor(gw-10));
+  let g='<defs><pattern id="lsHatch" width="6" height="6" patternTransform="rotate(45)" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="'+C+'" opacity=".2"/><line x1="0" y1="0" x2="0" y2="6" stroke="'+C+'" stroke-width="2.4"/></pattern></defs>';
+  for(let v=0;v<=max;v+=step) g+='<line x1="'+Lm+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#2a3340"/>'+(narrow?'':'<text x="'+(Lm-6)+'" y="'+(y(v)+4)+'" text-anchor="end" font-size="12" fill="'+MU+'">'+(v/10000)+(v?'萬':'')+'</text>');
+  M.forEach((m,i)=>{const x=Lm+gw*i+(gw-bw)/2, kept=Math.max(0,m.gen_l-m.cut_l), yk=y(kept), yt=y(kept+m.cut_l), hl=Math.max(0,yk-yt-2), r=Math.min(4,hl);
+    if(kept>0) g+='<rect x="'+x+'" y="'+yk+'" width="'+bw+'" height="'+(y(0)-yk)+'" fill="'+C+'"/>';
+    if(hl>0) g+='<path d="M'+x+' '+(yk-2)+'v'+(-(hl-r))+'q0 '+(-r)+' '+r+' '+(-r)+'h'+(bw-2*r)+'q'+r+' 0 '+r+' '+r+'v'+(hl-r)+'z" fill="url(#lsHatch)"/>';
+    g+='<text x="'+(x+bw/2)+'" y="'+(yt-6)+'" text-anchor="middle" font-size="'+(narrow?11:13)+'" fill="'+TX+'">'+Math.round(m.cut_l/10000)+'</text>';
+    g+='<text x="'+(x+bw/2)+'" y="'+(H-B+18)+'" text-anchor="middle" font-size="'+(narrow?12:14)+'" fill="'+TX+'">'+(+m.month.slice(5,7))+'月</text>';
+    g+='<rect class="lshit" data-i="'+i+'" tabindex="0" role="img" aria-label="'+esc(mon(m.month)+' 進來 '+wn(m.gen_l)+' 被砍 '+wn(m.cut_l))+'" x="'+(Lm+gw*i)+'" y="0" width="'+gw+'" height="'+H+'" fill="transparent"/>';});
+  const sw2=f=>'<svg width="12" height="12" style="vertical-align:-1px;margin-right:6px"><rect width="12" height="12" rx="3" fill="'+f+'"/></svg>';
+  box.innerHTML='<div style="font-size:14px;margin-bottom:4px"><span style="margin-right:16px">'+sw2('url(#lsHatch)')+'被砍掉</span><span style="margin-right:16px">'+sw2(C)+'有算到</span><span class="mut" style="font-size:13px">左線・單位：萬點</span></div><svg width="'+W+'" height="'+H+'" style="display:block">'+g+'</svg><div id="lsTip" style="display:none;position:absolute;top:30px;pointer-events:none;background:#0d1116;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;line-height:1.6;white-space:nowrap;z-index:5"></div>';
+  const tip=document.getElementById('lsTip');
+  const show=el=>{const i=+el.dataset.i, m=M[i], full=new Date(+m.month.slice(0,4),+m.month.slice(5,7),0).getDate();
+    tip.innerHTML='<b>'+esc(m.month.replace('-','/'))+'</b>'+(m.days<full?' <span class="mut">只有 '+m.days+' 天</span>':'')+'<br>進來 '+wn(m.gen_l)+'<br>被砍 <b>'+wn(m.cut_l)+'</b><br>有算到 '+wn(Math.max(0,m.gen_l-m.cut_l)); tip.style.display='block';
+    const w=tip.offsetWidth, x=Lm+gw*(i+.5); tip.style.left=Math.max(0,Math.min(W-w,x+w+14>W?x-w-14:x+14))+'px';};
+  box.querySelectorAll('.lshit').forEach(el=>{['mouseenter','focus','click'].forEach(ev=>el.addEventListener(ev,()=>show(el))); ['mouseleave','blur'].forEach(ev=>el.addEventListener(ev,()=>{tip.style.display='none';}));});
+}
+
 // ===== 左右進點圖（2026-12-31）=====
 // 本月以前＝公司實際；未來兩個月＝公司預定；再往後＝公司預定的最後一個月扣掉到期的方案（資料庫 nds_inflow 算好）
 const INF_C={l:'#3987e5',r:'#d95926'};
@@ -967,7 +1021,7 @@ function drawInflow(){
     const w=tip.offsetWidth, x=Lm+gw*(i+.5); tip.style.left=Math.max(0,Math.min(W-w,x+w+14>W?x-w-14:x+14))+'px';};
   box.querySelectorAll('.infhit').forEach(el=>{['mouseenter','focus','click'].forEach(ev=>el.addEventListener(ev,()=>show(el))); ['mouseleave','blur'].forEach(ev=>el.addEventListener(ev,()=>{tip.style.display='none';}));});
 }
-window.addEventListener('resize',()=>{clearTimeout(window._infT); window._infT=setTimeout(drawInflow,150);});
+window.addEventListener('resize',()=>{clearTimeout(window._infT); window._infT=setTimeout(()=>{drawInflow();drawLoss();},150);});
 // 方案白話：B＝一次進完；其餘每月進
 function planName(c){return String(c||'').replace(/b$/,'B');}
 function planTalk(b){
