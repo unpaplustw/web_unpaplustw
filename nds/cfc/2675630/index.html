@@ -338,10 +338,15 @@ async function login(){
   CRED={username:document.getElementById('u').value.trim(),password:document.getElementById('pw').value};
   const d=await api({action:'list_tasks'});
   if(!d.success){document.getElementById('lmsg').textContent=d.message||'登入失敗';return;}
+  enterApp(d);
+}
+function enterApp(d){
   document.getElementById('login').classList.add('hidden');
   document.getElementById('app').classList.remove('hidden');
   renderTasks(d.rows); loadBoard(); loadWar();
 }
+// 鎖關掉的時候（資料庫 admin_lock=off）不用登入，打開就進去；鎖回去後這裡會失敗，照舊顯示登入框
+window.addEventListener('load',async()=>{ try{ const d=await api({action:'list_tasks'}); if(d&&d.success) enterApp(d); }catch(e){} });
 const PANES=['war','ppl','feed','ch','qa','imp','tasks','assign','bind'];
 const GROUPS={war:['war'],ppl:['ppl'],feed:['feed'],ch:['ch'],work:['tasks','assign'],data:[]};
 let DATA_SUB='qa';
