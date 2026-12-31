@@ -873,17 +873,17 @@ function renderInflow(){
   const small=a.l<a.r?'左線':'右線';
   document.getElementById('infSay').innerHTML=
     '不開新單、也沒人續約的話：<b>'+mon(a.month)+' 左 '+wn(a.l)+'、右 '+wn(a.r)+'</b>，到 <b>'+mon(z.month)+' 只剩左 '+wn(z.l)+'、右 '+wn(z.r)+'</b>。小邊是<b>'+small+'</b>。'
-    +(drop&&drop.v>0?'<br>掉最多的是 <b>'+mon(drop.m.month)+'</b>：少 '+wn(drop.v)+'，'+(drop.m.ended||[]).length+' 個方案在前一個月到期。':'')
+    +(drop&&drop.v>0?'<br>掉最多的是 <b>'+mon(drop.m.month)+'</b>：少 '+wn(drop.v)+'，'+(drop.m.ended||[]).length+' 個方案在前一個月進完最後一次點數。':'')
     +'<div class="mut" style="font-size:14px">另外左 '+((C['左']||{}).oneoff||0)+'、右 '+((C['右']||{}).oneoff||0)+' 個位置是 B 方案，點數買的當月已一次進完，往後只剩資格，不會再進點。</div>';
   drawInflow();
   // 哪個月少掉、因為誰
   const who=(e,leg)=>{const t=e.filter(x=>x.leg===leg); return t.length?'<div style="margin-top:2px"><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:'+(leg==='左'?INF_C.l:INF_C.r)+';margin-right:6px"></span>'+leg+'：'
     +t.map(x=>'<a href="javascript:openCard(\''+esc(x.member_id)+'\')" style="color:#58a6ff;white-space:nowrap">'+nmb(x.name,x.member_id)+'</a> <span class="mut" style="font-size:13px">'+esc(planName(x.plan))+'</span>').join('、')+'</div>':'';};
   const rows=M.filter(m=>(m.ended||[]).length).map(m=>'<tr><td style="white-space:nowrap;vertical-align:top"><b>'+mon(m.month)+'起</b></td><td>'+who(m.ended,'左')+who(m.ended,'右')+'</td></tr>').join('');
-  document.getElementById('infWho').innerHTML='<b>誰續約，就能把哪個月補回來</b><table style="margin-top:4px"><tbody>'+(rows||'<tr><td class="mut">這段期間沒有方案到期</td></tr>')+'</tbody></table>'
+  document.getElementById('infWho').innerHTML='<b>哪個月開始少、因為誰</b><table style="margin-top:4px"><tbody>'+(rows||'<tr><td class="mut">這段期間沒有人的點數進完</td></tr>')+'</tbody></table>'
     +'<details style="margin-top:8px"><summary style="cursor:pointer;padding:6px 0">每個月的數字</summary><table><thead><tr><th>月份</th><th>左線</th><th>右線</th><th>來源</th></tr></thead><tbody>'
     +M.map(m=>'<tr><td>'+esc(m.month.replace('-','/'))+'</td><td>'+wn(m.l)+'</td><td>'+wn(m.r)+'</td><td class="mut">'+esc(m.kind)+'</td></tr>').join('')+'</tbody></table></details>'
-    +'<div class="mut" style="margin-top:6px;font-size:13px">公司預定＝公司點數頁已排好的。推估＝再往後扣掉到期的方案，沒有算新單和續約。12+2 的最後兩個月先當作有點數。</div>';
+    +'<div class="mut" style="margin-top:6px;font-size:13px">公司預定＝公司點數頁已排好的。推估＝再往後扣掉點數進完的人，沒有算新單和續約。12+2、6+1 的＋2、＋1 是贈品，那幾個月只有資格、沒有點數。</div>';
 }
 function drawInflow(){
   const box=document.getElementById('infChart'); if(!box||!INF)return;
@@ -905,7 +905,7 @@ function drawInflow(){
   const lg=(c,t)=>'<span style="margin-right:16px"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:'+c+';margin-right:6px;vertical-align:-1px"></span>'+t+'</span>';
   box.innerHTML='<div style="font-size:14px;margin-bottom:4px">'+lg(INF_C.l,'左線')+lg(INF_C.r,'右線')+'<span class="mut" style="font-size:13px">單位：萬點</span></div><svg width="'+W+'" height="'+H+'" style="display:block">'+g+'</svg><div id="infTip" style="display:none;position:absolute;top:30px;pointer-events:none;background:#0d1116;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;line-height:1.6;white-space:nowrap;z-index:5"></div>';
   const tip=document.getElementById('infTip');
-  const show=el=>{const i=+el.dataset.i, m=M[i]; tip.innerHTML='<b>'+esc(m.month.replace('-','/'))+'</b> <span class="mut">'+esc(m.kind)+'</span><br>左 '+wn(m.l)+'<br>右 '+wn(m.r)+((m.ended||[]).length?'<br><span class="mut">少了 '+m.ended.length+' 個到期的方案</span>':''); tip.style.display='block';
+  const show=el=>{const i=+el.dataset.i, m=M[i]; tip.innerHTML='<b>'+esc(m.month.replace('-','/'))+'</b> <span class="mut">'+esc(m.kind)+'</span><br>左 '+wn(m.l)+'<br>右 '+wn(m.r)+((m.ended||[]).length?'<br><span class="mut">少了 '+m.ended.length+' 個位置的點數</span>':''); tip.style.display='block';
     const w=tip.offsetWidth, x=Lm+gw*(i+.5); tip.style.left=Math.max(0,Math.min(W-w,x+w+14>W?x-w-14:x+14))+'px';};
   box.querySelectorAll('.infhit').forEach(el=>{['mouseenter','focus','click'].forEach(ev=>el.addEventListener(ev,()=>show(el))); ['mouseleave','blur'].forEach(ev=>el.addEventListener(ev,()=>{tip.style.display='none';}));});
 }
@@ -915,10 +915,12 @@ function planName(c){return String(c||'').replace(/b$/,'B');}
 function planTalk(b){
   const pts=b.buy_pts?b.buy_pts+' 點':'', head=t=>'<b>'+[t,b.goods_name,pts].filter(Boolean).map(esc).join('　')+'</b>';
   if(b.plan_code){
-    const [y,m]=String(b.plan_until||'').split('/').map(Number), n=new Date(), left=y?(y-n.getFullYear())*12+m-(n.getMonth()+1):null;
+    const ym=t=>{const [y,m]=String(t||'').split('/').map(Number); return y?y*12+m:null;}, n=new Date(), now=n.getFullYear()*12+n.getMonth()+1;
     const end=b.plan_until?(b.plan_ok?'到 '+esc(b.plan_until):'<span style="color:var(--bad)">'+esc(b.plan_until)+' 已過期</span>'):'';
-    return head(planName(b.plan_code))+'<br>'+(/b$/.test(b.plan_code)?'點數買的當月已一次進完，之後不再進點｜資格'+end
-      :'每月進 '+esc(pts)+'｜'+end+(b.plan_ok&&left!=null?(left>0?'（這個月之後還有 '+left+' 個月）':'（這是最後一個月）'):''));
+    if(/b$/.test(b.plan_code)) return head(planName(b.plan_code))+'<br>點數買的當月已一次進完，之後不再進點｜資格'+end;
+    const pe=ym(b.pts_until), left=pe==null?null:pe-now, gift=pe!=null&&ym(b.plan_until)>pe;   // 續購方案的＋1、＋2 是贈品，沒有點數
+    const p1=!b.plan_ok||left==null?'':(left<0?'點數已進完':'每月進 '+esc(pts)+'，到 '+esc(b.pts_until)+(left>0?'（這個月之後還有 '+left+' 次）':'（這是最後一次）'));
+    return head(planName(b.plan_code))+'<br>'+[p1,(gift&&p1?'最後是贈品月、沒有點數，資格':'資格')+end].filter(Boolean).join('｜');
   }
   if(b.buy_regular) return head('定期購')+'<br>每月進 '+esc(pts)+'｜沒有固定到期日';
   if(b.buy_once) return head('單次購買')+'<br>沒有方案，下個月要再買才有';
