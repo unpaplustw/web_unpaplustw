@@ -107,6 +107,14 @@ a{text-decoration:none}
   </div>
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+      <b>📈 接下來每個月，左右各進多少點</b><span class="mut" id="infAsof"></span>
+    </div>
+    <div id="infSay" style="margin-top:10px;font-size:16px;line-height:1.7"></div>
+    <div id="infChart" style="position:relative;margin-top:10px"></div>
+    <div id="infWho" style="margin-top:12px"></div>
+  </div>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
       <b>🌀 循環池</b><span class="mut" id="poolAsof"></span>
     </div>
     <div id="poolFunnel" style="display:flex;gap:8px;align-items:stretch;flex-wrap:wrap;margin-top:10px"></div>
@@ -838,7 +846,83 @@ async function loadWar(){
     div.innerHTML='<span class="mut" style="font-family:monospace">'+esc(ts)+'</span>　'+esc(f.kind||'')+'　'+esc(f.text||'')+(f.member_id?' <a href="javascript:openCard(\''+esc(f.member_id)+'\')" style="color:#58a6ff">卡片</a>':'');
     fd.appendChild(div);
   });
-  loadPool();   // 將的藍圖改由人員設定頁載（loadPpl）
+  loadPool(); loadInflow();   // 將的藍圖改由人員設定頁載（loadPpl）
+}
+
+// ===== 左右進點圖（2026-12-31）=====
+// 本月以前＝公司實際；未來兩個月＝公司預定；再往後＝公司預定的最後一個月扣掉到期的方案（資料庫 nds_inflow 算好）
+const INF_C={l:'#3987e5',r:'#d95926'};
+let INF=null;
+function wn(v){const x=Math.round((v||0)/1000)/10; return (x%1?x.toFixed(1):x)+' 萬';}
+function mon(m){return (+String(m).slice(5,7))+' 月';}
+async function loadInflow(){
+  const say=document.getElementById('infSay'); if(!say)return; say.innerHTML='<span class="mut">載入中…</span>';
+  const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/nds_inflow',{method:'POST',
+    headers:{'Content-Type':'application/json','apikey':SUPABASE_ANON,'Authorization':'Bearer '+SUPABASE_ANON},
+    body:JSON.stringify({p:{...CRED}})});
+  const d=await r.json();
+  if(!d||d.success!==true){say.innerHTML='<span class="mut">'+esc((d&&d.message)||'讀取失敗')+'</span>';return;}
+  INF=d; renderInflow();
+}
+function renderInflow(){
+  const d=INF; if(!d)return;
+  const M=d.months||[], C=d.counts||{}, fut=M.filter(m=>m.kind!=='實際'), a=fut[0], z=fut[fut.length-1]; if(!a)return;
+  document.getElementById('infAsof').textContent='（公司點數頁 '+(d.as_of||'')+' ・ 方案 '+(d.orders_as_of||'')+'）';
+  // 掉最多的月份
+  let drop=null; M.forEach((m,i)=>{ if(m.kind==='推估'){const q=M[i-1], v=(q.l+q.r)-(m.l+m.r); if(!drop||v>drop.v) drop={m,v};} });
+  const small=a.l<a.r?'左線':'右線';
+  document.getElementById('infSay').innerHTML=
+    '不開新單、也沒人續約的話：<b>'+mon(a.month)+' 左 '+wn(a.l)+'、右 '+wn(a.r)+'</b>，到 <b>'+mon(z.month)+' 只剩左 '+wn(z.l)+'、右 '+wn(z.r)+'</b>。小邊是<b>'+small+'</b>。'
+    +(drop&&drop.v>0?'<br>掉最多的是 <b>'+mon(drop.m.month)+'</b>：少 '+wn(drop.v)+'，'+(drop.m.ended||[]).length+' 個方案在前一個月到期。':'')
+    +'<div class="mut" style="font-size:14px">另外左 '+((C['左']||{}).oneoff||0)+'、右 '+((C['右']||{}).oneoff||0)+' 個位置是 B 方案，點數買的當月已一次進完，往後只剩資格，不會再進點。</div>';
+  drawInflow();
+  // 哪個月少掉、因為誰
+  const who=(e,leg)=>{const t=e.filter(x=>x.leg===leg); return t.length?'<div style="margin-top:2px"><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:'+(leg==='左'?INF_C.l:INF_C.r)+';margin-right:6px"></span>'+leg+'：'
+    +t.map(x=>'<a href="javascript:openCard(\''+esc(x.member_id)+'\')" style="color:#58a6ff;white-space:nowrap">'+nmb(x.name,x.member_id)+'</a> <span class="mut" style="font-size:13px">'+esc(planName(x.plan))+'</span>').join('、')+'</div>':'';};
+  const rows=M.filter(m=>(m.ended||[]).length).map(m=>'<tr><td style="white-space:nowrap;vertical-align:top"><b>'+mon(m.month)+'起</b></td><td>'+who(m.ended,'左')+who(m.ended,'右')+'</td></tr>').join('');
+  document.getElementById('infWho').innerHTML='<b>誰續約，就能把哪個月補回來</b><table style="margin-top:4px"><tbody>'+(rows||'<tr><td class="mut">這段期間沒有方案到期</td></tr>')+'</tbody></table>'
+    +'<details style="margin-top:8px"><summary style="cursor:pointer;padding:6px 0">每個月的數字</summary><table><thead><tr><th>月份</th><th>左線</th><th>右線</th><th>來源</th></tr></thead><tbody>'
+    +M.map(m=>'<tr><td>'+esc(m.month.replace('-','/'))+'</td><td>'+wn(m.l)+'</td><td>'+wn(m.r)+'</td><td class="mut">'+esc(m.kind)+'</td></tr>').join('')+'</tbody></table></details>'
+    +'<div class="mut" style="margin-top:6px;font-size:13px">公司預定＝公司點數頁已排好的。推估＝再往後扣掉到期的方案，沒有算新單和續約。12+2 的最後兩個月先當作有點數。</div>';
+}
+function drawInflow(){
+  const box=document.getElementById('infChart'); if(!box||!INF)return;
+  const W=Math.max(280,box.clientWidth||900), narrow=W<620, H=narrow?250:280, T=20, B=48, Lm=narrow?4:44, R=4;
+  let M=INF.months||[]; if(narrow){const k=M.filter(m=>m.kind==='實際').length; M=M.slice(Math.max(0,k-1));}   // 手機只留本月往後
+  const top=Math.max(...M.map(m=>Math.max(m.l,m.r)),1), step=top>1200000?500000:(top>500000?200000:100000), max=Math.ceil(top/step)*step;
+  const y=v=>T+(H-T-B)*(1-v/max), gw=(W-Lm-R)/M.length, bw=Math.min(24,Math.floor((gw-8)/2)), TX='#e8ecf1', MU='#8b96a5';
+  let g='';
+  for(let v=0;v<=max;v+=step) g+='<line x1="'+Lm+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#2a3340"/>'+(narrow?'':'<text x="'+(Lm-6)+'" y="'+(y(v)+4)+'" text-anchor="end" font-size="12" fill="'+MU+'">'+(v/10000)+(v?'萬':'')+'</text>');
+  const bar=(x,v,c)=>{const h=Math.max(0,y(0)-y(v)), r=Math.min(4,h); return h?'<path d="M'+x+' '+y(0)+'v'+(-(h-r))+'q0 '+(-r)+' '+r+' '+(-r)+'h'+(bw-2*r)+'q'+r+' 0 '+r+' '+r+'v'+(h-r)+'z" fill="'+c+'"/>':'';};
+  M.forEach((m,i)=>{const cx=Lm+gw*i+gw/2, xl=cx-bw-1, xr=cx+1;
+    g+=bar(xl,m.l,INF_C.l)+bar(xr,m.r,INF_C.r);
+    if(m.kind!=='實際') [[xl,m.l],[xr,m.r]].forEach(([x,v])=>{g+='<text x="'+(x+bw/2)+'" y="'+(y(v)-5)+'" text-anchor="middle" font-size="'+(narrow?11:13)+'" fill="'+TX+'">'+Math.round(v/10000)+'</text>';});
+    g+='<text x="'+cx+'" y="'+(H-B+18)+'" text-anchor="middle" font-size="'+(narrow?12:14)+'" fill="'+TX+'">'+(+m.month.slice(5,7))+'月</text>';});
+  // 三段：實際／公司預定／推估
+  ['實際','公司預定','推估'].forEach(k=>{const ix=M.map((m,i)=>m.kind===k?i:-1).filter(i=>i>=0); if(!ix.length)return;
+    const x1=Lm+gw*ix[0]+4, x2=Lm+gw*(ix[ix.length-1]+1)-4; g+='<line x1="'+x1+'" x2="'+x2+'" y1="'+(H-B+27)+'" y2="'+(H-B+27)+'" stroke="'+MU+'"/><text x="'+((x1+x2)/2)+'" y="'+(H-4)+'" text-anchor="middle" font-size="'+(narrow?11:13)+'" fill="'+MU+'">'+(narrow&&k==='公司預定'?'預定':k)+'</text>';});
+  M.forEach((m,i)=>{g+='<rect class="infhit" data-i="'+i+'" tabindex="0" role="img" aria-label="'+esc(mon(m.month)+' '+m.kind+' 左 '+wn(m.l)+' 右 '+wn(m.r))+'" x="'+(Lm+gw*i)+'" y="0" width="'+gw+'" height="'+H+'" fill="transparent"/>';});
+  const lg=(c,t)=>'<span style="margin-right:16px"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:'+c+';margin-right:6px;vertical-align:-1px"></span>'+t+'</span>';
+  box.innerHTML='<div style="font-size:14px;margin-bottom:4px">'+lg(INF_C.l,'左線')+lg(INF_C.r,'右線')+'<span class="mut" style="font-size:13px">單位：萬點</span></div><svg width="'+W+'" height="'+H+'" style="display:block">'+g+'</svg><div id="infTip" style="display:none;position:absolute;top:30px;pointer-events:none;background:#0d1116;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;line-height:1.6;white-space:nowrap;z-index:5"></div>';
+  const tip=document.getElementById('infTip');
+  const show=el=>{const i=+el.dataset.i, m=M[i]; tip.innerHTML='<b>'+esc(m.month.replace('-','/'))+'</b> <span class="mut">'+esc(m.kind)+'</span><br>左 '+wn(m.l)+'<br>右 '+wn(m.r)+((m.ended||[]).length?'<br><span class="mut">少了 '+m.ended.length+' 個到期的方案</span>':''); tip.style.display='block';
+    const w=tip.offsetWidth, x=Lm+gw*(i+.5); tip.style.left=Math.max(0,Math.min(W-w,x+w+14>W?x-w-14:x+14))+'px';};
+  box.querySelectorAll('.infhit').forEach(el=>{['mouseenter','focus','click'].forEach(ev=>el.addEventListener(ev,()=>show(el))); ['mouseleave','blur'].forEach(ev=>el.addEventListener(ev,()=>{tip.style.display='none';}));});
+}
+window.addEventListener('resize',()=>{clearTimeout(window._infT); window._infT=setTimeout(drawInflow,150);});
+// 方案白話：B＝一次進完；其餘每月進
+function planName(c){return String(c||'').replace(/b$/,'B');}
+function planTalk(b){
+  const pts=b.buy_pts?b.buy_pts+' 點':'', head=t=>'<b>'+[t,b.goods_name,pts].filter(Boolean).map(esc).join('　')+'</b>';
+  if(b.plan_code){
+    const [y,m]=String(b.plan_until||'').split('/').map(Number), n=new Date(), left=y?(y-n.getFullYear())*12+m-(n.getMonth()+1):null;
+    const end=b.plan_until?(b.plan_ok?'到 '+esc(b.plan_until):'<span style="color:var(--bad)">'+esc(b.plan_until)+' 已過期</span>'):'';
+    return head(planName(b.plan_code))+'<br>'+(/b$/.test(b.plan_code)?'點數買的當月已一次進完，之後不再進點｜資格'+end
+      :'每月進 '+esc(pts)+'｜'+end+(b.plan_ok&&left!=null?(left>0?'（這個月之後還有 '+left+' 個月）':'（這是最後一個月）'):''));
+  }
+  if(b.buy_regular) return head('定期購')+'<br>每月進 '+esc(pts)+'｜沒有固定到期日';
+  if(b.buy_once) return head('單次購買')+'<br>沒有方案，下個月要再買才有';
+  return '—';
 }
 
 let TAC=null, TAC_WHO=null;
@@ -1410,8 +1494,7 @@ function renderCard(d){
   // ②（公司資料部分先畫，兩閘／水位等 gates 回來再補）
   mcFill('mcB2',cd+`<div class="scroll"><table><tbody>
       <tr><td class="mut" style="width:36%">付款別</td><td>${esc(pm(b.payment_method))}</td></tr>
-      <tr><td class="mut">方案</td><td>${esc(b.plan_code||'—')}${b.plan_until?'（至 '+esc(b.plan_until)+'）'+(b.plan_ok?' <span style="color:var(--ok)">仍有效</span>':' <span style="color:var(--bad)">已過期</span>'):''}</td></tr>
-      <tr><td class="mut">商品</td><td>${esc(b.goods_name||'—')}</td></tr>
+      <tr><td class="mut">方案</td><td>${planTalk(b)}</td></tr>
       <tr><td class="mut">${MO.join('／')} 月購買</td><td>${dot(b.buy_prev)} ${dot(b.buy_cur)} ${dot(b.buy_next)}</td></tr>
       ${b.stop_flag?'<tr><td class="mut">停止出貨</td><td style="color:var(--bad)">'+esc(b.stop_flag)+' <span class="mut">（終止、退貨等）</span></td></tr>':''}
       <tr><td class="mut">最後購買</td><td>${esc(b.last_purchase_month||'—')}</td></tr>
