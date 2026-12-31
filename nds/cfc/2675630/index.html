@@ -76,7 +76,7 @@ a{text-decoration:none}
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 </style></head><body><div class="wrap">
-<h1>🎯 CFC 戰情台 <span style="color:#8b96a5;font-size:14px;font-weight:400">2675630 組織</span></h1>
+<h1 style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span>🎯 游育杰組織</span><button class="btn ghost sm" id="moreBtn" onclick="toggleMore()">更多</button></h1>
 
 <div id="login" class="card">
   <div style="display:flex;gap:10px;flex-wrap:wrap">
@@ -88,8 +88,9 @@ a{text-decoration:none}
 </div>
 
 <div id="app" class="hidden">
-<div class="tabs">
-  <div class="tab on" data-v="war" onclick="sw(this)">🏛 戰情室</div>
+<div class="tabs hidden">
+  <div class="tab on" data-v="home" onclick="sw(this)">🏠 首頁</div>
+  <div class="tab" data-v="war" onclick="sw(this)">🏛 戰情室</div>
   <div class="tab" data-v="ch" onclick="sw(this)">🎯 戰術板</div>
   <div class="tab" data-v="ppl" onclick="sw(this)">👥 人員設定</div>
   <div class="tab" data-v="feed" onclick="sw(this)">📡 通報流</div>
@@ -97,21 +98,26 @@ a{text-decoration:none}
   <div class="tab" data-v="data" onclick="sw(this)">⚙️ 資料</div>
 </div>
 
-<div id="v-war">
+<div id="v-home">
+  <div class="card" id="hmHero"><span class="mut">載入中…</span></div>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+      <b style="font-size:17px">每月進點</b><span class="mut" id="infAsof" style="font-size:13px"></span>
+    </div>
+    <div id="infSay" style="margin-top:6px;font-size:17px"></div>
+    <div id="infChart" style="position:relative;margin-top:10px"></div>
+    <div id="infWho" style="margin-top:8px"></div>
+  </div>
+  <div class="card" id="hmPeople"></div>
+</div>
+
+<div id="v-war" class="hidden">
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
       <b>📊 三期看板 — 我離成就多遠</b><span class="mut" id="warAsof"></span>
     </div>
     <div class="scroll" style="margin-top:8px"><table id="warBoard"></table></div>
     <div id="warStats" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"></div>
-  </div>
-  <div class="card">
-    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-      <b>📈 接下來每個月，左右各進多少點</b><span class="mut" id="infAsof"></span>
-    </div>
-    <div id="infSay" style="margin-top:10px;font-size:16px;line-height:1.7"></div>
-    <div id="infChart" style="position:relative;margin-top:10px"></div>
-    <div id="infWho" style="margin-top:12px"></div>
   </div>
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
@@ -343,12 +349,12 @@ async function login(){
 function enterApp(d){
   document.getElementById('login').classList.add('hidden');
   document.getElementById('app').classList.remove('hidden');
-  renderTasks(d.rows); loadBoard(); loadWar();
+  renderTasks(d.rows); loadHome(); loadInflow();   // 舊的區塊等打開「更多」才載
 }
 // 鎖關掉的時候（資料庫 admin_lock=off）不用登入，打開就進去；鎖回去後這裡會失敗，照舊顯示登入框
 window.addEventListener('load',async()=>{ try{ const d=await api({action:'list_tasks'}); if(d&&d.success) enterApp(d); }catch(e){} });
-const PANES=['war','ppl','feed','ch','qa','imp','tasks','assign','bind'];
-const GROUPS={war:['war'],ppl:['ppl'],feed:['feed'],ch:['ch'],work:['tasks','assign'],data:[]};
+const PANES=['home','war','ppl','feed','ch','qa','imp','tasks','assign','bind'];
+const GROUPS={home:['home'],war:['war'],ppl:['ppl'],feed:['feed'],ch:['ch'],work:['tasks','assign'],data:[]};
 let DATA_SUB='qa';
 function showPanes(list){ PANES.forEach(v=>document.getElementById('v-'+v).classList.toggle('hidden',!list.includes(v))); }
 function sw(el){
@@ -357,7 +363,7 @@ function sw(el){
   document.getElementById('dataSub').classList.toggle('hidden',v!=='data');
   if(v==='data'){ swData(DATA_SUB); return; }
   showPanes(GROUPS[v]);
-  if(v==='war'){loadBoard(); loadWar();} if(v==='ppl')loadPpl(); if(v==='feed')loadWar();
+  if(v==='home'){loadHome(); loadInflow();} if(v==='war'){loadBoard(); loadWar();} if(v==='ppl')loadPpl(); if(v==='feed')loadWar();
   if(v==='ch')loadCh(); if(v==='work')loadTasks();
 }
 // ===== 人員設定：候選名單＋點將（與戰術板 ③ 寫同一張 cfc_roster）=====
@@ -851,9 +857,59 @@ async function loadWar(){
     div.innerHTML='<span class="mut" style="font-family:monospace">'+esc(ts)+'</span>　'+esc(f.kind||'')+'　'+esc(f.text||'')+(f.member_id?' <a href="javascript:openCard(\''+esc(f.member_id)+'\')" style="color:#58a6ff">卡片</a>':'');
     fd.appendChild(div);
   });
-  loadPool(); loadInflow();   // 將的藍圖改由人員設定頁載（loadPpl）
+  loadPool();   // 將的藍圖改由人員設定頁載（loadPpl）
 }
 
+// ===== 首頁（2026-12-31 重練）：現在到哪／接下來／要找的人 =====
+let HOME=null, HM_G=null, HM_L='';
+const SIDE_C={'左':'#3987e5','右':'#d95926'};
+async function loadHome(){
+  const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/nds_home',{method:'POST',
+    headers:{'Content-Type':'application/json','apikey':SUPABASE_ANON,'Authorization':'Bearer '+SUPABASE_ANON},
+    body:JSON.stringify({p:{...CRED}})});
+  const d=await r.json();
+  if(!d||d.success!==true){document.getElementById('hmHero').innerHTML='<span class="mut">'+esc((d&&d.message)||'讀取失敗')+'</span>';return;}
+  HOME=d; const G=d.groups||[];
+  if(!G.some(g=>g.key===HM_G)) HM_G=(G.find(g=>g.rows.length)||G[0]||{}).key;
+  renderHero(); renderPeople();
+}
+function renderHero(){
+  const h=HOME.hero, pairs=Math.min(h.l,h.r), max=Math.max(h.target,h.l+h.l_one,h.r+h.r_one,1), weak=h.l<h.r?'左':(h.r<h.l?'右':'');
+  const w=v=>(v/max*100)+'%';
+  const row=(s,done,one)=>'<div style="display:flex;align-items:center;gap:10px;margin-top:12px">'
+    +'<div style="width:34px;font-size:17px">'+s+'</div>'
+    +'<div style="flex:1;position:relative;height:26px;display:flex;gap:2px">'
+      +'<div style="width:'+w(done)+';background:'+SIDE_C[s]+';border-radius:0 4px 4px 0"></div>'
+      +(one?'<div style="width:'+w(one)+';background:'+SIDE_C[s]+';opacity:.3;border-radius:0 4px 4px 0"></div>':'')
+      +'<div style="position:absolute;left:'+w(h.target)+';top:-4px;bottom:-4px;border-left:1.5px dashed var(--mut)"></div></div>'
+    +'<div style="width:118px;white-space:nowrap"><b style="font-size:20px">'+done+'</b> <span class="mut">+'+one+'</span>'+(weak===s?' <span class="pill" style="background:#3a2f18;color:var(--warn)">小邊</span>':'')+'</div></div>';
+  document.getElementById('hmHero').innerHTML=
+    '<div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:8px">'
+    +'<div><span style="font-size:46px;font-weight:700;line-height:1">'+pairs+'</span><span class="mut" style="font-size:18px"> ／'+h.target+' 組</span></div>'
+    +'<div class="mut">'+plab(h.period)+'・剩 '+h.days_left+' 天</div></div>'
+    +row('左',h.l,h.l_one)+row('右',h.r,h.r_one)
+    +'<div class="mut" style="font-size:13px;margin-top:10px"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--mut);vertical-align:-1px"></span> 已成　<span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--mut);opacity:.35;vertical-align:-1px"></span> 差一步　┊ 目標 '+h.target+'</div>';
+}
+function renderPeople(){
+  const G=HOME.groups||[], f=r=>!HM_L||r.leader===HM_L, g=G.find(x=>x.key===HM_G)||G[0]; if(!g)return;
+  const leaders=[...new Set(G.flatMap(x=>x.rows.map(r=>r.leader)))].sort((a,b)=>a.localeCompare(b,'zh-Hant')), rows=g.rows.filter(f);
+  document.getElementById('hmPeople').innerHTML=
+    '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:17px">要找的人</b>'
+    +'<select class="inp" aria-label="依將篩選" onchange="HM_L=this.value;renderPeople()"><option value="">全部的將</option>'+leaders.map(n=>'<option'+(n===HM_L?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select></div>'
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'+G.map(x=>'<button class="btn sm sdbtn'+(x.key===g.key?' on':'')+'" style="font-size:15px;padding:7px 12px" onclick="HM_G=\''+x.key+'\';renderPeople()">'+esc(x.label)+' <b>'+x.rows.filter(f).length+'</b></button>').join('')+'</div>'
+    +'<div class="mut" style="font-size:13px;margin-top:8px">'+esc(g.tip)+'</div>'
+    +'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:0 22px;margin-top:4px">'
+    +(rows.map(r=>'<a href="javascript:openCard(\''+esc(r.mid)+'\')" style="display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);color:var(--tx)">'
+      +'<span style="width:10px;height:10px;border-radius:50%;background:'+(SIDE_C[r.side]||'var(--mut)')+'"></span><span class="mut" style="font-size:13px">'+esc(r.side||'')+'</span>'
+      +'<span style="flex:1;font-size:16px"><b>'+esc(r.name)+'</b>'+(r.n>1?' <span class="mut">×'+r.n+'</span>':'')+'</span>'
+      +'<span>'+esc(r.what)+'</span><span class="mut" style="width:4.2em;text-align:right;font-size:13px">'+esc(r.leader)+'</span></a>').join('')
+      ||'<div class="mut" style="padding:12px 0">沒有人</div>')+'</div>';
+}
+function toggleMore(){
+  const t=document.querySelector('.tabs'), open=t.classList.toggle('hidden')===false;
+  document.getElementById('moreBtn').textContent=open?'收起':'更多';
+  if(!open) sw(t.querySelector('[data-v=home]'));
+}
 // ===== 左右進點圖（2026-12-31）=====
 // 本月以前＝公司實際；未來兩個月＝公司預定；再往後＝公司預定的最後一個月扣掉到期的方案（資料庫 nds_inflow 算好）
 const INF_C={l:'#3987e5',r:'#d95926'};
@@ -872,23 +928,20 @@ async function loadInflow(){
 function renderInflow(){
   const d=INF; if(!d)return;
   const M=d.months||[], C=d.counts||{}, fut=M.filter(m=>m.kind!=='實際'), a=fut[0], z=fut[fut.length-1]; if(!a)return;
-  document.getElementById('infAsof').textContent='（公司點數頁 '+(d.as_of||'')+' ・ 方案 '+(d.orders_as_of||'')+'）';
+  document.getElementById('infAsof').textContent='資料 '+String(d.as_of||'').slice(5).replace('-','/');
   // 掉最多的月份
   let drop=null; M.forEach((m,i)=>{ if(m.kind==='推估'){const q=M[i-1], v=(q.l+q.r)-(m.l+m.r); if(!drop||v>drop.v) drop={m,v};} });
   const small=a.l<a.r?'左線':'右線';
-  document.getElementById('infSay').innerHTML=
-    '不開新單、也沒人續約的話：<b>'+mon(a.month)+' 左 '+wn(a.l)+'、右 '+wn(a.r)+'</b>，到 <b>'+mon(z.month)+' 只剩左 '+wn(z.l)+'、右 '+wn(z.r)+'</b>。小邊是<b>'+small+'</b>。'
-    +(drop&&drop.v>0?'<br>掉最多的是 <b>'+mon(drop.m.month)+'</b>：少 '+wn(drop.v)+'，'+(drop.m.ended||[]).length+' 個方案在前一個月進完最後一次點數。':'')
-    +'<div class="mut" style="font-size:14px">另外左 '+((C['左']||{}).oneoff||0)+'、右 '+((C['右']||{}).oneoff||0)+' 個位置是 B 方案，點數買的當月已一次進完，往後只剩資格，不會再進點。</div>';
+  document.getElementById('infSay').innerHTML=(drop&&drop.v>0?'<b>'+mon(drop.m.month)+'</b>起每月少 <b>'+wn(drop.v)+'</b> <span class="mut" style="font-size:14px">不開新單的話</span>':'<span class="mut">未來 8 個月沒有明顯下滑</span>');
   drawInflow();
   // 哪個月少掉、因為誰
   const who=(e,leg)=>{const t=e.filter(x=>x.leg===leg); return t.length?'<div style="margin-top:2px"><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:'+(leg==='左'?INF_C.l:INF_C.r)+';margin-right:6px"></span>'+leg+'：'
     +t.map(x=>'<a href="javascript:openCard(\''+esc(x.member_id)+'\')" style="color:#58a6ff;white-space:nowrap">'+nmb(x.name,x.member_id)+'</a> <span class="mut" style="font-size:13px">'+esc(planName(x.plan))+'</span>').join('、')+'</div>':'';};
   const rows=M.filter(m=>(m.ended||[]).length).map(m=>'<tr><td style="white-space:nowrap;vertical-align:top"><b>'+mon(m.month)+'起</b></td><td>'+who(m.ended,'左')+who(m.ended,'右')+'</td></tr>').join('');
-  document.getElementById('infWho').innerHTML='<b>哪個月開始少、因為誰</b><table style="margin-top:4px"><tbody>'+(rows||'<tr><td class="mut">這段期間沒有人的點數進完</td></tr>')+'</tbody></table>'
-    +'<details style="margin-top:8px"><summary style="cursor:pointer;padding:6px 0">每個月的數字</summary><table><thead><tr><th>月份</th><th>左線</th><th>右線</th><th>來源</th></tr></thead><tbody>'
-    +M.map(m=>'<tr><td>'+esc(m.month.replace('-','/'))+'</td><td>'+wn(m.l)+'</td><td>'+wn(m.r)+'</td><td class="mut">'+esc(m.kind)+'</td></tr>').join('')+'</tbody></table></details>'
-    +'<div class="mut" style="margin-top:6px;font-size:13px">公司預定＝公司點數頁已排好的。推估＝再往後扣掉點數進完的人，沒有算新單和續約。12+2、6+1 的＋2、＋1 是贈品，那幾個月只有資格、沒有點數。</div>';
+  document.getElementById('infWho').innerHTML='<details><summary style="cursor:pointer;padding:6px 0">因為誰</summary><table style="margin-top:4px"><tbody>'+(rows||'<tr><td class="mut">這段期間沒有人的點數進完</td></tr>')+'</tbody></table>'
+    +'<div class="mut" style="margin-top:6px;font-size:13px">1、2 月是公司排好的；之後是扣掉點數進完的人，沒算新單和續約。12+2、6+1 的贈品月沒有點數。</div></details>'
+    +'<details><summary style="cursor:pointer;padding:6px 0">每個月的數字</summary><table><thead><tr><th>月份</th><th>左線</th><th>右線</th><th>來源</th></tr></thead><tbody>'
+    +M.map(m=>'<tr><td>'+esc(m.month.replace('-','/'))+'</td><td>'+wn(m.l)+'</td><td>'+wn(m.r)+'</td><td class="mut">'+esc(m.kind)+'</td></tr>').join('')+'</tbody></table></details>';
 }
 function drawInflow(){
   const box=document.getElementById('infChart'); if(!box||!INF)return;
