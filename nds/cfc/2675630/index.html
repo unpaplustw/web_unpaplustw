@@ -91,6 +91,8 @@ a{text-decoration:none}
 
 <div id="v-home">
   <div class="card" id="hmHero"><span class="mut">載入中…</span></div>
+  <div class="card" id="hmPeople"></div>
+  <div class="card" id="hmCands"></div>
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
       <b style="font-size:17px">損失點數</b><span class="mut" id="lsAsof" style="font-size:13px"></span>
@@ -107,7 +109,6 @@ a{text-decoration:none}
     <div id="infChart" style="position:relative;margin-top:10px"></div>
     <div id="infWho" style="margin-top:8px"></div>
   </div>
-  <div class="card" id="hmPeople"></div>
 </div>
 
 </div>
@@ -139,7 +140,7 @@ async function login(){
 function enterApp(){
   document.getElementById('login').classList.add('hidden');
   document.getElementById('app').classList.remove('hidden');
-  renderHero(); renderPeople(); loadLoss(); loadInflow();
+  renderHome(); loadLoss(); loadInflow();
 }
 // 鎖關掉的時候（資料庫 admin_lock=off）不用登入，打開就進去；鎖回去後這裡會失敗，照舊顯示登入框
 window.addEventListener('load',async()=>{ try{ if(await loadHome()) enterApp(); }catch(e){} });
@@ -154,8 +155,9 @@ async function boardApi(extra){
 const FCOL={'未聯繫上':'var(--bad)','考慮中':'var(--warn)','卡關':'#d2a8ff','答應':'var(--ok)','拒絕':'var(--mut)'};
 function fdate(s){ if(!s) return ''; const d=new Date(s); return isNaN(d)?String(s).slice(5).replace('-','/'):(d.getMonth()+1)+'/'+d.getDate(); }
 
-// ===== 首頁（2026-12-31 重練）：現在到哪／接下來／要找的人 =====
-let HOME=null, HM_G=null, HM_L='';
+// ===== 首頁（2026-12-31 第二版）：目標 12 星鑽／核心＝直推 3 人＋有效不斷／上下線重複計算／人選可換 =====
+const ROOT_ID='2675630-001';
+let HOME=null, HM_G='sp', HM_ALL=false;
 const SIDE_C={'左':'#3987e5','右':'#d95926'};
 async function loadHome(){
   const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/nds_home',{method:'POST',
@@ -163,41 +165,58 @@ async function loadHome(){
     body:JSON.stringify({p:{...CRED}})});
   const d=await r.json();
   if(!d||d.success!==true){document.getElementById('hmHero').innerHTML='<span class="mut">'+esc((d&&d.message)||'讀取失敗')+'</span>';return false;}
-  HOME=d; const G=d.groups||[];
-  if(!G.some(g=>g.key===HM_G)) HM_G=(G.find(g=>g.rows.length)||G[0]||{}).key;
-  renderHero(); renderPeople(); return true;
+  HOME=d; renderHome(); return true;
 }
+function renderHome(){ renderHero(); renderPeople(); renderCands(); }
+function sideDot(s){return '<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:'+(SIDE_C[s]||'var(--mut)')+';margin-right:5px"></span>';}
 function renderHero(){
-  const h=HOME.hero, pairs=Math.min(h.l,h.r), max=Math.max(h.target,h.l+h.l_one,h.r+h.r_one,1), weak=h.l<h.r?'左':(h.r<h.l?'右':'');
-  const w=v=>(v/max*100)+'%';
-  const row=(s,done,one)=>'<div style="display:flex;align-items:center;gap:10px;margin-top:12px">'
-    +'<div style="width:34px;font-size:17px">'+s+'</div>'
-    +'<div style="flex:1;position:relative;height:26px;display:flex;gap:2px">'
-      +'<div style="width:'+w(done)+';background:'+SIDE_C[s]+';border-radius:0 4px 4px 0"></div>'
-      +(one?'<div style="width:'+w(one)+';background:'+SIDE_C[s]+';opacity:.3;border-radius:0 4px 4px 0"></div>':'')
-      +'<div style="position:absolute;left:'+w(h.target)+';top:-4px;bottom:-4px;border-left:1.5px dashed var(--mut)"></div></div>'
-    +'<div style="width:118px;white-space:nowrap"><b style="font-size:20px">'+done+'</b> <span class="mut">+'+one+'</span>'+(weak===s?' <span class="pill" style="background:#3a2f18;color:var(--warn)">小邊</span>':'')+'</div></div>';
+  const g=HOME.goal||{}, c=HOME.core||{}, A=c['左']||{}, B=c['右']||{};
+  const big=(s,v)=>'<div style="min-width:130px"><div class="mut">'+sideDot(s)+s+'線成就</div><div><span style="font-size:46px;font-weight:700;line-height:1.1">'+(v||0)+'</span><span class="mut" style="font-size:18px"> ／'+(g.need||12)+'</span></div></div>';
+  const num=v=>'<td style="text-align:right;font-size:20px;font-weight:700;width:64px">'+(v||0)+'</td>';
+  const row=(name,k,tip)=>'<tr><td style="white-space:nowrap;font-size:16px"><b>'+name+'</b></td>'+num(A[k])+num(B[k])+'<td class="mut" style="font-size:13px">'+tip+'</td></tr>';
   document.getElementById('hmHero').innerHTML=
-    '<div style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:8px">'
-    +'<div><span style="font-size:46px;font-weight:700;line-height:1">'+pairs+'</span><span class="mut" style="font-size:18px"> ／'+h.target+' 組</span></div>'
-    +'<div class="mut">'+plab(h.period)+'・剩 '+h.days_left+' 天</div></div>'
-    +row('左',h.l,h.l_one)+row('右',h.r,h.r_one)
-    +'<div class="mut" style="font-size:13px;margin-top:10px"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--mut);vertical-align:-1px"></span> 已成　<span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--mut);opacity:.35;vertical-align:-1px"></span> 差一步　┊ 目標 '+h.target+'</div>';
+    '<div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><b style="font-size:17px">12 星鑽</b><span class="mut">'+plab(HOME.period)+'・剩 '+HOME.days_left+' 天</span></div>'
+    +'<div style="display:flex;gap:28px;flex-wrap:wrap;margin-top:8px">'+big('左',g.l)+big('右',g.r)+'</div>'
+    +'<table style="margin-top:12px"><thead><tr><th>整棵樹的位置</th><th style="text-align:right">'+sideDot('左')+'左</th><th style="text-align:right">'+sideDot('右')+'右</th><th></th></tr></thead><tbody>'
+    +row('合格','ok3','有效沒斷＋直推 3 人')+row('沒備胎','two','直推剛好 2 人')+row('缺直推','low','有效，直推不到 2 人')+row('要買','due','這一期還沒買到')+'</tbody></table>';
 }
 function renderPeople(){
-  const G=HOME.groups||[], f=r=>!HM_L||r.leader===HM_L, g=G.find(x=>x.key===HM_G)||G[0]; if(!g)return;
-  const leaders=[...new Set(G.flatMap(x=>x.rows.map(r=>r.leader)))].sort((a,b)=>a.localeCompare(b,'zh-Hant')), rows=g.rows.filter(f);
-  document.getElementById('hmPeople').innerHTML=
-    '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:17px">要找的人</b>'
-    +'<select class="inp" aria-label="依將篩選" onchange="HM_L=this.value;renderPeople()"><option value="">全部的將</option>'+leaders.map(n=>'<option'+(n===HM_L?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select></div>'
-    +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'+G.map(x=>'<button class="btn sm sdbtn'+(x.key===g.key?' on':'')+'" style="font-size:15px;padding:7px 12px" onclick="HM_G=\''+x.key+'\';renderPeople()">'+esc(x.label)+' <b>'+x.rows.filter(f).length+'</b></button>').join('')+'</div>'
-    +'<div class="mut" style="font-size:13px;margin-top:8px">'+esc(g.tip)+'</div>'
-    +'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:0 22px;margin-top:4px">'
-    +(rows.map(r=>'<a href="javascript:openCard(\''+esc(r.mid)+'\')" style="display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);color:var(--tx)">'
-      +'<span style="width:10px;height:10px;border-radius:50%;background:'+(SIDE_C[r.side]||'var(--mut)')+'"></span><span class="mut" style="font-size:13px">'+esc(r.side||'')+'</span>'
-      +'<span style="flex:1;font-size:16px"><b>'+esc(r.name)+'</b>'+(r.n>1?' <span class="mut">×'+r.n+'</span>':'')+'</span>'
-      +'<span>'+esc(r.what)+'</span><span class="mut" style="width:4.2em;text-align:right;font-size:13px">'+esc(r.leader)+'</span></a>').join('')
-      ||'<div class="mut" style="padding:12px 0">沒有人</div>')+'</div>';
+  const G=HOME.find||[], g=G.find(x=>x.key===HM_G)||G[0]; if(!g)return;
+  const rows=HM_ALL?g.rows:g.rows.slice(0,12);
+  document.getElementById('hmPeople').innerHTML='<b style="font-size:17px">先找誰</b>'
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">'+G.map(x=>'<button class="btn sm sdbtn'+(x.key===g.key?' on':'')+'" style="font-size:15px;padding:7px 12px" onclick="HM_G=\''+x.key+'\';HM_ALL=false;renderPeople()">'+esc(x.label)+' <b>'+x.rows.length+'</b></button>').join('')+'</div>'
+    +'<div class="mut" style="font-size:13px;margin-top:8px">'+esc(g.tip)+(g.key==='sp'?'。排越前面，一次幫到越多位人選':'。照日期排')+'</div>'
+    +'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:0 22px;margin-top:4px">'
+    +(rows.map(r=>'<a href="javascript:openCard(\''+esc(r.mid)+'\')" style="display:block;padding:9px 0;border-bottom:1px solid var(--line);color:var(--tx)">'
+      +'<div style="display:flex;align-items:center;gap:6px">'+sideDot(r.side)+'<span class="mut" style="font-size:13px">'+esc(r.side||'')+'</span><span style="flex:1;font-size:16px"><b>'+esc(r.name)+'</b></span><span>'+esc(r.what)+'</span></div>'
+      +'<div class="mut" style="font-size:13px;margin-left:21px">'+(r.n?'幫到 '+r.n+' 位：'+(r.names||[]).map(esc).join('、'):'不在人選底下')+'</div></a>').join('')
+      ||'<div class="mut" style="padding:12px 0">沒有人</div>')+'</div>'
+    +(!HM_ALL&&g.rows.length>12?'<button class="btn ghost sm" style="margin-top:10px" onclick="HM_ALL=true;renderPeople()">顯示全部 '+g.rows.length+' 個</button>':'');
+}
+function meter(ok,two,col){ let h='';
+  for(let i=0;i<5;i++){ const st=i<ok?'background:'+col:(i<ok+two?'background:'+col+';opacity:.35':'box-shadow:inset 0 0 0 1px var(--line)');
+    h+='<span style="display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:3px;vertical-align:-2px;'+st+'"></span>'; }
+  return h+'<b style="margin-left:2px">'+ok+'</b>'; }
+function renderCands(){
+  const C=HOME.cands||[];
+  document.getElementById('hmCands').innerHTML='<div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><b style="font-size:17px">成就人選 '+C.length+' 位</b><span class="mut" style="font-size:13px">每人要左 5 右 5 個合格位置</span></div>'
+    +'<div class="mut" style="font-size:13px;margin-top:6px"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--mut);vertical-align:-1px"></span> 合格　<span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--mut);opacity:.35;vertical-align:-1px"></span> 沒備胎　要換人：點名字開卡，或按右邊的 ✕</div>'
+    +(C.map(c=>'<div style="display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)">'
+      +'<a href="javascript:openCard(\''+esc(c.mid)+'\')" style="min-width:128px;color:var(--tx);font-size:16px">'+sideDot(c.side)+'<b>'+esc(c.name)+'</b></a>'
+      +'<span style="white-space:nowrap"><span class="mut" style="font-size:13px">左</span> '+meter(Math.min(5,c.l),Math.min(5-Math.min(5,c.l),c.l_two),SIDE_C['左'])+'</span>'
+      +'<span style="white-space:nowrap"><span class="mut" style="font-size:13px">右</span> '+meter(Math.min(5,c.r),Math.min(5-Math.min(5,c.r),c.r_two),SIDE_C['右'])+'</span>'
+      +'<span class="mut" style="flex:1;font-size:13px;white-space:nowrap">本人直推 '+(c.sp==null?'—':c.sp)+'・'+esc(c.valid)+'</span>'
+      +'<button class="btn ghost sm" aria-label="移出人選" onclick="candSet(\''+esc(c.mid)+'\',false)">✕</button></div>').join('')
+      ||'<div class="mut" style="padding:12px 0">還沒有人選。點任何一位會員的名字，在卡片上按「列為成就人選」。</div>');
+}
+function candBtn(id){ if(!HOME||id===ROOT_ID) return '';
+  const on=(HOME.cands||[]).some(c=>c.mid===id);
+  return '<button id="mcCand" class="btn sm'+(on?' ghost':'')+'" onclick="candSet(\''+esc(id)+'\','+(!on)+')">'+(on?'移出成就人選':'＋ 列為成就人選')+'</button>'; }
+async function candSet(id,on){
+  if(!on && !confirm('把這個位置移出成就人選？')) return;
+  const d=await boardApi({action:on?'pick':'unpick',member_id:id});
+  if(!d||d.success!==true){alert((d&&d.message)||'沒有成功');return;}
+  await loadHome(); const b=document.getElementById('mcCand'); if(b) b.outerHTML=candBtn(id);
 }
 
 // ===== 損失點數（2026-12-31）：左線滿上限後被砍掉的點數，逐日明細加總 =====
@@ -540,6 +559,7 @@ function renderCard(d){
   document.getElementById('mcHead').innerHTML=
     `<div style="font-size:20px;font-weight:700">${esc(b.name)} ${dead?'<span style="color:var(--bad);font-size:13px">已解約</span>':''}</div>
      <div class="mut">${esc(b.member_id)}${b.verify_status?' <span style="background:#3a2f18;color:var(--warn);border-radius:5px;padding:1px 7px;font-size:12px;font-weight:700">⚠️ 待核對</span>':''}｜<b>${esc(b.leg||'?')}線</b>｜入會 ${esc(b.registered_at)}（${b.tenure_months} 個月）｜歸戶 <b>${esc(b.route_leader)}</b>｜推薦人 ${b.sponsor_member_id?(isBC?'本人分店':esc(b.sponsor_name||'')):'—'}</div>`;
+  document.getElementById('mcHead').insertAdjacentHTML('beforeend','<div style="margin-top:8px">'+candBtn(b.member_id)+'</div>');
   // 公司頁給「上月／本月／下月」三欄，月份照採集日推
   const M0=+String(d.orders_as_of||'').slice(5,7)||1, MO=[(M0+10)%12+1,M0,M0%12+1];
   const dot=v=>v==='△'?'<span style="color:var(--warn,#ffb020)" title="未滿 10,000 點，或有效期間在登錄日之後才產生">△</span>':v==='1'?'<span style="color:var(--ok)">●</span>':'<span style="color:#484f58">○</span>';
