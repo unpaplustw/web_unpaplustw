@@ -47,7 +47,7 @@ body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
 .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;margin-bottom:13px;box-shadow:var(--shadow)}
 
 /* 學院首頁兩個頁籤：培訓計劃｜制度介紹（2026-12-11） */
-.atabs{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:0 0 14px}   /* 八個頁籤：一排兩個、共四排（2026-12-31） */
+.atabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}   /* 九個頁籤：一排三個、共三排（2026-12-31） */
 .atabs button{padding:12px 4px;border-radius:14px;border:1.5px solid var(--border-hl);background:var(--card);font-size:18px;font-weight:900;color:var(--txt2);cursor:pointer}
 .atabs button.on{border-color:var(--gold);background:var(--gold-lt);color:var(--gold3)}
 .lv{font-size:19px;font-weight:900;color:var(--gold3);margin:4px 2px 10px}
@@ -162,20 +162,21 @@ body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
     <a class="btn" id="hub-btn" style="max-width:400px;margin-top:20px;text-decoration:none;text-align:center" href="https://liff.line.me/2009692859-h2XfVyCT?member=1">會員開通</a>
   </div>
 
-  <!-- 學院首頁：八個頁籤＝真人講解 17 堂（原培訓計劃、新手村）｜制度介紹（初階…）2026-12-11｜自我定位（寫作教學 5 支）2026-12-26｜列名單（4 支）2026-12-27｜邀約邀請（5 支）2026-12-29｜會場運作（9 支）2026-12-27｜疑慮處理（4 支）2026-12-30｜跟進（6 支）2026-12-31；頁籤＝主題，每個主題自己一條進度 -->
+  <!-- 學院首頁：九個頁籤＝真人講解 17 堂（原培訓計劃、新手村）｜制度介紹（初階…）2026-12-11｜自我定位（寫作教學 5 支）2026-12-26｜夢想目標（6 支）2026-12-31｜列名單（4 支）2026-12-27｜邀約邀請（5 支）2026-12-29｜會場運作（9 支）2026-12-27｜疑慮處理（4 支）2026-12-30｜跟進（6 支）2026-12-31；頁籤＝主題，每個主題自己一條進度 -->
   <div id="screen-home" class="screen">
     <div class="hd">
       <div class="hd-icon">🎓</div>
       <div class="hd-title">環球致富學院</div>
       <div class="hd-sub" id="home-sub">歡迎回來</div>
     </div>
-    <div class="atabs" id="atabs"><button type="button" data-t="plan" class="on">真人講解</button><button type="button" data-t="sys">制度介紹</button><button type="button" data-t="mini">自我定位</button><button type="button" data-t="names">列名單</button><button type="button" data-t="invite">邀約邀請</button><button type="button" data-t="venue">會場運作</button><button type="button" data-t="doubt">疑慮處理</button><button type="button" data-t="follow">跟進</button></div>
+    <div class="atabs" id="atabs"><button type="button" data-t="plan" class="on">真人講解</button><button type="button" data-t="sys">制度介紹</button><button type="button" data-t="mini">自我定位</button><button type="button" data-t="dream">夢想目標</button><button type="button" data-t="names">列名單</button><button type="button" data-t="invite">邀約邀請</button><button type="button" data-t="venue">會場運作</button><button type="button" data-t="doubt">疑慮處理</button><button type="button" data-t="follow">跟進</button></div>
     <div id="tab-plan">
       <div class="vprog" id="vprog"></div>
       <div class="village" id="village"><div class="card">載入中…</div></div>
     </div>
     <div id="tab-sys" hidden><div id="sys"><div class="card">載入中…</div></div></div>
     <div id="tab-mini" hidden><div id="mini"><div class="card">載入中…</div></div></div>
+    <div id="tab-dream" hidden><div id="dream"><div class="card">載入中…</div></div></div>
     <div id="tab-names" hidden><div id="names"><div class="card">載入中…</div></div></div>
     <div id="tab-invite" hidden><div id="invite"><div class="card">載入中…</div></div></div>
     <div id="tab-venue" hidden><div id="venue"><div class="card">載入中…</div></div></div>
@@ -300,13 +301,14 @@ document.addEventListener('visibilitychange', () => {
 // ========== 學院首頁 ==========
 
 // 頁籤：培訓計劃｜制度介紹（2026-12-11 Randoph：開一個制度介紹，進去裡面的初階；新手村改名培訓計劃）
-let curTab = 'plan', sys = [], mini = [], names = [], invite = [], venue = [], doubt = [], follow = [], sysLoaded = false;
+let curTab = 'plan', sys = [], mini = [], dream = [], names = [], invite = [], venue = [], doubt = [], follow = [], sysLoaded = false;
 function setTab(t){
   curTab = t;
   document.querySelectorAll('#atabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
   document.getElementById('tab-plan').hidden = t !== 'plan';
   document.getElementById('tab-sys').hidden = t !== 'sys';
   document.getElementById('tab-mini').hidden = t !== 'mini';
+  document.getElementById('tab-dream').hidden = t !== 'dream';
   document.getElementById('tab-names').hidden = t !== 'names';
   document.getElementById('tab-invite').hidden = t !== 'invite';
   document.getElementById('tab-venue').hidden = t !== 'venue';
@@ -318,14 +320,14 @@ document.getElementById('atabs').addEventListener('click', e => { const b = e.ta
 // 制度介紹：一階一個小標（初階，之後進階／高階），每支一分多鐘、沒有練習題
 async function loadSystem(){
   const {data, error} = await gate('get_academy_system', {});
-  if(error || !data?.ok){ ['sys', 'mini', 'names', 'invite', 'venue', 'doubt', 'follow'].forEach(k => document.getElementById(k).innerHTML = '<div class="card">影片載入失敗，請重新整理</div>'); return; }
+  if(error || !data?.ok){ ['sys', 'mini', 'dream', 'names', 'invite', 'venue', 'doubt', 'follow'].forEach(k => document.getElementById(k).innerHTML = '<div class="card">影片載入失敗，請重新整理</div>'); return; }
   // 同一支查詢帶出制度介紹與小課（2026-12-26），照 category 分開
   const all = data.levels || [];
   sys = all.filter(x => x.category !== '小課'); splitMini(all.filter(x => x.category === '小課'));
-  sysLoaded = true; renderSystem(); renderMini(); renderNames(); renderInvite(); renderVenue(); renderDoubt(); renderFollow();
+  sysLoaded = true; renderSystem(); renderMini(); renderDream(); renderNames(); renderInvite(); renderVenue(); renderDoubt(); renderFollow();
 }
-// 小課一科一個頁籤，照科名分（2026-12-27 加會場運作、列名單；2026-12-29 加邀約邀請；2026-12-30 加疑慮處理；2026-12-31 加跟進）
-function splitMini(list){ venue = list.filter(x => x.title === '會場運作'); names = list.filter(x => x.title === '列名單'); invite = list.filter(x => x.title === '邀約邀請'); doubt = list.filter(x => x.title === '疑慮處理'); follow = list.filter(x => x.title === '跟進'); mini = list.filter(x => !['會場運作', '列名單', '邀約邀請', '疑慮處理', '跟進'].includes(x.title)); }
+// 小課一科一個頁籤，照科名分（2026-12-27 加會場運作、列名單；2026-12-29 加邀約邀請；2026-12-30 加疑慮處理；2026-12-31 加跟進、夢想目標）
+function splitMini(list){ venue = list.filter(x => x.title === '會場運作'); names = list.filter(x => x.title === '列名單'); invite = list.filter(x => x.title === '邀約邀請'); doubt = list.filter(x => x.title === '疑慮處理'); follow = list.filter(x => x.title === '跟進'); dream = list.filter(x => x.title === '夢想目標'); mini = list.filter(x => !['會場運作', '列名單', '邀約邀請', '疑慮處理', '跟進', '夢想目標'].includes(x.title)); }
 const lessonCard = (x, label) => {
   const st = x.done ? '<span class="st done">✓ 已看</span>' : x.pct > 0 ? '<span class="st half">看到一半</span>' : '';
   const du = x.duration_sec ? (x.duration_sec < 120 ? '1 分多鐘' : `${Math.round(x.duration_sec/60)} 分鐘`) : '';
@@ -345,6 +347,7 @@ function renderSystem(){
 
 // 自我定位頁籤（DB category＝小課）：寫作教學 5 支，橫式；不編號、不放小標，標題自己帶「前導／寫以前…」（2026-12-26）
 function renderMini(){ renderTopic('mini', '自我定位', mini); }
+function renderDream(){ renderTopic('dream', '夢想目標', dream); }
 function renderNames(){ renderTopic('names', '列名單', names); }
 function renderInvite(){ renderTopic('invite', '邀約邀請', invite); }
 function renderVenue(){ renderTopic('venue', '會場運作', venue); }
@@ -442,6 +445,7 @@ function findRow(id){
   for(const lv of venue){ const d = lv.lessons.find(x => x.id === id); if(d) return {row: d, kind: 'venue', list: lv.lessons, label: '', lv}; }
   for(const lv of doubt){ const d = lv.lessons.find(x => x.id === id); if(d) return {row: d, kind: 'doubt', list: lv.lessons, label: '', lv}; }
   for(const lv of follow){ const d = lv.lessons.find(x => x.id === id); if(d) return {row: d, kind: 'follow', list: lv.lessons, label: '', lv}; }
+  for(const lv of dream){ const d = lv.lessons.find(x => x.id === id); if(d) return {row: d, kind: 'dream', list: lv.lessons, label: '', lv}; }
   return null;
 }
 
@@ -509,11 +513,11 @@ function renderNext(lessonId){
   const i = f.list.findIndex(x => x.id === lessonId), nx = f.list[i+1];
   const home = HOME[f.kind];
   el.innerHTML = nx
-    ? `<button class="btn" onclick="openLesson('${nx.id}')">${['mini', 'names', 'invite', 'venue', 'doubt', 'follow'].includes(f.kind) ? `下一支：${esc(nx.title)}` : `下一${f.kind === 'sys' ? '集' : '堂'}：${f.kind === 'sys' ? 'EP' + nx.no : pad2(nx.no)} ${esc(nx.title)}`} →</button>`
+    ? `<button class="btn" onclick="openLesson('${nx.id}')">${['mini', 'dream', 'names', 'invite', 'venue', 'doubt', 'follow'].includes(f.kind) ? `下一支：${esc(nx.title)}` : `下一${f.kind === 'sys' ? '集' : '堂'}：${f.kind === 'sys' ? 'EP' + nx.no : pad2(nx.no)} ${esc(nx.title)}`} →</button>`
     : `<button class="btn sec" onclick="goVillage()">← ${home}</button>`;
 }
-const HOME = {plan: '回真人講解', sys: '回制度介紹', mini: '回自我定位', names: '回列名單', invite: '回邀約邀請', venue: '回會場運作', doubt: '回疑慮處理', follow: '回跟進'};
-function goVillage(){ if(curTab === 'sys') renderSystem(); else if(curTab === 'mini') renderMini(); else if(curTab === 'names') renderNames(); else if(curTab === 'invite') renderInvite(); else if(curTab === 'venue') renderVenue(); else if(curTab === 'doubt') renderDoubt(); else if(curTab === 'follow') renderFollow(); else renderVillage(); go('home'); }
+const HOME = {plan: '回真人講解', sys: '回制度介紹', mini: '回自我定位', dream: '回夢想目標', names: '回列名單', invite: '回邀約邀請', venue: '回會場運作', doubt: '回疑慮處理', follow: '回跟進'};
+function goVillage(){ if(curTab === 'sys') renderSystem(); else if(curTab === 'mini') renderMini(); else if(curTab === 'dream') renderDream(); else if(curTab === 'names') renderNames(); else if(curTab === 'invite') renderInvite(); else if(curTab === 'venue') renderVenue(); else if(curTab === 'doubt') renderDoubt(); else if(curTab === 'follow') renderFollow(); else renderVillage(); go('home'); }
 // 第 6 堂「確信制度」下面接制度介紹（Randoph 2026-12-11「可以」）
 function renderTip(f){
   const el = document.getElementById('lesson-tip');
@@ -581,7 +585,7 @@ async function openLesson(id){
   const hw = Array.isArray(l.homework) ? l.homework : [];
   renderHw(hw);
   document.querySelector('#screen-lesson .hw-intro').style.display = hw.length ? '' : 'none';
-  document.getElementById('hw-box').hidden = ['sys', 'mini', 'names', 'invite', 'venue', 'doubt', 'follow'].includes(f?.kind) && !hw.length;   // 制度介紹、小課沒有練習題：整塊不顯示
+  document.getElementById('hw-box').hidden = ['sys', 'mini', 'dream', 'names', 'invite', 'venue', 'doubt', 'follow'].includes(f?.kind) && !hw.length;   // 制度介紹、小課沒有練習題：整塊不顯示
 
   // 看過紀錄：Vimeo 播到 9 成算看過；沒有影片的單元點進來就算
   if(l.video_id && l.video_platform === 'vimeo'){
@@ -619,8 +623,8 @@ function previewInit(){
     {id: 's1', no: 1, title: '三種方案怎麼挑', cover_url: 'https://i.vimeocdn.com/video/2236072678-0c0f75144390205ba03600808bd3bef498096ca5e8acbe3d971e5711ee0fcce3-d_360x640?region=us', duration_sec: 93, pct: 0, done: false},
     {id: 's2', no: 2, title: '有效資格', cover_url: 'https://i.vimeocdn.com/video/2236073008-a4abef30e8cadbe2782eda48a813f833f0578bcea629eba99304263f950f1f84-d_360x640?region=us', duration_sec: 104, pct: 0, done: false}]}];
     mini = [{id: 'm', title: '自我定位', category: '小課', lessons: [
-    {id: 'm1', no: 1, title: '前導：為什麼先講自己的故事', cover_url: 'https://i.vimeocdn.com/video/2241861205-424b93141b04e6e453708628f82c1a97e6b71820daeed658afd5070a3564612e-d_640?region=us', duration_sec: 183, pct: 100, done: true},
-    {id: 'm2', no: 2, title: '寫以前：讓他說「我也是這樣」', cover_url: 'https://i.vimeocdn.com/video/2241861217-f1cea2c34e4fa3bba89a726882a2cb01924124584eff3112ca2d2570577b6b7e-d_640?region=us', duration_sec: 189, pct: 30, done: false}]}];
+    {id: 'm1', no: 1, title: '前導：為什麼先講自己的故事', cover_url: 'https://i.vimeocdn.com/video/2243339111-d9e172df52150479c60f7871fe6ee0c434a32d9ba5fabdcab6e6b52ef23f0862-d_640x360?&r=pad&region=us', duration_sec: 183, pct: 100, done: true},
+    {id: 'm2', no: 2, title: '寫以前：讓他說「我也是這樣」', cover_url: 'https://i.vimeocdn.com/video/2243339122-6a2b5f4fc0b1a7279f17dcab24a863744a3f1bcd1072f194b8e2c7832df5d8c7-d_640x360?&r=pad&region=us', duration_sec: 189, pct: 30, done: false}]}];
     names = [{id: 'n', title: '列名單', category: '小課', lessons: [
     {id: 'n1', no: 1, title: '前導：為什麼要列名單', cover_url: 'https://i.vimeocdn.com/video/2242067509-b8f47f12fb640a889e9c30f8d464d5479e09916110c374488526c478b577625a-d_640x360?&r=pad&region=us', duration_sec: 120, pct: 0, done: false},
     {id: 'n2', no: 2, title: '心裡的四道關', cover_url: 'https://i.vimeocdn.com/video/2242067572-973b25af768fcfdafc1c03eb2328e5bf0bb93d44bdb3da942f95fb7c25a16477-d_640x360?&r=pad&region=us', duration_sec: 184, pct: 0, done: false},
@@ -649,7 +653,14 @@ function previewInit(){
     {id: 'f4', no: 4, title: '剛加入，第 1、4、7 天', cover_url: 'https://i.vimeocdn.com/video/2243302144-55a261bec6f978e0324436b39198e3cae1849e31bc3f0b584e1ec77653290930-d_640x360?&r=pad&region=us', duration_sec: 125, pct: 0, done: false},
     {id: 'f5', no: 5, title: '吃了有反應，怎麼服務他', cover_url: 'https://i.vimeocdn.com/video/2243302242-8aeabe7026962c4e3e8975db47fcc6b90f74aed413108f894ea42c74aff18fc7-d_640x360?&r=pad&region=us', duration_sec: 158, pct: 0, done: false},
     {id: 'f6', no: 6, title: '夥伴不進會場，怎麼約？', cover_url: 'https://i.vimeocdn.com/video/2243302347-02b074981fbfe14b0694aa7ac35c24a96c949d170858a64441b8df0e38d207ad-d_640x360?&r=pad&region=us', duration_sec: 150, pct: 0, done: false}]}];
-    sysLoaded = true; renderSystem(); renderMini(); renderNames(); renderInvite(); renderVenue(); renderDoubt(); renderFollow(); };
+    dream = [{id: 'g', title: '夢想目標', category: '小課', lessons: [
+    {id: 'g1', no: 1, title: '前導：五年後都沒變，你願意嗎？', cover_url: 'https://i.vimeocdn.com/video/2243338357-77d2e51046e3e1ef2c53e5b5ac0f113ef166b42b6544e6e01ad4b954d458e9e2-d_640x360?&r=pad&region=us', duration_sec: 128, pct: 0, done: false},
+    {id: 'g2', no: 2, title: '不敢想，夢想越縮越小', cover_url: 'https://i.vimeocdn.com/video/2243338449-22d0d17a61c8702c87521719b37e77de21aba7c2381388c34402e19d94a32fb1-d_640x360?&r=pad&region=us', duration_sec: 127, pct: 0, done: false},
+    {id: 'g3', no: 3, title: '動手做一張夢想版', cover_url: 'https://i.vimeocdn.com/video/2243338519-7c71ea4400968e2809e75f85e0f9767703b6929530a6333b2ce27bc7e42e87c4-d_640x360?&r=pad&region=us', duration_sec: 133, pct: 0, done: false},
+    {id: 'g4', no: 4, title: '寫下你的理由', cover_url: 'https://i.vimeocdn.com/video/2243338661-e80cd46287dc525a41bd52191a8e5a5303005d96a14cf6a83db5c5f1750d8037-d_640x360?&r=pad&region=us', duration_sec: 163, pct: 0, done: false},
+    {id: 'g5', no: 5, title: '有目的地，才知道怎麼走', cover_url: 'https://i.vimeocdn.com/video/2243338796-c9eb717720019aec410792dc7db851e8526fdea80b8fcf78ebf06d72375e75d0-d_640x360?&r=pad&region=us', duration_sec: 223, pct: 0, done: false},
+    {id: 'g6', no: 6, title: '把大目標拆小', cover_url: 'https://i.vimeocdn.com/video/2243338860-012f4ac59cc7258bd0c415252c225e238584ae549d795e0ff7836c786f3597fd-d_640x360?&r=pad&region=us', duration_sec: 261, pct: 0, done: false}]}];
+    sysLoaded = true; renderSystem(); renderMini(); renderDream(); renderNames(); renderInvite(); renderVenue(); renderDoubt(); renderFollow(); };
   renderHome();
   window.openLesson = (id) => {
     const f = findRow(id);
