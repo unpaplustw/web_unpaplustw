@@ -724,7 +724,9 @@ function highlight(text, q) {
   return text.slice(0, idx) + '<b style="color:var(--pri)">' + text.slice(idx, idx + q.length) + '</b>' + text.slice(idx + q.length);
 }
 
-function esc(s) { return s.replace(/'/g, "\\'").replace(/"/g, '&quot;'); }
+// escHtml：放進畫面的文字；esc：放進 onclick='…' 裡的字串（2027-01-01 補擋 < > & 反斜線，查詢紀錄任何人都能寫入）
+function escHtml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+function esc(s) { return escHtml(String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'")); }
 
 function selectProduct(id, name) {
   acList.style.display = 'none';
@@ -760,7 +762,7 @@ function renderSearchResults(list, q) {
   if (!list || !list.length) {
     // 自動記未建檔查詢（被動收集大家在找什麼）
     logQuery('not_found', q, null);
-    srBox.innerHTML = '<div class="sr-empty">&#128269; 資料庫查無「' + esc(q) + '」<br>這個商品可能還沒建檔<br><br>' +
+    srBox.innerHTML = '<div class="sr-empty">&#128269; 資料庫查無「' + escHtml(q) + '」<br>這個商品可能還沒建檔<br><br>' +
       '&#128247; 請改用上方「拍成分表」辨識<br><br>' +
       '<button class="btn-report" id="btnReport" onclick="startReport(\'' + esc(q) + '\')">&#128229; 拍成分表回報後台（核可 +5 點）</button>' +
       '</div>';
@@ -1789,7 +1791,7 @@ async function loadHistory() {
     var t = new Date(q.created_at);
     var ts = (t.getMonth()+1) + '/' + t.getDate();
     return '<div class="history-item" onclick="searchInput.value=\'' + esc(q.query_input) + '\';doSearch()">' +
-      '<div class="history-name">&#128269; ' + q.query_input + '</div>' +
+      '<div class="history-name">&#128269; ' + escHtml(q.query_input) + '</div>' +
       '<div class="history-time">' + ts + '</div>' +
     '</div>';
   }).join('');
