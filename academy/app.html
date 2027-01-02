@@ -349,7 +349,7 @@ const progBox = (name, list) => { const done = list.filter(x => x.done).length, 
 function renderSystem(){
   document.getElementById('sys').innerHTML = (sys.length ? progBox('制度介紹', sys.flatMap(lv => lv.lessons)) : '') + sys.map(lv =>
     `<h3 class="lv">${esc(lv.title)}<small>${lv.lessons.length} 支</small></h3><div class="village tall">${lv.lessons.map(x => lessonCard(x, 'EP' + x.no)).join('')}</div>`
-  ).join('<div style="height:18px"></div>') + (sys.length ? examCard() : '') || '<div class="card">影片準備中</div>';
+  ).join('<div style="height:18px"></div>') + (sys.length ? examCard() : '') || '<div class="card">每一種獎金正在重新製作，做好會放在這裡</div>';
 }
 
 // 自我定位頁籤（DB category＝小課）：寫作教學 5 支，橫式；不編號、不放小標，標題自己帶「前導／寫以前…」（2026-12-26）
@@ -533,12 +533,10 @@ function renderNext(lessonId){
 }
 const HOME = {plan: '回真人講解', sys: '回制度介紹', mini: '回自我定位', dream: '回夢想目標', names: '回列名單', invite: '回邀約邀請', image: '回專業形象', venue: '回會場運作', doubt: '回疑慮處理', follow: '回跟進', confirm: '回確信系列'};
 function goVillage(){ if(curTab === 'sys') renderSystem(); else if(curTab === 'mini') renderMini(); else if(curTab === 'dream') renderDream(); else if(curTab === 'names') renderNames(); else if(curTab === 'invite') renderInvite(); else if(curTab === 'image') renderImage(); else if(curTab === 'venue') renderVenue(); else if(curTab === 'doubt') renderDoubt(); else if(curTab === 'follow') renderFollow(); else if(curTab === 'confirm') renderConfirm(); else renderVillage(); go('home'); }
-// 第 6 堂「確信制度」下面接制度介紹（Randoph 2026-12-11「可以」）
+// 第 6 堂下面原本接「看制度介紹」，2027-01-02 初階短片下架重做，先拿掉；新版上架再接回來
 function renderTip(f){
   const el = document.getElementById('lesson-tip');
-  el.innerHTML = f?.kind === 'plan' && f.row.no === 6
-    ? '<button type="button" class="tip-sys" onclick="setTab(\'sys\'); go(\'home\')">想一次看懂每一種獎金？看制度介紹 ›<small>初階 10 支，一集一種獎金，每支一分多鐘</small></button>'
-    : f?.kind === 'plan' && f.row.no === 11   // 第 11 堂「自我定位」→ 自我定位頁籤（2026-12-26 Randoph「好」）
+  el.innerHTML = f?.kind === 'plan' && f.row.no === 11   // 第 11 堂「自我定位」→ 自我定位頁籤（2026-12-26 Randoph「好」）
     ? '<button type="button" class="tip-sys" onclick="setTab(\'mini\'); go(\'home\')">想自己寫寫看？看自我定位寫作教學 ›<small>5 支，從前導寫到最後一句，每支三分鐘左右</small></button>' : '';
 }
 
